@@ -84,6 +84,12 @@ drop policy if exists "avisos: staff" on public.notifications;
 create policy "avisos: staff" on public.notifications for all to authenticated
   using (public.is_admin_or_instructor()) with check (public.is_admin_or_instructor());
 
+-- Para que el aviso llegue al instante con la app abierta (Supabase Realtime).
+do $$ begin
+  alter publication supabase_realtime add table public.notifications;
+exception when duplicate_object or undefined_object then null;
+end $$;
+
 -- Avisos automáticos. Corren con permisos del dueño para poder insertar aunque quien
 -- dispara el cambio no sea admin (por ejemplo, el webhook de pago).
 create or replace function public.notify_live_started() returns trigger

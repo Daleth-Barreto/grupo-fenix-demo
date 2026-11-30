@@ -1,0 +1,14 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+import TicketEmailPreview from '../../../components/admin/TicketEmailPreview'
+---
+<AdminLayout title="Correo del boleto" section="Eventos / Correo del boleto">
+  <div class="flex flex-col gap-4">
+    <a href="/admin/eventos" class="text-sm font-semibold text-primary underline self-start">Volver a eventos</a>
+    <div>
+      <h1 class="text-[28px] font-bold text-primary">Correo del boleto</h1>
+      <p class="text-sm text-on-surface-variant mt-1">Así le llega el correo a quien compra una entrada. Es la misma plantilla para todos los congresos: toma el título, las fechas, el lugar y la portada de cada evento.</p>
+    </div>
+    <TicketEmailPreview client:only="react" />
+  </div>
+</AdminLayout>

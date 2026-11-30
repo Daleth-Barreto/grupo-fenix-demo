@@ -124,6 +124,7 @@ export const SECTIONS = {
     links: (r) => [
       { href: `/admin/eventos/entradas?id=${encodeURIComponent(r.id)}`, label: 'Entradas' },
       { href: `/admin/eventos/ponentes?id=${encodeURIComponent(r.id)}`, label: 'Ponentes' },
+      { href: `/admin/eventos/correo?id=${encodeURIComponent(r.id)}`, label: 'Correo del boleto' },
     ],
     fields: [
       { name: 'title', label: 'Título', required: true },

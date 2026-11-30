@@ -30,6 +30,25 @@ export async function sendEmail(to: string | null | undefined, subject: string, 
   }
 }
 
+/** Envía un correo con HTML ya armado (por ejemplo, el boleto con QR). Mismas reglas que sendEmail. */
+export async function sendHtmlEmail(to: string | null | undefined, subject: string, html: string): Promise<boolean> {
+  const key = getEnv('RESEND_API_KEY')
+  const from = getEnv('EMAIL_FROM')
+  if (!key || !from || !to) return false
+  try {
+    const res = await fetch(getEnv('RESEND_API_URL') || 'https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], subject, html }),
+    })
+    if (!res.ok) console.error('[correo] Resend respondió', res.status)
+    return res.ok
+  } catch (err) {
+    console.error('[correo] No se pudo enviar', err)
+    return false
+  }
+}
+
 export function appUrl(path: string, fallbackOrigin?: string): string {
   const base = (getEnv('PUBLIC_SITE_URL') || fallbackOrigin || '').replace(/\/$/, '')
   return `${base}${path}`

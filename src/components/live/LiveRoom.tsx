@@ -8,6 +8,7 @@ interface LiveInfo {
   speaker: string | null
   status: 'programado' | 'en_vivo' | 'finalizado' | 'cancelado'
   scheduled_at: string | null
+  cover_image?: string | null
 }
 
 interface AccessResponse {
@@ -58,7 +59,7 @@ export default function LiveRoom({ liveId }: { liveId: string }) {
   }
 
   if (live.status === 'en_vivo' && access.hlsUrl) {
-    return <LivePlayer hlsUrl={access.hlsUrl} title={live.title} presenter={live.speaker ?? ''} />
+    return <LivePlayer hlsUrl={access.hlsUrl} title={live.title} presenter={live.speaker ?? ''} poster={live.cover_image ?? undefined} />
   }
   if (live.status === 'en_vivo') {
     return <Message icon="sensors_off" title={live.title}><p className="text-sm text-on-surface-variant">La señal todavía no está disponible.</p></Message>
