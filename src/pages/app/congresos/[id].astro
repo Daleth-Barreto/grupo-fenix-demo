@@ -2,8 +2,11 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import Badge from '../../../components/ui/Badge.astro'
 import Button from '../../../components/ui/Button.astro'
-import { getEvent, listTickets } from '../../../lib/catalog'
+import { getEvent, listTickets, listSpeakers } from '../../../lib/catalog'
 import EventAgenda from '../../../components/events/EventAgenda'
+import SpeakersButton from '../../../components/events/SpeakersButton'
+import EnrolledActions from '../../../components/events/EnrolledActions'
+import { includeIcon, DEFAULT_INCLUDES } from '../../../utils/includes'
 import { formatPrice, formatDateRange, daysUntil } from '../../../utils/format'
 
 export const prerender = false
@@ -14,15 +17,11 @@ const event = await getEvent(id!)
 if (!event) return Astro.redirect('/app/congresos')
 
 const days = daysUntil(event.date_start)
-const tickets = await listTickets(event.id)
+const [tickets, speakers] = await Promise.all([listTickets(event.id), listSpeakers(event.id)])
 const fullPrices = tickets.filter((ticket) => ticket.kind !== 'reservacion' && !ticket.sold_out).map((ticket) => ticket.price)
 const fromPrice = fullPrices.length ? Math.min(...fullPrices) : event.price
-const BENEFITS = [
-  { icon: 'group', label: 'Acceso a todas las conferencias' },
-  { icon: 'description', label: 'Kit de bienvenida y material de trabajo' },
-  { icon: 'coffee', label: 'Coffee break' },
-  { icon: 'workspace_premium', label: 'Constancia con valor curricular' },
-]
+// Lo que el admin marcó con los botones; si todavía no marca nada, lo de siempre.
+const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).map((label) => ({ label, icon: includeIcon(label) }))
 ---
 <BaseLayout title={event.title} description={event.description.slice(0, 160)} image={event.image_url}>
   <div class="min-h-screen bg-background pb-28">
@@ -49,7 +48,11 @@ const BENEFITS = [
           <Badge label={event.category} variant="orange" />
           <Badge label={event.modality} variant="glass" />
         </div>
-        <h1 class="text-[24px] font-bold text-white leading-tight tracking-tight">{event.title}</h1>
+        <h1 class="text-[24px] font-bold text-white leading-tight tracking-tight flex items-center gap-2">
+          <span class="fenix-mark text-secondary" aria-hidden="true"></span>
+          <span>{event.title}</span>
+          <span class="fenix-mark text-secondary -scale-x-100" aria-hidden="true"></span>
+        </h1>
       </div>
     </div>
 
@@ -66,7 +69,7 @@ const BENEFITS = [
         <div class="flex flex-col items-center gap-1 border-x border-surface-variant/70">
           <span class="material-symbols-outlined text-secondary text-[22px]">groups</span>
           <p class="text-[11px] text-outline">Ponentes</p>
-          <p class="text-sm font-bold text-primary">{event.speakers_count ?? 'Por confirmar'}</p>
+          <p class="text-sm font-bold text-primary">{speakers.length || 'Por confirmar'}</p>
         </div>
         <div class="flex flex-col items-center gap-1">
           <span class="material-symbols-outlined text-secondary text-[22px]">schedule</span>
@@ -96,23 +99,37 @@ const BENEFITS = [
         </div>
       </section>
 
+      <EnrolledActions client:only="react" event={{ id: event.id, title: event.title, start_date: event.date_start, end_date: event.date_end, location: event.location }} />
+
       <!-- Descripción -->
       <section>
         <h2 class="text-[17px] font-bold text-primary mb-2">Acerca del evento</h2>
         <p class="text-sm text-on-surface-variant leading-relaxed">{event.description}</p>
       </section>
 
+      <!-- Ponentes -->
+      <SpeakersButton client:visible speakers={speakers} />
+
+      <!-- El lugar -->
+      {(event.venue_name || event.venue_description || event.venue_image) && (
+        <section id="lugar" class="bg-surface rounded-3xl shadow-card border border-surface-variant/70 overflow-hidden">
+          {event.venue_image && <img src={event.venue_image} alt={event.venue_name ?? 'Lugar del evento'} loading="lazy" class="w-full h-44 object-cover" />}
+          <div class="p-5 flex flex-col gap-1.5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-secondary-deep">El lugar</p>
+            {event.venue_name && <h2 class="text-[16px] font-bold text-primary">{event.venue_name}</h2>}
+            {event.location && <p class="text-xs text-on-surface-variant flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">location_on</span>{event.location}</p>}
+            {event.venue_description && <p class="text-sm text-on-surface-variant leading-relaxed mt-1 whitespace-pre-line">{event.venue_description}</p>}
+          </div>
+        </section>
+      )}
+
       <EventAgenda client:only="react" eventId={event.id} />
 
       <!-- Compartir -->
-      <section class="flex flex-wrap gap-2" aria-label="Compartir y guardar">
+      <section class="flex flex-wrap gap-2" aria-label="Compartir">
         <a id="share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`${event.title} ${Astro.url.href}`)}`} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl border border-surface-variant text-sm font-semibold text-primary min-h-[44px]">
           <span class="material-symbols-outlined text-[20px]">share</span>
           Compartir por WhatsApp
-        </a>
-        <a id="add-calendar" href={`/api/events/${event.id}/calendar.ics`} class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl border border-surface-variant text-sm font-semibold text-primary min-h-[44px]">
-          <span class="material-symbols-outlined text-[20px]">event</span>
-          Agregar a mi calendario
         </a>
       </section>
 

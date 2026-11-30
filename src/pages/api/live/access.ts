@@ -14,7 +14,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const { data: live, error } = await auth.db
     .from('lives')
-    .select('id, title, description, speaker, status, scheduled_at, hls_url, event_id, course_id')
+    .select('*')
     .eq('id', liveId)
     .maybeSingle()
 
@@ -27,6 +27,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     speaker: live.speaker,
     status: live.status,
     scheduled_at: live.scheduled_at,
+    cover_image: (live as { cover_image?: string | null }).cover_image ?? null,
   }
 
   // Una transmisión sin evento ni curso es abierta para cualquier usuario con sesión.

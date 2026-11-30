@@ -7,6 +7,10 @@ import MyCourses from '../../../components/courses/MyCourses'
     <section class="text-center">
       <h1 class="text-[28px] font-bold text-primary">Mis Cursos</h1>
       <p class="text-sm text-on-surface-variant mt-1.5">Los cursos en los que estás inscrito</p>
+      <a href="/app/cursos/catalogo" class="mt-4 inline-flex items-center gap-1.5 border border-secondary text-secondary px-4 py-2.5 rounded-2xl font-semibold text-sm min-h-[44px]">
+        <span class="material-symbols-outlined text-[18px]">add_circle</span>
+        Ver cursos disponibles
+      </a>
     </section>
     <MyCourses client:only="react" />
   </div>

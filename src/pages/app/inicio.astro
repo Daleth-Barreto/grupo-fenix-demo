@@ -7,18 +7,19 @@ import UserGreeting from '../../components/auth/UserGreeting'
 import LiveBanner from '../../components/live/LiveBanner'
 import DashboardStats from '../../components/account/DashboardStats'
 import AdminPanelLink from '../../components/admin/AdminPanelLink'
-import { listEvents, upcomingEvents, featuredEvent } from '../../lib/catalog'
-import { formatDateRange } from '../../utils/format'
+import FenixHeading from '../../components/brand/FenixHeading.astro'
+import { listEvents, upcomingEvents, featuredEvent, listCourses } from '../../lib/catalog'
+import { formatDateRange, formatPrice } from '../../utils/format'
 
 export const prerender = false
 
-const { events } = await listEvents()
+const [{ events }, { courses }] = await Promise.all([listEvents(), listCourses()])
 const featured = featuredEvent(events)
 const upcoming = upcomingEvents(events).filter((e) => e.id !== featured?.id).slice(0, 3)
 
 const QUICK_ACCESS = [
+  { icon: 'play_circle', label: 'Cursos', path: '/app/cursos/catalogo' },
   { icon: 'local_activity', label: 'Congresos', path: '/app/congresos' },
-  { icon: 'play_circle', label: 'Cursos', path: '/app/cursos' },
   { icon: 'workspace_premium', label: 'Constancias', path: '/app/constancias' },
   { icon: 'person', label: 'Perfil', path: '/app/perfil' },
 ]
@@ -36,6 +37,35 @@ const QUICK_ACCESS = [
     <!-- Live Banner -->
     <LiveBanner client:load />
 
+    <!-- Cursos disponibles: lo principal de la app -->
+    <section>
+      <div class="flex justify-between items-center mb-4 gap-3">
+        <FenixHeading text="Cursos disponibles" />
+        <a href="/app/cursos/catalogo" class="text-xs font-semibold text-secondary hover:underline flex-shrink-0">Ver todos</a>
+      </div>
+      {courses.length > 0 ? (
+        <div class="flex gap-4 overflow-x-auto no-scrollbar -mx-4 px-4 sm:-mx-5 sm:px-5 snap-x snap-mandatory pb-2">
+          {courses.map((course) => (
+            <a href={`/app/checkout/curso/${course.id}`} class="home-course snap-start flex-shrink-0 w-[78%] sm:w-[60%] bg-surface rounded-3xl shadow-card border border-surface-variant/70 overflow-hidden active:scale-[0.98] transition-transform">
+              <div class="relative h-36 bg-navy overflow-hidden">
+                {course.image_url ? <img src={course.image_url} alt="" loading="lazy" class="w-full h-full object-cover" /> : (
+                  <div class="w-full h-full bg-navy-gradient flex items-center justify-center"><span class="fenix-mark text-white/30 text-[56px]" aria-hidden="true"></span></div>
+                )}
+                <span class="absolute top-3 left-3 bg-secondary text-on-secondary text-[11px] font-bold px-2.5 py-1 rounded-full">{course.kind} en línea</span>
+              </div>
+              <div class="p-4 flex flex-col gap-1.5">
+                <h3 class="text-[15px] font-semibold text-primary leading-snug line-clamp-2">{course.title}</h3>
+                {course.instructor && <p class="text-xs text-on-surface-variant truncate">{course.instructor}</p>}
+                <p class="text-[15px] font-bold text-primary mt-1">{formatPrice(course.price)}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="text-sm text-on-surface-variant bg-surface-container-low rounded-2xl p-4">Pronto publicaremos nuevos cursos.</p>
+      )}
+    </section>
+
     <!-- Resumen rápido -->
     <DashboardStats client:only="react" />
 
@@ -48,7 +78,11 @@ const QUICK_ACCESS = [
           <div class="relative z-10 p-6 flex flex-col gap-5">
             <div>
               <Badge label="Evento destacado" variant="orange" />
-              <h2 class="text-[24px] font-bold text-white leading-snug tracking-tight mt-3">{featured.title}</h2>
+              <h2 class="text-[24px] font-bold text-white leading-snug tracking-tight mt-3 flex items-center gap-2">
+                <span class="fenix-mark text-secondary" aria-hidden="true"></span>
+                <span>{featured.title}</span>
+                <span class="fenix-mark text-secondary -scale-x-100" aria-hidden="true"></span>
+              </h2>
             </div>
 
             <div class="grid grid-cols-2 gap-3 text-sm">
@@ -74,6 +108,17 @@ const QUICK_ACCESS = [
       </section>
     )}
 
+    <!-- Próximos eventos -->
+    <section>
+      <div class="flex justify-between items-center mb-5">
+        <FenixHeading as="h3" text="Próximos eventos" />
+        <a href="/app/congresos" class="text-xs font-semibold text-secondary hover:underline">Ver calendario</a>
+      </div>
+      <div class="flex flex-col gap-3">
+        {upcoming.map((event) => <UpcomingEvents event={event} />)}
+      </div>
+    </section>
+
     <!-- Acceso rápido -->
     <section>
       <div class="flex justify-between items-center mb-5">
@@ -89,17 +134,6 @@ const QUICK_ACCESS = [
             <span class="text-[11px] font-semibold text-center text-primary group-hover:text-secondary transition-colors leading-tight">{item.label}</span>
           </a>
         ))}
-      </div>
-    </section>
-
-    <!-- Próximos eventos -->
-    <section>
-      <div class="flex justify-between items-center mb-5">
-        <h3 class="text-[18px] font-semibold text-primary">Próximos eventos</h3>
-        <a href="/app/congresos" class="text-xs font-semibold text-secondary hover:underline">Ver calendario</a>
-      </div>
-      <div class="flex flex-col gap-3">
-        {upcoming.map((event) => <UpcomingEvents event={event} />)}
       </div>
     </section>
   </div>

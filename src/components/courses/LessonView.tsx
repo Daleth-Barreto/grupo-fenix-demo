@@ -67,7 +67,7 @@ export default function LessonView({ courseId, lessonId }: { courseId: string; l
 
       <div className="px-4 sm:px-5 py-4 bg-surface border-t border-surface-variant" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="max-w-2xl mx-auto">
-          <MarkCompleteButton lessonId={lessonId} courseId={courseId} />
+          <MarkCompleteButton lessonId={lessonId} courseId={courseId} requiresVideo={lesson.type === 'video' && Boolean(lesson.video_url)} />
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { itemRoutes, COURSE } from '../../../../lib/admin-crud'
+import { itemRoutes, COURSE } from '../../../../../lib/admin-crud'
 
 export const prerender = false
 export const { GET, PUT, DELETE } = itemRoutes(COURSE)

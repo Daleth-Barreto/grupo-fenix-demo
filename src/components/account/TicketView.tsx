@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { adminFetch } from '../../lib/admin-fetch'
 import { formatDateRange } from '../../utils/format'
 import { useAuthStore } from '../../store/auth.store'
+import CalendarButtons from '../events/CalendarButtons'
 
 interface Ticket {
   ticket_code: string
@@ -52,6 +53,10 @@ export default function TicketView({ eventId }: { eventId: string }) {
 
       <p className="text-sm text-on-surface-variant">Muestra este código en la entrada y sube el brillo de tu pantalla.</p>
       <p className="text-xs text-outline">Es personal. Si lo compartes, otra persona podría registrar tu entrada.</p>
+      <div className="flex flex-col items-center gap-2 mt-2">
+        <p className="text-xs text-on-surface-variant">Agrégalo a tu calendario:</p>
+        <CalendarButtons event={ticket.event} compact />
+      </div>
       {ticket.days_attended > 0 && (
         <p id="ticket-days" className="text-sm font-semibold text-success">
           Asistencia registrada: {ticket.days_attended} {ticket.days_attended === 1 ? 'día' : 'días'}

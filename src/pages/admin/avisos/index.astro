@@ -1,0 +1,13 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+import CrudManager from '../../../components/admin/CrudManager'
+---
+<AdminLayout title="Avisos" section="Avisos">
+  <div class="flex flex-col gap-6">
+    <div>
+      <h1 class="text-[28px] font-bold text-primary">Avisos de la app</h1>
+      <p class="text-sm text-on-surface-variant mt-1">Le llegan a todos en la campana de la app. Los en vivo, cursos y eventos nuevos, y las inscripciones, mandan su aviso solos.</p>
+    </div>
+    <CrudManager client:only="react" section="notifications" />
+  </div>
+</AdminLayout>
