@@ -5,6 +5,7 @@ interface LiveStream {
   id: string
   title: string
   speaker: string | null
+  cover_image?: string | null
 }
 
 export default function LiveBanner() {
@@ -30,8 +31,16 @@ export default function LiveBanner() {
           href={`/app/en-vivo/${stream.id}`}
           className="relative overflow-hidden rounded-3xl shadow-card bg-gradient-to-r from-red-600 to-red-700 hover:shadow-elevated transition-shadow active:scale-[0.98] duration-150 block group"
         >
-          <div className="absolute inset-0 bg-[url('/brand/phoenix/phoenix_5_white.png')] bg-no-repeat bg-right-bottom opacity-10 bg-[length:120px]"></div>
-          <div className="relative z-10 flex items-center justify-between p-5">
+          {stream.cover_image ? (
+            // Plantilla del tema elegida en el panel (por ejemplo, la de sexualidad).
+            <>
+              <img src={stream.cover_image} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/10"></div>
+            </>
+          ) : (
+            <div className="absolute inset-0 bg-[url('/brand/phoenix/phoenix_5_white.png')] bg-no-repeat bg-right-bottom opacity-10 bg-[length:120px]"></div>
+          )}
+          <div className={`relative z-10 flex items-center justify-between p-5 ${stream.cover_image ? 'min-h-[140px]' : ''}`}>
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
                 <span className="material-symbols-outlined text-white text-[28px] filled">podcasts</span>

@@ -21,7 +21,7 @@ const { course, index = 0 } = Astro.props
     )}
     <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(10,25,47,0.55) 0%, transparent 45%)"></div>
 
-    <div class="absolute top-3 right-3"><Badge label="Curso en línea" variant="glass" /></div>
+    <div class="absolute top-3 right-3"><Badge label={`${course.kind} en línea`} variant="glass" /></div>
 
     <div class="absolute bottom-3 left-3 flex items-center gap-1.5 text-white text-xs font-medium">
       <span class="material-symbols-outlined text-[15px]">wifi</span>

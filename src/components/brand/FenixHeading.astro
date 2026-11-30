@@ -1,0 +1,18 @@
+---
+/** Título con el fénix de Grupo Fénix a los lados, como pidió el cliente. */
+interface Props {
+  text: string
+  as?: 'h1' | 'h2' | 'h3'
+  size?: 'lg' | 'md'
+  /** Fénix a ambos lados (por defecto) o solo a la izquierda. */
+  both?: boolean
+  class?: string
+}
+const { text, as: Tag = 'h2', size = 'md', both = true, class: extra = '' } = Astro.props
+const sizes = { lg: 'text-[24px] sm:text-[28px]', md: 'text-[18px]' }
+---
+<Tag class:list={['flex items-center gap-2 font-bold text-primary leading-tight', sizes[size], extra]}>
+  <span class="fenix-mark text-secondary" aria-hidden="true"></span>
+  <span class="min-w-0">{text}</span>
+  {both && <span class="fenix-mark text-secondary -scale-x-100" aria-hidden="true"></span>}
+</Tag>

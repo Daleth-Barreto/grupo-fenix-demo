@@ -1,37 +1,70 @@
 ---
 import AppLayout from '../../../layouts/AppLayout.astro'
-import { listCourses } from '../../../lib/catalog'
-import { formatPrice } from '../../../utils/format'
+import CourseCard from '../../../components/courses/CourseCard.astro'
+import EventCard from '../../../components/events/EventCard.astro'
+import FenixHeading from '../../../components/brand/FenixHeading.astro'
+import { listCourses, listEvents } from '../../../lib/catalog'
 
 export const prerender = false
 
-const { courses, failed } = await listCourses()
+// Aquí se juntan los cursos en línea con los talleres, diplomados y seminarios del calendario.
+const ONLINE_KINDS = ['Curso', 'Taller', 'Diplomado', 'Seminario']
+const [{ courses, failed }, { events: all }] = await Promise.all([listCourses(), listEvents()])
+const events = all.filter((event) => ONLINE_KINDS.includes(event.category))
+const total = courses.length + events.length
+const CHIPS = [
+  { value: 'Todos', label: 'Todos' },
+  { value: 'Curso', label: 'Cursos' },
+  { value: 'Taller', label: 'Talleres' },
+  { value: 'Diplomado', label: 'Diplomados' },
+  { value: 'Seminario', label: 'Seminarios' },
+]
 ---
-<AppLayout title="Cursos disponibles" section="Cursos disponibles" showBack active="/app/cursos" requireAuth={false}>
+<AppLayout title="Cursos en línea" section="Cursos en línea" showBack active="/app/cursos" requireAuth={false}>
   <div class="flex flex-col gap-5 pt-5 pb-10">
-    <section class="text-center">
-      <h1 class="text-[28px] font-bold text-primary">Cursos disponibles</h1>
-      <p class="text-sm text-on-surface-variant mt-1.5">Inscríbete para acceder a las lecciones</p>
+    <section class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <FenixHeading as="h1" size="lg" text="Cursos en línea" both={false} />
+        <p class="text-sm text-on-surface-variant mt-1.5">Cursos, talleres, diplomados y seminarios. Inscríbete para acceder a las lecciones.</p>
+      </div>
+      <a href="/app/cursos" id="mis-cursos" class="flex-shrink-0 inline-flex items-center gap-1.5 bg-secondary text-on-secondary px-4 py-2.5 rounded-2xl font-semibold text-sm shadow-card min-h-[44px] active:scale-95 transition-transform">
+        <span class="material-symbols-outlined text-[18px]">school</span>
+        Mis cursos
+      </a>
     </section>
 
-    <div class="flex flex-col gap-4">
-      {courses.map((course) => (
-        <article class="catalog-course bg-surface rounded-3xl shadow-card border border-surface-variant/70 overflow-hidden">
-          <div class="w-full h-36 bg-navy overflow-hidden">
-            {course.image_url ? <img src={course.image_url} alt="" loading="lazy" class="w-full h-full object-cover" /> : <div class="w-full h-full bg-navy-gradient"></div>}
-          </div>
-          <div class="p-4 flex flex-col gap-2">
-            <h2 class="text-[15px] font-semibold text-primary leading-snug">{course.title}</h2>
-            {course.instructor && <p class="text-xs text-on-surface-variant">{course.instructor}</p>}
-            {course.description && <p class="text-[13px] text-on-surface-variant leading-relaxed">{course.description}</p>}
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <p class="text-[18px] font-bold text-primary">{formatPrice(course.price)}</p>
-              <a href={`/app/checkout/curso/${course.id}`} class="bg-secondary text-on-secondary text-sm font-semibold px-6 py-3 rounded-2xl shadow-card">Inscribirme</a>
-            </div>
-          </div>
-        </article>
+    <!-- Burbujitas de filtro -->
+    <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1" id="filter-chips">
+      {CHIPS.map((chip, i) => (
+        <button
+          type="button"
+          data-category={chip.value}
+          class:list={[
+            'px-5 py-2.5 rounded-full whitespace-nowrap text-sm font-semibold transition-all duration-200 active:scale-95 filter-chip',
+            i === 0 ? 'bg-secondary text-on-secondary shadow-card active-chip' : 'bg-surface border border-surface-variant text-on-surface-variant hover:border-secondary hover:text-secondary',
+          ]}
+        >
+          {chip.label}
+        </button>
       ))}
-      {courses.length === 0 && (
+    </div>
+
+    <input id="course-search" type="search" aria-label="Buscar cursos" placeholder="Buscar por tema o instructor" class="w-full bg-surface-soft rounded-2xl py-3 px-4 text-base text-primary placeholder:text-outline border border-transparent focus:border-secondary outline-none min-h-[48px] -mt-1" />
+
+    <p class="text-xs text-outline font-medium -mt-2" id="results-count">{total} {total === 1 ? 'resultado' : 'resultados'}</p>
+
+    <div class="grid grid-cols-1 gap-5" id="courses-grid">
+      {courses.map((course, i) => (
+        <div class="catalog-course" data-category={course.kind} data-search={`${course.title} ${course.description} ${course.instructor}`.toLowerCase()}>
+          <CourseCard course={course} index={i} />
+        </div>
+      ))}
+      {events.map((event, i) => (
+        <div data-category={event.category} data-end={event.date_end} data-search={`${event.title} ${event.description} ${event.location}`.toLowerCase()}>
+          <EventCard event={event} index={courses.length + i} />
+        </div>
+      ))}
+      {total === 0 && (
         <p class="text-sm text-on-surface-variant text-center py-12">
           {failed ? 'No pudimos cargar los cursos. Intenta de nuevo en un momento.' : 'Pronto publicaremos nuevos cursos.'}
         </p>
@@ -39,3 +72,41 @@ const { courses, failed } = await listCourses()
     </div>
   </div>
 </AppLayout>
+
+<script>
+  import { onAppReady } from '../../../utils/app-ready'
+
+  onAppReady(() => {
+    const chips = document.querySelectorAll<HTMLElement>('.filter-chip')
+    const cards = document.querySelectorAll<HTMLElement>('#courses-grid > div')
+    const count = document.getElementById('results-count')
+    const search = document.getElementById('course-search') as unknown as HTMLInputElement
+    let category = 'Todos'
+
+    const apply = () => {
+      const term = search.value.trim().toLowerCase()
+      let visible = 0
+      cards.forEach((card) => {
+        const show = (category === 'Todos' || card.dataset.category === category) && (!term || (card.dataset.search ?? '').includes(term))
+        card.style.display = show ? '' : 'none'
+        if (show) visible++
+      })
+      if (count) count.textContent = visible === 0 ? 'Sin resultados. Prueba con otro filtro.' : `${visible} resultado${visible !== 1 ? 's' : ''}`
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        chips.forEach((c) => {
+          c.classList.remove('bg-secondary', 'text-on-secondary', 'shadow-card', 'active-chip')
+          c.classList.add('bg-surface', 'border', 'border-surface-variant', 'text-on-surface-variant')
+        })
+        chip.classList.add('bg-secondary', 'text-on-secondary', 'shadow-card', 'active-chip')
+        chip.classList.remove('bg-surface', 'border', 'border-surface-variant', 'text-on-surface-variant')
+        category = chip.dataset.category ?? 'Todos'
+        apply()
+      })
+    })
+    search.addEventListener('input', apply)
+    apply()
+  })
+</script>

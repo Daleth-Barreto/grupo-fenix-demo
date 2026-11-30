@@ -14,12 +14,15 @@ const { currentPath } = Astro.props
 
 const TABS: Tab[] = [
   { path: '/app/inicio', icon: 'home', label: 'Inicio' },
-  { path: '/app/congresos', icon: 'local_activity', label: 'Congresos', match: ['/app/congresos', '/app/checkout', '/app/galeria', '/app/reservaciones'] },
-  { path: '/app/cursos', icon: 'play_circle', label: 'Mis Cursos' },
+  // Los cursos son lo principal de la app: van segundos y llevan al catálogo.
+  { path: '/app/cursos/catalogo', icon: 'play_circle', label: 'Cursos', match: ['/app/cursos', '/app/checkout/curso'] },
+  { path: '/app/congresos', icon: 'local_activity', label: 'Congresos', match: ['/app/congresos', '/app/checkout', '/app/galeria', '/app/reservaciones', '/app/desarrollo', '/app/capacitacion'] },
   { path: '/app/perfil', icon: 'person', label: 'Perfil', match: ['/app/perfil', '/app/configuracion', '/app/constancias'] },
 ]
 
 function isActive(tab: Tab, path: string): boolean {
+  // El pago de un curso cuenta como Cursos, no como Congresos.
+  if (tab.path === '/app/congresos' && path.startsWith('/app/checkout/curso')) return false
   const targets = tab.match ?? [tab.path]
   return targets.some((t) => path === t || path.startsWith(`${t}/`))
 }

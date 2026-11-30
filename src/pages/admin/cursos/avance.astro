@@ -1,0 +1,14 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+import CourseProgress from '../../../components/admin/CourseProgress'
+---
+<AdminLayout title="Avance de alumnos" section="Cursos / Avance">
+  <div class="flex flex-col gap-4">
+    <a href="/admin/cursos" class="text-sm font-semibold text-primary underline self-start">Volver a cursos</a>
+    <div>
+      <h1 class="text-[28px] font-bold text-primary">Avance de alumnos</h1>
+      <p class="text-sm text-on-surface-variant mt-1">Cuánto tiempo vio cada persona, hasta dónde llegó en cada video y qué lecciones completó. Una lección de video solo se puede completar viéndola completa.</p>
+    </div>
+    <CourseProgress client:only="react" />
+  </div>
+</AdminLayout>

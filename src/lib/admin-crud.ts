@@ -101,7 +101,7 @@ export const ADMIN: AppRole[] = ['admin']
 
 export const COURSE = {
   table: 'courses',
-  fields: ['title', 'slug', 'description', 'instructor', 'price', 'cover_image', 'featured', 'published', 'requires_enrollment'],
+  fields: ['title', 'slug', 'description', 'category', 'instructor', 'price', 'cover_image', 'featured', 'published', 'requires_enrollment'],
   roles: STAFF,
   order: { column: 'created_at', ascending: false },
   ownerColumn: 'created_by',
@@ -202,4 +202,23 @@ export const RESERVATION = {
   table: 'reservation_requests',
   fields: [] as string[],
   roles: ADMIN,
+}
+export const EVENT_SPEAKER = {
+  table: 'event_speakers',
+  fields: ['event_id', 'name', 'title', 'bio', 'photo_url', 'position'],
+  roles: STAFF,
+  filters: ['event_id'],
+  order: { column: 'position' },
+}
+export const LIVE_TEMPLATE = {
+  table: 'live_templates',
+  fields: ['name', 'image_url'],
+  roles: STAFF,
+  order: { column: 'name' },
+}
+export const NOTIFICATION = {
+  table: 'notifications',
+  fields: ['title', 'body', 'link'],
+  roles: STAFF,
+  order: { column: 'created_at', ascending: false },
 }
