@@ -145,3 +145,6 @@ end $$;
 drop trigger if exists enrollments_notify on public.enrollments;
 create trigger enrollments_notify after insert on public.enrollments
   for each row execute function public.notify_enrollment();
+
+-- Las funciones de aviso solo corren como trigger: nadie las llama desde la API.
+revoke execute on function public.notify_live_started(), public.notify_new_course(), public.notify_new_event(), public.notify_enrollment() from public, anon, authenticated;
