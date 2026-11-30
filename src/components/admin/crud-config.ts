@@ -1,6 +1,6 @@
 /** Qué se puede crear y editar en cada sección del panel. Un solo lugar para agregar campos. */
 
-export type FieldType = 'text' | 'textarea' | 'lines' | 'number' | 'date' | 'datetime' | 'url' | 'select' | 'checkbox' | 'image' | 'file'
+export type FieldType = 'text' | 'textarea' | 'lines' | 'number' | 'date' | 'datetime' | 'url' | 'select' | 'checkbox' | 'image' | 'file' | 'chips'
 
 export interface FieldOption {
   value: string
@@ -14,12 +14,14 @@ export interface Field {
   required?: boolean
   options?: FieldOption[]
   /** Carga las opciones de otra sección, por ejemplo la lista de usuarios. */
-  source?: 'users' | 'events' | 'courses'
+  source?: 'users' | 'events' | 'courses' | 'templates'
+  /** Para 'chips': botones ya hechos que se agregan con un clic. */
+  presets?: string[]
   help?: string
 }
 
 export type Row = Record<string, any>
-export type Lookups = Partial<Record<'users' | 'events' | 'courses', Map<string, string>>>
+export type Lookups = Partial<Record<'users' | 'events' | 'courses' | 'templates', Map<string, string>>>
 
 export interface Column {
   label: string
@@ -48,6 +50,8 @@ export interface Section {
   validate?: (values: Row) => string | null
   actions?: RowAction[]
   link?: (row: Row) => { href: string; label: string }
+  /** Más botones por fila, por ejemplo Entradas y Ponentes. */
+  links?: (row: Row) => Array<{ href: string; label: string }>
 }
 
 const CATEGORIES: FieldOption[] = [
@@ -57,6 +61,27 @@ const CATEGORIES: FieldOption[] = [
   { value: 'taller', label: 'Taller' },
   { value: 'diplomado', label: 'Diplomado' },
   { value: 'seminario', label: 'Seminario' },
+]
+const COURSE_TYPES: FieldOption[] = [
+  { value: 'curso', label: 'Curso' },
+  { value: 'taller', label: 'Taller' },
+  { value: 'diplomado', label: 'Diplomado' },
+  { value: 'seminario', label: 'Seminario' },
+]
+/** Botones ya hechos para "Qué incluye". El ícono de cada uno está en src/utils/includes.ts. */
+export const INCLUDE_PRESETS = [
+  'Acceso a todas las conferencias',
+  'Constancia con valor curricular',
+  'Kit de bienvenida',
+  'Material de trabajo',
+  'Coffee break',
+  'Comida',
+  'Hospedaje',
+  'Transporte',
+  'Grabaciones de las conferencias',
+  'Talleres prácticos',
+  'Acceso a la app',
+  'Estacionamiento',
 ]
 const MODALITIES: FieldOption[] = [
   { value: 'presencial', label: 'Presencial' },
@@ -96,7 +121,10 @@ export const SECTIONS = {
     canDelete: true,
     defaults: () => ({ category: 'congreso', modality: 'presencial' }),
     validate: (v) => (v.end_date < v.start_date ? 'La fecha de fin no puede ser anterior a la de inicio.' : null),
-    link: (r) => ({ href: `/admin/eventos/entradas?id=${encodeURIComponent(r.id)}`, label: 'Entradas' }),
+    links: (r) => [
+      { href: `/admin/eventos/entradas?id=${encodeURIComponent(r.id)}`, label: 'Entradas' },
+      { href: `/admin/eventos/ponentes?id=${encodeURIComponent(r.id)}`, label: 'Ponentes' },
+    ],
     fields: [
       { name: 'title', label: 'Título', required: true },
       { name: 'description', label: 'Descripción', type: 'textarea', required: true },
@@ -108,6 +136,10 @@ export const SECTIONS = {
       { name: 'price', label: 'Precio (MXN)', type: 'number', required: true },
       { name: 'hours', label: 'Horas curriculares', type: 'number', help: 'Si tiene horas, la app muestra que da constancia.' },
       { name: 'cover_image', label: 'Imagen de portada', type: 'image' },
+      { name: 'includes', label: 'Qué incluye', type: 'chips', presets: INCLUDE_PRESETS, help: 'Toca los botones para agregarlos. También puedes escribir otro y presionar Agregar.' },
+      { name: 'venue_name', label: 'Nombre del lugar', help: 'Por ejemplo: Hotel Fiesta Americana, salón Morelos.' },
+      { name: 'venue_description', label: 'Descripción del lugar', type: 'textarea' },
+      { name: 'venue_image', label: 'Foto del lugar', type: 'image' },
       { name: 'featured', label: 'Destacar en Inicio', type: 'checkbox' },
     ],
     columns: [
@@ -131,6 +163,7 @@ export const SECTIONS = {
       { name: 'status', label: 'Estado', type: 'select', options: LIVE_STATUS, required: true },
       { name: 'scheduled_at', label: 'Fecha y hora', type: 'datetime' },
       { name: 'hls_url', label: 'URL del video (.m3u8)', type: 'url' },
+      { name: 'cover_image', label: 'Plantilla de imagen', type: 'select', source: 'templates', help: 'Las plantillas se agregan en En vivo → Plantillas. Por ejemplo, una imagen para los temas de sexualidad.' },
       { name: 'event_id', label: 'Evento', type: 'select', source: 'events', help: 'Solo los inscritos a este evento podrán verla. Sin evento ni curso, la ve cualquier usuario con sesión.' },
       { name: 'course_id', label: 'Curso', type: 'select', source: 'courses' },
     ],
@@ -151,11 +184,15 @@ export const SECTIONS = {
     empty: 'Todavía no hay cursos. Crea el primero y luego agrégale módulos y lecciones.',
     canCreate: true,
     canDelete: true,
-    defaults: () => ({ published: true, requires_enrollment: true }),
-    link: (r) => ({ href: `/admin/cursos/contenido?id=${encodeURIComponent(r.id)}`, label: 'Contenido' }),
+    defaults: () => ({ published: true, requires_enrollment: true, category: 'curso' }),
+    links: (r) => [
+      { href: `/admin/cursos/contenido?id=${encodeURIComponent(r.id)}`, label: 'Contenido' },
+      { href: `/admin/cursos/avance?id=${encodeURIComponent(r.id)}`, label: 'Avance de alumnos' },
+    ],
     fields: [
       { name: 'title', label: 'Título', required: true },
       { name: 'description', label: 'Descripción', type: 'textarea' },
+      { name: 'category', label: 'Tipo', type: 'select', options: COURSE_TYPES, required: true },
       { name: 'instructor', label: 'Instructor' },
       { name: 'price', label: 'Precio (MXN)', type: 'number' },
       { name: 'cover_image', label: 'Imagen de portada', type: 'image' },
@@ -164,6 +201,7 @@ export const SECTIONS = {
     ],
     columns: [
       { label: 'Curso', value: (r) => r.title },
+      { label: 'Tipo', value: (r) => labelOf(COURSE_TYPES, r.category ?? 'curso') },
       { label: 'Instructor', value: (r) => r.instructor || '—' },
       { label: 'Precio', value: (r) => money(r.price) },
       { label: 'Estado', value: (r) => (r.published ? 'Publicado' : 'Borrador') },
@@ -344,6 +382,59 @@ export const SECTIONS = {
     columns: [
       { label: 'Pregunta', value: (r) => r.prompt },
       { label: 'Correcta', value: (r) => (r.options ?? [])[r.correct_index] ?? '—' },
+    ],
+  },
+  speakers: {
+    singular: 'ponente',
+    endpoint: '/api/admin/event-speakers',
+    empty: 'Este evento todavía no tiene ponentes.',
+    canCreate: true,
+    canDelete: true,
+    fromForm: (v) => ({ ...v, position: v.position ?? 0 }),
+    fields: [
+      { name: 'name', label: 'Nombre', required: true },
+      { name: 'title', label: 'Especialidad o cargo', help: 'Por ejemplo: Psicóloga clínica, Mtra. en Sexología.' },
+      { name: 'bio', label: 'Descripción', type: 'textarea' },
+      { name: 'photo_url', label: 'Foto', type: 'image' },
+      { name: 'position', label: 'Orden', type: 'number' },
+    ],
+    columns: [
+      { label: 'Ponente', value: (r) => r.name },
+      { label: 'Especialidad', value: (r) => r.title || '—' },
+      { label: 'Foto', value: (r) => (r.photo_url ? 'Sí' : 'Sin foto') },
+    ],
+  },
+  templates: {
+    singular: 'plantilla',
+    endpoint: '/api/admin/live-templates',
+    empty: 'Todavía no hay plantillas. Agrega una imagen por tema (por ejemplo, Sexualidad) y elígela al crear un en vivo.',
+    canCreate: true,
+    canDelete: true,
+    fields: [
+      { name: 'name', label: 'Tema', required: true, help: 'Por ejemplo: Sexualidad, Duelo, Primeros auxilios.' },
+      { name: 'image_url', label: 'Imagen', type: 'image', required: true },
+    ],
+    columns: [
+      { label: 'Tema', value: (r) => r.name },
+    ],
+  },
+  notifications: {
+    singular: 'aviso',
+    endpoint: '/api/admin/notifications',
+    empty: 'Todavía no hay avisos. Los en vivo, cursos y eventos nuevos mandan uno solo.',
+    canCreate: true,
+    canDelete: true,
+    canEdit: false,
+    defaults: () => ({ link: '/app/inicio' }),
+    fields: [
+      { name: 'title', label: 'Título', required: true },
+      { name: 'body', label: 'Mensaje', type: 'textarea' },
+      { name: 'link', label: 'Al tocarlo, abrir', help: 'Una dirección de la app, por ejemplo /app/cursos/catalogo.' },
+    ],
+    columns: [
+      { label: 'Aviso', value: (r) => r.title },
+      { label: 'Para', value: (r) => (r.user_id ? 'Una persona' : 'Todos') },
+      { label: 'Enviado', value: (r) => new Date(r.created_at).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) },
     ],
   },
   users: {

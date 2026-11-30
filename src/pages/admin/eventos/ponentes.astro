@@ -1,0 +1,14 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+import CrudManager from '../../../components/admin/CrudManager'
+---
+<AdminLayout title="Ponentes" section="Eventos / Ponentes">
+  <div class="flex flex-col gap-4">
+    <a href="/admin/eventos" class="text-sm font-semibold text-primary underline self-start">Volver a eventos</a>
+    <div>
+      <h1 class="text-[28px] font-bold text-primary">Ponentes</h1>
+      <p class="text-sm text-on-surface-variant mt-1">Aparecen en la app con su foto y descripción, en el botón "Ponentes" del evento.</p>
+    </div>
+    <CrudManager client:only="react" section="speakers" scope={{ column: 'event_id', param: 'id' }} />
+  </div>
+</AdminLayout>

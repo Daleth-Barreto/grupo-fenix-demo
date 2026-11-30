@@ -17,7 +17,7 @@ export async function uploadToMedia(file: File): Promise<{ url: string; path: st
 
 function toInput(field: Field, value: unknown): string {
   if (value === null || value === undefined) return ''
-  if (field.type === 'lines') return Array.isArray(value) ? value.join('\n') : String(value)
+  if (field.type === 'lines' || field.type === 'chips') return Array.isArray(value) ? value.join('\n') : String(value)
   if (field.type === 'date') return String(value).slice(0, 10)
   if (field.type === 'datetime') {
     const d = new Date(String(value))
@@ -28,11 +28,45 @@ function toInput(field: Field, value: unknown): string {
 
 function fromInput(field: Field, value: unknown): unknown {
   if (field.type === 'checkbox') return Boolean(value)
-  if (field.type === 'lines') return String(value ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
+  if (field.type === 'lines' || field.type === 'chips') return String(value ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
   if (value === '' || value === undefined) return null
   if (field.type === 'number') return Number(value)
   if (field.type === 'datetime') return new Date(String(value)).toISOString()
   return value
+}
+
+/** Botones ya hechos: un clic agrega o quita la opción. Se guarda como una línea por opción. */
+function ChipsInput({ id, presets, value, onChange }: { id: string; presets: string[]; value: string; onChange: (next: string) => void }) {
+  const [custom, setCustom] = useState('')
+  const items = value.split('\n').map((line) => line.trim()).filter(Boolean)
+  const toggle = (item: string) => onChange((items.includes(item) ? items.filter((i) => i !== item) : [...items, item]).join('\n'))
+  const extras = items.filter((item) => !presets.includes(item))
+  const add = () => {
+    const text = custom.trim()
+    if (text && !items.includes(text)) onChange([...items, text].join('\n'))
+    setCustom('')
+  }
+  return (
+    <div id={id} className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        {[...presets, ...extras].map((item) => {
+          const on = items.includes(item)
+          return (
+            <button key={item} type="button" aria-pressed={on} onClick={() => toggle(item)}
+              className={`px-3 py-2 rounded-full text-sm font-semibold border transition-colors min-h-[40px] ${on ? 'bg-secondary text-on-secondary border-secondary' : 'bg-white text-primary border-[#dce2f3] hover:border-secondary'}`}>
+              {on ? '✓ ' : '+ '}{item}
+            </button>
+          )
+        })}
+      </div>
+      <div className="flex gap-2">
+        <input aria-label="Otra cosa que incluye" value={custom} onChange={(e) => setCustom(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
+          placeholder="Otra cosa que incluye" className={inputClass} />
+        <button type="button" onClick={add} className="px-4 rounded-xl font-semibold border border-[#dce2f3] text-primary min-h-[48px]">Agregar</button>
+      </div>
+    </div>
+  )
 }
 
 interface Props {
@@ -96,7 +130,9 @@ export default function AdminForm({ title, fields, initial = {}, options = {}, v
         return (
           <div key={field.name} className="flex flex-col gap-2">
             <label htmlFor={id} className="text-sm font-semibold text-primary">{field.label}{field.required ? ' *' : ''}</label>
-            {field.type === 'textarea' || field.type === 'lines' ? (
+            {field.type === 'chips' ? (
+              <ChipsInput id={id} presets={field.presets ?? []} value={String(value ?? '')} onChange={(next) => set(field.name, next)} />
+            ) : field.type === 'textarea' || field.type === 'lines' ? (
               <textarea id={id} name={field.name} rows={4} required={field.required} value={value} onChange={(e) => set(field.name, e.target.value)} className={`${inputClass} resize-y`} />
             ) : field.type === 'select' ? (
               <select id={id} name={field.name} required={field.required} value={value} onChange={(e) => set(field.name, e.target.value)} className={inputClass}>
