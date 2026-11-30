@@ -22,6 +22,10 @@ export interface Event {
   curricular_hours?: number
   speakers_count?: number
   is_featured?: boolean
+  includes?: string[]
+  venue_name?: string
+  venue_description?: string
+  venue_image?: string
 }
 
 export interface Course {

@@ -33,6 +33,10 @@ interface EventRow {
   hours: number | null
   featured: boolean | null
   cover_image: string | null
+  includes?: string[] | null
+  venue_name?: string | null
+  venue_description?: string | null
+  venue_image?: string | null
 }
 
 function toEvent(row: EventRow): Event {
@@ -51,6 +55,10 @@ function toEvent(row: EventRow): Event {
     has_certification: (row.hours ?? 0) > 0,
     curricular_hours: row.hours ?? undefined,
     is_featured: Boolean(row.featured),
+    includes: row.includes ?? [],
+    venue_name: row.venue_name ?? undefined,
+    venue_description: row.venue_description ?? undefined,
+    venue_image: row.venue_image ?? undefined,
   }
 }
 
@@ -86,6 +94,8 @@ export async function getEvent(id: string): Promise<Event | null> {
   return toEvent(data as EventRow)
 }
 
+export type CourseKind = 'Curso' | 'Taller' | 'Diplomado' | 'Seminario'
+
 export interface PublicCourse {
   id: string
   title: string
@@ -93,6 +103,7 @@ export interface PublicCourse {
   instructor: string
   price: number
   image_url?: string
+  kind: CourseKind
 }
 
 interface CourseRow {
@@ -102,9 +113,12 @@ interface CourseRow {
   instructor: string | null
   price: number | null
   cover_image: string | null
+  category?: string | null
 }
 
 const COURSE_COLUMNS = 'id, title, description, instructor, price, cover_image'
+// La columna category llega con docs/sql/pedidos_cliente.sql; antes de correrlo todo es "Curso".
+const COURSE_COLUMNS_WITH_KIND = `${COURSE_COLUMNS}, category`
 
 function toCourse(row: CourseRow): PublicCourse {
   return {
@@ -114,6 +128,7 @@ function toCourse(row: CourseRow): PublicCourse {
     instructor: row.instructor ?? '',
     price: Number(row.price ?? 0),
     image_url: row.cover_image ?? undefined,
+    kind: (CATEGORY[row.category ?? 'curso'] as CourseKind | undefined) ?? 'Curso',
   }
 }
 
@@ -121,7 +136,10 @@ function toCourse(row: CourseRow): PublicCourse {
 export async function listCourses(): Promise<{ courses: PublicCourse[]; failed: boolean }> {
   const db = publicClient()
   if (!db) return { courses: [], failed: true }
-  const { data, error } = await db.from('courses').select(COURSE_COLUMNS).eq('published', true).order('created_at', { ascending: false })
+  let { data, error }: { data: unknown[] | null; error: { message: string } | null } = await db.from('courses').select(COURSE_COLUMNS_WITH_KIND).eq('published', true).order('created_at', { ascending: false })
+  if (error && /category/.test(error.message)) {
+    ({ data, error } = await db.from('courses').select(COURSE_COLUMNS).eq('published', true).order('created_at', { ascending: false }))
+  }
   if (error) {
     console.error('[catalogo] No se pudieron leer los cursos', error.message)
     return { courses: [], failed: true }
@@ -133,7 +151,10 @@ export async function getCourse(id: string): Promise<PublicCourse | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null
   const db = publicClient()
   if (!db) return null
-  const { data, error } = await db.from('courses').select(COURSE_COLUMNS).eq('id', id).eq('published', true).maybeSingle()
+  let { data, error }: { data: unknown; error: { message: string } | null } = await db.from('courses').select(COURSE_COLUMNS_WITH_KIND).eq('id', id).eq('published', true).maybeSingle()
+  if (error && /category/.test(error.message)) {
+    ({ data, error } = await db.from('courses').select(COURSE_COLUMNS).eq('id', id).eq('published', true).maybeSingle())
+  }
   if (error || !data) return null
   return toCourse(data as CourseRow)
 }
@@ -162,6 +183,27 @@ export async function listTickets(eventId: string): Promise<EventTicket[]> {
     return []
   }
   return ((data ?? []) as EventTicket[]).map((ticket) => ({ ...ticket, price: Number(ticket.price), includes: ticket.includes ?? [] }))
+}
+
+export interface Speaker {
+  id: string
+  name: string
+  title: string | null
+  bio: string | null
+  photo_url: string | null
+}
+
+// Si la tabla aún no existe, el evento simplemente no muestra ponentes.
+export async function listSpeakers(eventId: string): Promise<Speaker[]> {
+  const db = publicClient()
+  if (!db || !/^[0-9a-f-]{36}$/i.test(eventId)) return []
+  const { data, error } = await db
+    .from('event_speakers')
+    .select('id, name, title, bio, photo_url')
+    .eq('event_id', eventId)
+    .order('position', { ascending: true })
+  if (error) return []
+  return (data ?? []) as Speaker[]
 }
 
 export interface PublicSession {
