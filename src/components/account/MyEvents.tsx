@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-fetch'
 import { formatDateRange, isEventPast } from '../../utils/format'
+import CalendarButtons from '../events/CalendarButtons'
 
 interface MyEvent {
   id: string
@@ -57,6 +58,11 @@ export default function MyEvents() {
                 <span className="material-symbols-outlined text-[20px]">qr_code_2</span>
                 Ver boleto
               </a>
+            )}
+            {!finished && (
+              <div className="mt-2">
+                <CalendarButtons event={event} compact />
+              </div>
             )}
           </article>
         )

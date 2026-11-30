@@ -5,9 +5,11 @@ interface LivePlayerProps {
   hlsUrl: string
   title: string
   presenter: string
+  /** Imagen de la plantilla del tema, mientras arranca el video. */
+  poster?: string
 }
 
-export default function LivePlayer({ hlsUrl, title, presenter }: LivePlayerProps) {
+export default function LivePlayer({ hlsUrl, title, presenter, poster }: LivePlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -85,6 +87,7 @@ export default function LivePlayer({ hlsUrl, title, presenter }: LivePlayerProps
           controls
           playsInline
           webkit-playsinline="true"
+          poster={poster}
         />
       </div>
       

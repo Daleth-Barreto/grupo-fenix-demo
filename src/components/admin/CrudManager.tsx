@@ -3,10 +3,12 @@ import { adminFetch } from '../../lib/admin-fetch'
 import AdminForm from './AdminForm'
 import { SECTIONS, type FieldOption, type Lookups, type Row, type Section, type SectionName } from './crud-config'
 
-const SOURCES = {
+const SOURCES: Record<'users' | 'events' | 'courses' | 'templates', { endpoint: string; label: (r: Row) => string; key?: (r: Row) => string }> = {
   users: { endpoint: '/api/admin/users', label: (r: Row) => r.full_name || 'Usuario sin nombre' },
   events: { endpoint: '/api/admin/events', label: (r: Row) => r.title },
   courses: { endpoint: '/api/admin/courses', label: (r: Row) => r.title },
+  // La plantilla se guarda en el en vivo como la dirección de su imagen.
+  templates: { endpoint: '/api/admin/live-templates', label: (r: Row) => r.name, key: (r: Row) => r.image_url },
 }
 
 async function send(url: string, method: string, body?: Row): Promise<any> {
@@ -47,7 +49,7 @@ export default function CrudManager({ section: name, scope }: { section: Section
     if (needsUsers) wanted.add('users')
     wanted.forEach(async (source) => {
       const list: Row[] = await send(SOURCES[source].endpoint, 'GET').then((r) => r.data ?? []).catch(() => [])
-      setLookups((current) => ({ ...current, [source]: new Map(list.map((r) => [r.id, SOURCES[source].label(r)])) }))
+      setLookups((current) => ({ ...current, [source]: new Map(list.map((r) => [SOURCES[source].key?.(r) ?? r.id, SOURCES[source].label(r)])) }))
     })
   }, [load, sources, needsUsers])
 
@@ -126,6 +128,7 @@ export default function CrudManager({ section: name, scope }: { section: Section
             </dl>
             <div className="flex flex-wrap items-center gap-2">
               {section.link && <a href={section.link(row).href} className="px-3 py-2 rounded-lg text-sm font-semibold bg-primary text-white min-h-[40px] inline-flex items-center">{section.link(row).label}</a>}
+              {section.links?.(row).map((l) => <a key={l.href} href={l.href} className="px-3 py-2 rounded-lg text-sm font-semibold bg-primary text-white min-h-[40px] inline-flex items-center">{l.label}</a>)}
               {section.actions?.filter((a) => a.visible?.(row) ?? true).map((action) => (
                 <button key={action.label} type="button" onClick={() => run(() => send(`${section.endpoint}/${row.id}`, 'PUT', action.patch(row)))} className="px-3 py-2 rounded-lg text-sm font-semibold bg-surface-container-low text-primary min-h-[40px]">{action.label}</button>
               ))}

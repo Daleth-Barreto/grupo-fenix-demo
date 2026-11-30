@@ -4,9 +4,15 @@ import CrudManager from '../../../components/admin/CrudManager'
 ---
 <AdminLayout title="Transmisiones" section="Transmisiones">
   <div class="flex flex-col gap-6">
-    <div>
-      <h1 class="text-[28px] font-bold text-primary">Transmisiones en vivo</h1>
-      <p class="text-sm text-on-surface-variant mt-1">Crea, edita y pon en vivo tus transmisiones.</p>
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[28px] font-bold text-primary">Transmisiones en vivo</h1>
+        <p class="text-sm text-on-surface-variant mt-1">Crea, edita y pon en vivo tus transmisiones.</p>
+      </div>
+      <a href="/admin/en-vivo/plantillas" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-primary text-white min-h-[44px] inline-flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">imagesmode</span>
+        Plantillas por tema
+      </a>
     </div>
     <CrudManager client:only="react" section="lives" />
   </div>

@@ -5,7 +5,35 @@ import { getServiceClient, json } from '../../../lib/admin-auth'
 import { getStripe } from '../../../lib/stripe-server'
 import { getEnv } from '../../../lib/server-env'
 import { enrollFromOrder } from '../../../lib/enrollment'
-import { appUrl, sendEmail } from '../../../lib/email'
+import { appUrl, sendEmail, sendHtmlEmail } from '../../../lib/email'
+import { ticketEmailHtml } from '../../../lib/ticket-email'
+import { getEvent } from '../../../lib/catalog'
+import { formatDateRange } from '../../../utils/format'
+
+// Correo con el boleto y su QR. Si algo falta (boleto o correo), manda el aviso sencillo de siempre.
+async function sendTicketEmail(db: SupabaseClient, session: Stripe.Checkout.Session, userId: string | null, origin: string): Promise<boolean> {
+  const eventId = session.metadata?.event_id
+  const to = session.customer_details?.email ?? session.customer_email
+  if (!eventId || !userId || !to) return false
+  const [{ data: enrollment }, { data: profile }, event] = await Promise.all([
+    db.from('enrollments').select('ticket_code').eq('user_id', userId).eq('event_id', eventId).in('status', ['activo', 'completado']).limit(1).maybeSingle(),
+    db.from('user_profiles').select('full_name').eq('id', userId).maybeSingle(),
+    getEvent(eventId),
+  ])
+  if (!enrollment?.ticket_code || !event) return false
+  const html = ticketEmailHtml({
+    siteUrl: appUrl('', origin),
+    attendee: profile?.full_name || session.customer_details?.name || 'participante',
+    eventTitle: event.title,
+    dateText: formatDateRange(event.date_start, event.date_end),
+    location: event.location,
+    venue: event.venue_name,
+    ticketName: session.metadata?.ticket_name ?? null,
+    ticketCode: enrollment.ticket_code,
+    coverImage: event.image_url,
+  })
+  return sendHtmlEmail(to, `Tu boleto: ${event.title}`, html)
+}
 
 export const prerender = false
 
@@ -42,7 +70,9 @@ async function markPaid(db: SupabaseClient, session: Stripe.Checkout.Session, or
   }
 
   const enrolledNow = await enrollFromOrder(db, { orderId: orderId as string, userId, metadata: session.metadata })
-  if (enrolledNow) {
+  if (enrolledNow && (await sendTicketEmail(db, session, userId, origin))) {
+    // Boleto con QR enviado.
+  } else if (enrolledNow) {
     const title = session.metadata?.event_title ?? 'tu inscripción'
     await sendEmail(
       session.customer_details?.email ?? session.customer_email,
