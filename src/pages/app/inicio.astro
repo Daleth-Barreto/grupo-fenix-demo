@@ -18,8 +18,8 @@ const featured = featuredEvent(events)
 const upcoming = upcomingEvents(events).filter((e) => e.id !== featured?.id).slice(0, 3)
 
 const QUICK_ACCESS = [
-  { icon: 'play_circle', label: 'Cursos', path: '/app/cursos/catalogo' },
   { icon: 'local_activity', label: 'Congresos', path: '/app/congresos' },
+  { icon: 'play_circle', label: 'Cursos', path: '/app/cursos/catalogo' },
   { icon: 'workspace_premium', label: 'Constancias', path: '/app/constancias' },
   { icon: 'person', label: 'Perfil', path: '/app/perfil' },
 ]
@@ -37,7 +37,44 @@ const QUICK_ACCESS = [
     <!-- Live Banner -->
     <LiveBanner client:load />
 
-    <!-- Cursos disponibles: lo principal de la app -->
+    <!-- Evento destacado: va primero solo en Inicio -->
+    {featured && (
+      <section class="animate-fade-in-up" data-event-end={featured.date_end} data-remove-if-past>
+        <div class="rounded-3xl overflow-hidden relative shadow-hero bg-navy-gradient">
+          <div class="absolute top-0 left-0 right-0 h-1 accent-line"></div>
+          <img src="/brand/phoenix/phoenix_5_white.png" alt="" aria-hidden="true" class="absolute -right-8 -bottom-8 w-48 opacity-[0.07] pointer-events-none select-none" />
+          <div class="relative z-10 p-6 flex flex-col gap-5">
+            <div>
+              <Badge label="Evento destacado" variant="orange" />
+              <h2 class="text-[24px] font-bold text-white leading-snug tracking-tight mt-3 flex items-center gap-2">
+                <span>{featured.title}</span>
+              </h2>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-secondary-fixed-dim text-[18px] mt-0.5">calendar_month</span>
+                <p class="font-semibold text-white text-xs">{formatDateRange(featured.date_start, featured.date_end)}</p>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-secondary-fixed-dim text-[18px] mt-0.5">location_on</span>
+                <p class="font-semibold text-white text-xs">{featured.location}</p>
+              </div>
+            </div>
+
+            <Countdown client:load targetDate={featured.date_start} />
+
+            <a href={`/app/congresos/${featured.id}`}
+              class="w-full bg-secondary hover:bg-secondary-deep text-on-secondary font-semibold text-sm py-4 rounded-2xl transition-colors flex items-center justify-center gap-2 active:scale-[0.98] shadow-card">
+              Inscribirme ahora
+              <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- Cursos disponibles -->
     <section>
       <div class="flex justify-between items-center mb-4 gap-3">
         <FenixHeading text="Cursos disponibles" />
@@ -68,45 +105,6 @@ const QUICK_ACCESS = [
 
     <!-- Resumen rápido -->
     <DashboardStats client:only="react" />
-
-    <!-- Hero — Próximo Congreso -->
-    {featured && (
-      <section class="animate-fade-in-up" data-event-end={featured.date_end} data-remove-if-past>
-        <div class="rounded-3xl overflow-hidden relative shadow-hero bg-navy-gradient">
-          <div class="absolute top-0 left-0 right-0 h-1 accent-line"></div>
-          <img src="/brand/phoenix/phoenix_5_white.png" alt="" aria-hidden="true" class="absolute -right-8 -bottom-8 w-48 opacity-[0.07] pointer-events-none select-none" />
-          <div class="relative z-10 p-6 flex flex-col gap-5">
-            <div>
-              <Badge label="Evento destacado" variant="orange" />
-              <h2 class="text-[24px] font-bold text-white leading-snug tracking-tight mt-3 flex items-center gap-2">
-                <span class="fenix-mark text-secondary" aria-hidden="true"></span>
-                <span>{featured.title}</span>
-                <span class="fenix-mark text-secondary -scale-x-100" aria-hidden="true"></span>
-              </h2>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 text-sm">
-              <div class="flex items-start gap-2">
-                <span class="material-symbols-outlined text-secondary-fixed-dim text-[18px] mt-0.5">calendar_month</span>
-                <p class="font-semibold text-white text-xs">{formatDateRange(featured.date_start, featured.date_end)}</p>
-              </div>
-              <div class="flex items-start gap-2">
-                <span class="material-symbols-outlined text-secondary-fixed-dim text-[18px] mt-0.5">location_on</span>
-                <p class="font-semibold text-white text-xs">{featured.location}</p>
-              </div>
-            </div>
-
-            <Countdown client:load targetDate={featured.date_start} />
-
-            <a href={`/app/congresos/${featured.id}`}
-              class="w-full bg-secondary hover:bg-secondary-deep text-on-secondary font-semibold text-sm py-4 rounded-2xl transition-colors flex items-center justify-center gap-2 active:scale-[0.98] shadow-card">
-              Inscribirme ahora
-              <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-            </a>
-          </div>
-        </div>
-      </section>
-    )}
 
     <!-- Próximos eventos -->
     <section>
