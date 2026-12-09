@@ -57,6 +57,19 @@ import AppLayout from '../../layouts/AppLayout.astro'
             <span class="toggle-knob absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-300 translate-x-6"></span>
           </button>
         </div>
+        <div class="flex flex-col gap-2 px-4 py-4 border-b border-surface-variant/70">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-4">
+              <span class="material-symbols-outlined text-primary text-[22px]">phone_iphone</span>
+              <p id="pref-push-label" class="text-sm font-medium text-primary">Avisos en este celular</p>
+            </div>
+            <button type="button" id="push-toggle" role="switch" aria-labelledby="pref-push-label" aria-describedby="push-help" aria-checked="false"
+              class="relative w-12 h-6 rounded-full transition-colors duration-300 bg-surface-variant" data-active="false">
+              <span class="toggle-knob absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-300 translate-x-0"></span>
+            </button>
+          </div>
+          <p id="push-help" class="text-xs text-on-surface-variant">Te avisamos cuando empiece un en vivo, salga un curso o evento nuevo, o se confirme tu inscripción, aunque tengas la app cerrada.</p>
+        </div>
         <div class="flex items-center justify-between px-4 py-4">
           <div class="flex items-center gap-4">
             <span class="material-symbols-outlined text-primary text-[22px]">mail</span>
@@ -186,6 +199,74 @@ import AppLayout from '../../layouts/AppLayout.astro'
         }
       })
     })
+
+    // Avisos push: se guardan por celular, no por cuenta, porque cada navegador tiene su propia suscripción.
+    const pushBtn = document.getElementById('push-toggle') as HTMLButtonElement | null
+    const pushHelp = document.getElementById('push-help')
+    const vapidKey = import.meta.env.PUBLIC_VAPID_PUBLIC_KEY as string | undefined
+    const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    const installed = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+    const toKey = (base64: string) => {
+      const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')
+      return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
+    }
+    const explain = (msg: string) => { if (pushHelp) pushHelp.textContent = msg }
+
+    if (pushBtn) {
+      if (!vapidKey) {
+        pushBtn.disabled = true
+        explain('Los avisos en el celular todavía no están activos.')
+      } else if (!pushSupported) {
+        pushBtn.disabled = true
+        explain(isIos && !installed
+          ? 'En iPhone primero agrega la app a tu pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde ahí.'
+          : 'Este navegador no permite avisos. Prueba con Chrome, o instala la app en tu pantalla de inicio.')
+      } else {
+        const registration = await navigator.serviceWorker.ready
+        const current = await registration.pushManager.getSubscription()
+        setToggle(pushBtn, Boolean(current) && Notification.permission === 'granted')
+        if (Notification.permission === 'denied') explain('Bloqueaste los avisos. Actívalos en los permisos del navegador para este sitio.')
+
+        pushBtn.addEventListener('click', async () => {
+          const turnOn = pushBtn.getAttribute('aria-checked') !== 'true'
+          pushBtn.disabled = true
+          say(turnOn ? 'Activando avisos…' : 'Desactivando avisos…')
+          try {
+            if (turnOn) {
+              const permission = await Notification.requestPermission()
+              if (permission !== 'granted') throw new Error('Necesitamos tu permiso para mandarte avisos.')
+              const subscription = (await registration.pushManager.getSubscription())
+                ?? (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(vapidKey) }))
+              const res = await adminFetch('/api/push/suscripcion', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(subscription.toJSON()),
+              })
+              if (!res.ok) throw new Error('No se pudieron activar los avisos.')
+              setToggle(pushBtn, true)
+              say('Avisos activados en este celular.')
+            } else {
+              const subscription = await registration.pushManager.getSubscription()
+              if (subscription) {
+                await adminFetch('/api/push/suscripcion', {
+                  method: 'DELETE',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ endpoint: subscription.endpoint }),
+                }).catch(() => null)
+                await subscription.unsubscribe()
+              }
+              setToggle(pushBtn, false)
+              say('Avisos desactivados en este celular.')
+            }
+          } catch (err) {
+            say(err instanceof Error ? err.message : 'No se pudo cambiar los avisos.')
+          } finally {
+            pushBtn.disabled = false
+          }
+        })
+      }
+    }
 
     const dialog = document.getElementById('delete-dialog')
     const openBtn = document.getElementById('btn-delete-account')

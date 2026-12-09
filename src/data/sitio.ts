@@ -4,6 +4,8 @@ const image = (name: string) => `${IMAGES}/${name}.jpg`
 
 export const CONTACTO = {
   email: 'atencion@eventosgrupofenix.com',
+  // Número del anfitrión que viene en los boletos del sitio oficial.
+  whatsapp: '7773270328',
   instagram: { label: '@eventosgrupo_fenix', url: 'https://www.instagram.com/eventosgrupo_fenix/' },
   facebook: { label: 'congresosfenix', url: 'https://www.facebook.com/congresosfenix' },
   web: 'https://www.eventosgrupofenix.com/',
