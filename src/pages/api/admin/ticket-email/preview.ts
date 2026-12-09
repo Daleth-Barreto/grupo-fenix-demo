@@ -22,6 +22,8 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
     location: event.location,
     venue: event.venue_name,
     ticketName: ticket?.name ?? null,
+    price: ticket ? ticket.price : null,
+    orderDate: new Date(),
     ticketCode: '00000000-0000-4000-8000-000000000000',
     coverImage: event.image_url,
   })
