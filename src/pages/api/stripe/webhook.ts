@@ -29,6 +29,8 @@ async function sendTicketEmail(db: SupabaseClient, session: Stripe.Checkout.Sess
     location: event.location,
     venue: event.venue_name,
     ticketName: session.metadata?.ticket_name ?? null,
+    price: session.amount_total === null ? null : session.amount_total / 100,
+    orderDate: new Date(session.created * 1000),
     ticketCode: enrollment.ticket_code,
     coverImage: event.image_url,
   })
