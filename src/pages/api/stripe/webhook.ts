@@ -28,7 +28,7 @@ async function sendTicketEmail(db: SupabaseClient, session: Stripe.Checkout.Sess
     dateText: formatDateRange(event.date_start, event.date_end),
     location: event.location,
     venue: event.venue_name,
-    ticketName: session.metadata?.ticket_name ?? null,
+    ticketName: [session.metadata?.ticket_name, session.metadata?.seat_label].filter(Boolean).join(' · ') || null,
     price: session.amount_total === null ? null : session.amount_total / 100,
     orderDate: new Date(session.created * 1000),
     ticketCode: enrollment.ticket_code,

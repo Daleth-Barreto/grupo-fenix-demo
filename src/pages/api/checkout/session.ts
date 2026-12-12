@@ -21,7 +21,11 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   const stripe = getStripe()
   if (!stripe) return json({ error: 'El pago en línea todavía no está disponible.' }, 503)
 
-  const body = (await request.json().catch(() => null)) as { event_id?: unknown; course_id?: unknown; ticket_id?: unknown } | null
+  const body = (await request.json().catch(() => null)) as { event_id?: unknown; course_id?: unknown; ticket_id?: unknown; seat_id?: unknown } | null
+  const seatId = typeof body?.seat_id === 'string' ? body.seat_id.toLowerCase() : undefined
+  if (body?.seat_id !== undefined && (!seatId || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(seatId))) {
+    return json({ error: 'Selecciona un asiento válido.' }, 400)
+  }
   const event = typeof body?.event_id === 'string' ? await getEvent(body.event_id) : null
   const course = !event && typeof body?.course_id === 'string' ? await getCourse(body.course_id) : null
   const item = event ?? course
@@ -36,6 +40,7 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
     return json({ error: 'No se pudo consultar la disponibilidad de entradas.' }, 503)
   }
   const ticket = tickets.find((option) => option.id === body?.ticket_id)
+  if (seatId && !ticket) return json({ error: 'Selecciona una entrada para ese asiento.' }, 400)
   if (tickets.length > 0 && !ticket) return json({ error: 'Elige un tipo de entrada.' }, 409)
   if (ticket?.sold_out) return json({ error: 'Esta entrada está agotada.' }, 409)
   const price = ticket?.price ?? item.price
@@ -66,7 +71,7 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
     .limit(5)
   for (const orden of (abiertas ?? []) as { stripe_session_id: string | null; amount: number; metadata: Record<string, unknown> | null }[]) {
     const mismaEntrada = (orden.metadata?.ticket_id ?? null) === (ticket?.id ?? null)
-    if (!orden.stripe_session_id || !mismaEntrada || Number(orden.amount) !== price) continue
+    if (!orden.stripe_session_id || !mismaEntrada || (orden.metadata?.seat_id ?? undefined) !== seatId || Number(orden.amount) !== price) continue
     try {
       const abierta = await stripe.checkout.sessions.retrieve(orden.stripe_session_id)
       if (abierta.status === 'open' && abierta.url) return json({ url: abierta.url })
@@ -87,10 +92,11 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   }
 
   // event_title se conserva porque los comprobantes ya lo leen, también en compras de cursos.
-  const metadata = { [column]: item.id, event_title: item.title, user_id: auth.userId, ...(ticket ? { ticket_id: ticket.id, ticket_name: ticket.name, ticket_kind: ticket.kind } : {}) }
-  const back = event ? `/app/checkout/${item.id}` : `/app/checkout/curso/${item.id}`
+  const metadata = { [column]: item.id, event_title: item.title, user_id: auth.userId, ...(ticket ? { ticket_id: ticket.id, ticket_name: ticket.name, ticket_kind: ticket.kind } : {}), ...(seatId ? { seat_id: seatId } : {}) }
+  const back = event ? `/app/checkout/${item.id}${ticket ? `?entrada=${ticket.id}` : ''}` : `/app/checkout/curso/${item.id}`
 
   let reservedOrderId: string | undefined
+  let seatLabel: string | undefined
   if (event && ticket) {
     if (!auth.hasServiceRole) return json({ error: 'La venta de entradas todavía no está disponible.' }, 503)
     const { data, error } = await auth.db.rpc('reserve_event_ticket', {
@@ -105,9 +111,14 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
       return json({ error: 'No se pudo verificar el cupo de esta entrada.' }, 503)
     }
     if (data?.status === 'agotada') return json({ error: 'Esta entrada está agotada.' }, 409)
+    if (data?.status === 'elige_asiento') return json({ error: 'Elige un asiento para continuar.' }, 409)
+    if (data?.status === 'asiento_ocupado') return json({ error: 'Ese asiento ya no está disponible. Elige otro.' }, 409)
     if (data?.status === 'cambio') return json({ error: 'La entrada cambió. Actualiza la página e intenta de nuevo.' }, 409)
     if (data?.status === 'pendiente') return json({ error: 'Ya tienes un pago pendiente para este congreso.' }, 409)
-    if (data?.status === 'reservada' && typeof data.order_id === 'string') reservedOrderId = data.order_id
+    if (data?.status === 'reservada' && typeof data.order_id === 'string') {
+      reservedOrderId = data.order_id
+      if (typeof data.seat_label === 'string') seatLabel = data.seat_label
+    }
     else if (data?.status !== 'sin_cupo') return json({ error: 'No se pudo verificar el cupo de esta entrada.' }, 503)
   }
 
@@ -125,13 +136,13 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
       } : {}),
       client_reference_id: auth.userId,
       customer_email: auth.email || undefined,
-      metadata: reservedOrderId ? { ...metadata, capacity_order_id: reservedOrderId } : metadata,
+      metadata: reservedOrderId ? { ...metadata, capacity_order_id: reservedOrderId, ...(seatLabel ? { seat_label: seatLabel } : {}) } : metadata,
       line_items: [{
         quantity: 1,
         price_data: {
           currency: 'mxn',
           unit_amount: Math.round(price * 100),
-          product_data: { name: ticket ? `${item.title} · ${ticket.name}` : item.title },
+          product_data: { name: [item.title, ticket?.name, seatLabel].filter(Boolean).join(' · ') },
         },
       }],
       success_url: `${url.origin}/app/checkout/exito?session_id={CHECKOUT_SESSION_ID}`,

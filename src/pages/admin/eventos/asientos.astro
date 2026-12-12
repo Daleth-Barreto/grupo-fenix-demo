@@ -1,0 +1,15 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+import SeatEditor from '../../../components/admin/SeatEditor'
+
+export const prerender = false
+
+const id = Astro.url.searchParams.get('id')
+---
+<AdminLayout title="Mapa de asientos" section="Eventos / Asientos">
+  <div class="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-4">
+    <a href="/admin/eventos" class="min-h-11 self-start py-3 text-sm font-semibold text-primary underline">Volver a eventos</a>
+    <h1 class="text-2xl font-bold text-primary">Mapa de asientos</h1>
+    {id ? <SeatEditor client:only="react" eventId={id} /> : <p>Selecciona un congreso desde Eventos.</p>}
+  </div>
+</AdminLayout>

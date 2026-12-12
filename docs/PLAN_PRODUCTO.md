@@ -71,3 +71,12 @@ Si el siguiente congreso requiere asiento asignado desde el primer día, integra
 2. En **Admin → Eventos → Entradas**, usar un evento de prueba y asignar un cupo total a un tipo de entrada. Un campo vacío conserva la venta sin límite y cero impide nuevas compras. El cupo cuenta órdenes pagadas y pendientes de ese tipo, incluidas las anteriores al cambio. Para el primer piloto usar admisión, ya que los anticipos pagados cuentan para el cupo de su propio tipo y su liquidación sigue siendo manual.
 3. Probar con dos cuentas y cupo uno. La primera debe obtener el enlace y la segunda debe recibir un aviso de agotado. Completar el pago en Sandbox y verificar la orden pagada y el QR. En otra prueba, dejar vencer la sesión y confirmar que, tras el webhook de expiración, la segunda cuenta ya pueda comprar.
 4. Las entradas con cupo usan tarjeta y Checkout con una duración inicial de 31 minutos. Volver desde Checkout mantiene la reserva para que el comprador pueda continuar el pago. Si falta una entrega del webhook, revisar la sesión Stripe y reenviar el evento antes de intervenir en la orden.
+
+## Configurar un congreso con asientos
+
+1. Aplicar [asientos_congresos.sql](sql/asientos_congresos.sql) después de la migración de cupos y antes del despliegue.
+2. En **Admin → Eventos → Entradas**, crear un tipo de admisión con nombre y precio para cada tarifa. Usar tipos nuevos si los anteriores ya tienen compras sin asiento.
+3. En **Admin → Eventos → Mapa de asientos**, crear cada zona indicando el tipo de admisión, el número de filas y los lugares por fila. Se pueden reutilizar las medidas de una zona de otro congreso y bloquear lugares antes de vender.
+4. Desde el celular, abrir **Congresos**, elegir el tipo de entrada y tocar un asiento. El checkout comprueba nuevamente la disponibilidad al iniciar el pago. Si se confirma, el asiento se muestra en el boleto QR y en el correo del cliente.
+
+Cada compra asigna un asiento y emite el boleto de la inscripción actual. El editor genera zonas rectangulares, con filas numeradas y precios que provienen del tipo de entrada. Las reservas se guardan por congreso.

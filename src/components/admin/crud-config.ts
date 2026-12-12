@@ -123,6 +123,7 @@ export const SECTIONS = {
     validate: (v) => (v.end_date < v.start_date ? 'La fecha de fin no puede ser anterior a la de inicio.' : null),
     links: (r) => [
       { href: `/admin/eventos/entradas?id=${encodeURIComponent(r.id)}`, label: 'Entradas' },
+      { href: `/admin/eventos/asientos?id=${encodeURIComponent(r.id)}`, label: 'Mapa de asientos' },
       { href: `/admin/eventos/ponentes?id=${encodeURIComponent(r.id)}`, label: 'Ponentes' },
       { href: `/admin/eventos/correo?id=${encodeURIComponent(r.id)}`, label: 'Correo del boleto' },
     ],
