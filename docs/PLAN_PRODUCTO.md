@@ -81,6 +81,16 @@ Si el siguiente congreso requiere asiento asignado desde el primer día, integra
 
 Cada compra asigna un asiento y emite el boleto de la inscripción actual. El editor genera zonas rectangulares, con filas numeradas y precios que provienen del tipo de entrada. Las reservas se guardan por congreso.
 
+### Asistente y venta desde varias páginas
+
+El asistente guía al admin desde **Evento 1/3** a **Entradas 2/3** y **Asientos 3/3**. El evento nuevo es un borrador hasta pulsar Publicar. Para habilitar esta versión se aplica [borradores_eventos.sql](sql/borradores_eventos.sql) después de la migración de asientos y antes del despliegue.
+
+La ficha pública del Encuentro de Psicología usa Wix Events. Su selector muestra el plano del Auditorio Metropolitano de Puebla, sectores de colores, escenario, zoom, precios, alternativa por lista y un carrito. Su comportamiento coincide con Wix Seating Map. El plano específico y la pasarela de cobro requieren información del administrador para confirmarse. [Evento de referencia](https://www.eventosgrupofenix.com/event-details/encuentro-internacional-universitario-de-psicologia) · [Editor de asientos de Wix](https://support.wix.com/es/article/wix-events-crear-un-mapa-de-asientos)
+
+Cada página promotora puede usar un botón que abre el mismo enlace **`/boletos/<id-del-evento>`** de Grupo Fénix. Wix, otra web y la app comparten el inventario en Supabase y la misma reserva en servidor. Se puede usar un subdominio de boletería al conectar el dominio. Si se necesita incrustar un selector más adelante, crear una vista específica y limitar qué dominios pueden integrarla.
+
+Para reproducir la geometría de un recinto real hace falta su plano autorizado. La siguiente evolución puede guardar un fondo, secciones con coordenadas y curvas de filas como plantilla versionada. Cada evento conserva la disponibilidad y tarifas de su propia versión. El mapa actual presenta zonas y filas ampliables, con leyenda y botones táctiles, a partir de las dimensiones configuradas.
+
 ## Aplicación móvil y pagos en tiendas
 
 1. **Registro de instalaciones.** Aplicar [instalaciones_app.sql](sql/instalaciones_app.sql) antes de desplegar. Cada navegador o app guarda un UUID por cuenta y lo actualiza al entrar o volver a la app. La cuenta puede ver sus instalaciones en **Configuración → Dispositivos recientes**. Safari, Chrome y las PWA se registran como web. El puente nativo de Capacitor identifica iOS o Android cuando exista la app empaquetada. El registro no participa en la autorización de compras.

@@ -116,12 +116,13 @@ export const SECTIONS = {
   events: {
     singular: 'evento',
     endpoint: '/api/admin/events',
-    empty: 'Todavía no hay eventos. Crea el primero y aparecerá en la app.',
+    empty: 'Todavía no hay eventos. Crea un borrador y publícalo cuando esté listo.',
     canCreate: true,
     canDelete: true,
     defaults: () => ({ category: 'congreso', modality: 'presencial' }),
     validate: (v) => (v.end_date < v.start_date ? 'La fecha de fin no puede ser anterior a la de inicio.' : null),
     links: (r) => [
+      ...(r.published === false ? [{ href: `/admin/eventos/nuevo?id=${encodeURIComponent(r.id)}`, label: 'Continuar configuración' }] : []),
       { href: `/admin/eventos/entradas?id=${encodeURIComponent(r.id)}`, label: 'Entradas' },
       { href: `/admin/eventos/asientos?id=${encodeURIComponent(r.id)}`, label: 'Mapa de asientos' },
       { href: `/admin/eventos/ponentes?id=${encodeURIComponent(r.id)}`, label: 'Ponentes' },
@@ -149,6 +150,7 @@ export const SECTIONS = {
       { label: 'Fechas', value: (r) => `${day(r.start_date)} a ${day(r.end_date)}` },
       { label: 'Tipo', value: (r) => `${labelOf(CATEGORIES, r.category)} · ${labelOf(MODALITIES, r.modality)}` },
       { label: 'Precio', value: (r) => money(r.price) },
+      { label: 'Publicación', value: (r) => r.published === false ? 'Borrador' : 'Publicado' },
     ],
   },
   lives: {

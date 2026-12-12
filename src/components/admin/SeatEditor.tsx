@@ -9,6 +9,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
   const [tickets, setTickets] = useState<{ id: string; name: string }[]>([])
   const [seats, setSeats] = useState<Seat[]>([])
   const [events, setEvents] = useState<{ id: string; title: string }[]>([])
+  const [published, setPublished] = useState<boolean | null>(null)
   const [templates, setTemplates] = useState<{ zone: string; rows: number; seats: number }[]>([])
   const [shape, setShape] = useState({ rows: 4, seats: 8 })
   const [removeZone, setRemoveZone] = useState('')
@@ -30,7 +31,9 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
       }).catch((error: Error) => setError(error.message))
     adminFetch('/api/admin/events').then(async (response) => {
       if (!response.ok) return
-      const { data } = await response.json() as { data: { id: string; title: string }[] }
+      const { data } = await response.json() as { data: { id: string; title: string; published?: boolean }[] }
+      const current = data.find((item) => item.id === eventId)
+      if (current) setPublished(current.published !== false)
       setEvents(data.filter((item) => item.id !== eventId))
     }).catch(() => setEvents([]))
   }, [eventId, refresh])
@@ -117,6 +120,25 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
     }
   }
 
+  async function publishEvent() {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const response = await adminFetch(`/api/admin/events/${encodeURIComponent(eventId)}`, {
+        method: 'PUT', body: JSON.stringify({ published: true }),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok || body.data?.published !== true) throw new Error(body.error || 'No se pudo publicar el evento.')
+      setPublished(true)
+      setMessage('Evento publicado.')
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'No se pudo publicar el evento.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="min-w-0 space-y-5">
       {tickets.length > 0 ? (
@@ -146,7 +168,8 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
           </div>
           <button className="min-h-11 w-full rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary disabled:opacity-50" disabled={busy}>Generar asientos</button>
         </form>
-      ) : <p className="text-sm text-on-surface-variant">Agrega una entrada de admisión con precio para crear una zona.</p>}
+      ) : <a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+        href={`/admin/eventos/entradas?id=${encodeURIComponent(eventId)}&nuevo=1`}>Agregar una entrada de admisión con precio</a>}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       {message && <p role="status" className="text-sm text-primary">{message}</p>}
       {seats.length > 0 && (
@@ -162,6 +185,21 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
             Confirmar eliminación de {removeZone}
           </button>}
         </section>
+      )}
+      {published !== null && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-surface-variant bg-surface p-4">
+          {published ? (
+            <a className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary"
+              href={`/boletos/${encodeURIComponent(eventId)}`}>Abrir boletera</a>
+          ) : (
+            <button type="button" className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50"
+              disabled={busy} onClick={() => void publishEvent()}>
+              {seats.length ? 'Publicar evento' : 'Publicar sin asientos numerados'}
+            </button>
+          )}
+          <a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+            href="/admin/eventos">{published ? 'Volver a eventos' : 'Salir y conservar borrador'}</a>
+        </div>
       )}
     </div>
   )

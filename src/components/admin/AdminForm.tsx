@@ -70,6 +70,7 @@ function ChipsInput({ id, presets, value, onChange }: { id: string; presets: str
 }
 
 interface Props {
+  submitLabel?: string
   title: string
   fields: Field[]
   initial?: Row
@@ -79,7 +80,7 @@ interface Props {
   onCancel: () => void
 }
 
-export default function AdminForm({ title, fields, initial = {}, options = {}, validate, onSubmit, onCancel }: Props) {
+export default function AdminForm({ title, fields, initial = {}, options = {}, validate, onSubmit, onCancel, submitLabel = 'Guardar' }: Props) {
   const [values, setValues] = useState<Row>(() => Object.fromEntries(fields.map((f) => [f.name, f.type === 'checkbox' ? Boolean(initial[f.name]) : toInput(f, initial[f.name])])))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -154,7 +155,7 @@ export default function AdminForm({ title, fields, initial = {}, options = {}, v
       })}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={busy} className="bg-secondary text-on-secondary px-8 py-3 rounded-xl font-semibold hover:bg-secondary-deep transition-colors min-h-[48px] disabled:opacity-60">{busy ? 'Guardando…' : 'Guardar'}</button>
+        <button type="submit" disabled={busy} className="bg-secondary text-on-secondary px-8 py-3 rounded-xl font-semibold hover:bg-secondary-deep transition-colors min-h-[48px] disabled:opacity-60">{busy ? 'Guardando…' : submitLabel}</button>
         <button type="button" onClick={onCancel} className="bg-white text-primary px-8 py-3 rounded-xl font-semibold border border-[#dce2f3] hover:bg-surface-container-low transition-colors min-h-[48px]">Cancelar</button>
       </div>
     </form>

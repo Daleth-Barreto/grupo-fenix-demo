@@ -6,7 +6,7 @@ import { requireRole, json, pickFields } from '../../../../lib/admin-auth'
 const EVENT_FIELDS = [
   'title', 'slug', 'description', 'category', 'modality', 'start_date', 'end_date',
   'location', 'price', 'hours', 'featured', 'cover_image',
-  'includes', 'venue_name', 'venue_description', 'venue_image',
+  'includes', 'venue_name', 'venue_description', 'venue_image', 'published',
 ]
 
 export const GET: APIRoute = async ({ params, request, locals }) => {

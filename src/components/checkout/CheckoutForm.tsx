@@ -87,9 +87,7 @@ export default function CheckoutForm({ eventId, courseId, ticketId, isReservatio
       {needsSeat && seats && (
         <section className="min-w-0 space-y-3 rounded-2xl border border-surface-variant bg-surface p-4">
           <h2 className="font-bold text-primary">Elige tu asiento</h2>
-          <div className="max-h-[45dvh] overflow-y-auto overscroll-contain">
-            <SeatMap seats={seats} selected={selected?.id} onSelect={(seat) => setSelectedId(seat.id)} disabled={loading} />
-          </div>
+          <SeatMap seats={seats} selected={selected?.id} onSelect={(seat) => setSelectedId(seat.id)} disabled={loading} />
           {selected && <p role="status" className="text-sm font-semibold text-primary">{seatLabel(selected)}</p>}
           {!seats.some((seat) => ['disponible', 'propio'].includes(seat.status))
             && <p role="status" className="text-sm text-on-surface-variant">No quedan asientos disponibles en este tipo de entrada.</p>}

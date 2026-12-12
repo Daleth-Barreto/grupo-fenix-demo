@@ -48,32 +48,49 @@ export default function SeatMap({ seats, selected, onSelect, editable = false, d
 }) {
   const zones = groupSeats(seats, (seat) => seat.zone)
   const [view, setView] = useState({ zone: '', row: '' })
+  const [seatSize, setSeatSize] = useState(44)
   const selectedSeat = seats.find((seat) => seat.id === selected)
   const activeZone = zones.has(view.zone) ? view.zone : selectedSeat?.zone ?? seats[0]?.zone ?? ''
   const zoneRows = groupSeats(zones.get(activeZone) ?? [], (seat) => seat.row_number)
   const requestedRow = Number(view.row) || selectedSeat?.row_number || 0
   const activeRow = zoneRows.has(requestedRow) ? requestedRow : zoneRows.keys().next().value ?? 0
-  const compact = seats.length > 144
-  const visibleZones = compact ? [[activeZone, zoneRows.get(activeRow) ?? []] as const] : [...zones]
+  const compact = (zones.get(activeZone)?.length ?? 0) > 144
+  const rows = compact ? [[activeRow, zoneRows.get(activeRow) ?? []] as const] : [...zoneRows]
+
+  if (!seats.length) return null
   return (
     <div className="min-w-0 space-y-4">
-      <div className="rounded-lg bg-surface-container py-2 text-center text-xs font-semibold text-on-surface-variant">Escenario</div>
-      {compact && <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs font-semibold text-primary">Zona<select value={activeZone} onChange={(event) => setView({ zone: event.target.value, row: '' })} className="min-h-11 w-full rounded-lg border border-surface-variant bg-surface px-2 text-base">
-          {[...zones.keys()].map((zone) => <option key={zone}>{zone}</option>)}
-        </select></label>
-        <label className="text-xs font-semibold text-primary">Fila<select value={activeRow} onChange={(event) => setView({ zone: activeZone, row: event.target.value })} className="min-h-11 w-full rounded-lg border border-surface-variant bg-surface px-2 text-base">
-          {[...zoneRows.keys()].map((row) => <option key={row} value={row}>{row}</option>)}
-        </select></label>
+      {zones.size > 1 && <div className="grid grid-cols-2 gap-2" aria-label="Zonas del recinto">
+        {Array.from(zones, ([zone, places]) => (
+          <button key={zone} type="button" aria-pressed={activeZone === zone} onClick={() => setView({ zone, row: '' })}
+            className={`min-h-14 rounded-xl border px-3 py-2 text-left ${activeZone === zone ? 'border-secondary bg-secondary/10' : 'border-surface-variant bg-surface'}`}>
+            <span className="block break-words text-sm font-bold text-primary">{zone}</span>
+            <span className="block text-xs text-on-surface-variant">{places.filter((seat) => seat.status === 'disponible' || seat.status === 'propio').length} disponibles</span>
+          </button>
+        ))}
       </div>}
-      <p className="text-xs text-on-surface-variant">Desliza cada fila para ver todos sus asientos.</p>
-      {visibleZones.map(([zone, zoneSeats]) => (
-        <section key={zone} className="space-y-2">
-          <h3 className="text-sm font-bold text-primary">{zone}</h3>
-          {Array.from(groupSeats(zoneSeats, (seat) => seat.row_number), ([row, rowSeats]) => (
-            <div key={row} className="flex min-w-0 items-center gap-2">
-              <span className="w-10 shrink-0 text-xs font-semibold text-on-surface-variant">Fila {row}</span>
-              <div className="flex min-w-0 gap-1.5 overflow-x-auto px-1 py-1" aria-label={`${zone}, fila ${row}`}>
+      <section className="overflow-hidden rounded-2xl border border-surface-variant bg-surface-container-low" aria-label={`Mapa de la zona ${activeZone}`}>
+        <div className="flex items-center justify-between gap-2 border-b border-surface-variant px-3 py-2">
+          <h3 className="min-w-0 break-words text-sm font-bold text-primary">{activeZone}</h3>
+          <div className="flex shrink-0 gap-1" role="group" aria-label="Tamaño de los asientos">
+            <button type="button" aria-label="Reducir tamaño de los asientos" disabled={seatSize === 44} onClick={() => setSeatSize((size) => size - 8)}
+              className="h-11 w-11 rounded-full border border-surface-variant bg-surface text-xl text-primary disabled:opacity-40">−</button>
+            <button type="button" aria-label="Aumentar tamaño de los asientos" disabled={seatSize === 60} onClick={() => setSeatSize((size) => size + 8)}
+              className="h-11 w-11 rounded-full border border-surface-variant bg-surface text-xl text-primary disabled:opacity-40">+</button>
+          </div>
+        </div>
+        {compact && <label className="flex items-center gap-2 px-3 pt-3 text-xs font-semibold text-primary">
+          Fila <select value={activeRow} onChange={(event) => setView({ zone: activeZone, row: event.target.value })}
+            className="min-h-11 min-w-20 rounded-lg border border-surface-variant bg-surface px-2 text-base">
+            {[...zoneRows.keys()].map((row) => <option key={row} value={row}>{row}</option>)}
+          </select>
+        </label>}
+        <div className="mx-auto mt-3 w-3/4 rounded-t-[50%] border-t-4 border-secondary bg-surface-container px-3 py-2 text-center text-xs font-bold tracking-wider text-primary">Escenario</div>
+        <div tabIndex={0} role="region" aria-label="Filas desplazables" className="max-h-[42dvh] overflow-auto overscroll-contain px-3 py-3 focus-visible:outline-2 focus-visible:outline-secondary">
+          <div className="mx-auto w-max min-w-full space-y-2">
+            {rows.map(([row, rowSeats]) => (
+              <div key={row} className="flex items-center justify-center gap-2" aria-label={`${activeZone}, fila ${row}`}>
+                <span className="w-10 shrink-0 text-right text-xs font-semibold text-on-surface-variant">Fila {row}</span>
                 {rowSeats.map((seat) => {
                   const available = seat.status === 'disponible' || (!editable && seat.status === 'propio')
                   const selectable = available || (editable && seat.status === 'bloqueado')
@@ -82,19 +99,25 @@ export default function SeatMap({ seats, selected, onSelect, editable = false, d
                     <button key={seat.id} type="button" disabled={disabled || !selectable}
                       aria-label={`${seatLabel(seat)}, ${seat.status === 'propio' ? 'tu reserva' : seat.status}`}
                       aria-pressed={active} onClick={() => onSelect(seat)}
-                      className={`min-h-11 min-w-11 shrink-0 rounded-xl border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 ${active
+                      style={{ width: seatSize, height: seatSize }}
+                      className={`shrink-0 rounded-t-xl rounded-b-md border border-b-[3px] text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 ${active
                         ? 'border-secondary bg-secondary text-on-secondary'
-                        : available ? 'border-secondary/50 bg-surface text-primary'
+                        : available ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
                         : 'border-surface-variant bg-surface-container text-on-surface-variant line-through'}`}>
                       {seat.seat_number}
                     </button>
                   )
                 })}
               </div>
-            </div>
-          ))}
-        </section>
-      ))}
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-surface-variant px-3 py-3 text-xs text-on-surface-variant">
+          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-emerald-300 bg-emerald-50" />Disponible</span>
+          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-surface-variant bg-surface-container" />No disponible</span>
+          {!editable && <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-secondary" />Seleccionado</span>}
+        </div>
+      </section>
     </div>
   )
 }

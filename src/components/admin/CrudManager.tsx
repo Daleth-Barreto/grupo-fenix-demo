@@ -20,7 +20,7 @@ async function send(url: string, method: string, body?: Row): Promise<any> {
 
 /** Lista con buscar, crear, editar y eliminar para cualquier sección de crud-config. */
 // `scope` limita la lista a un registro padre indicado en la URL, por ejemplo ?id=<sesión>.
-export default function CrudManager({ section: name, scope }: { section: SectionName; scope?: { column: string; param: string } }) {
+export default function CrudManager({ section: name, scope, createHref, createLabel }: { section: SectionName; scope?: { column: string; param: string }; createHref?: string; createLabel?: string }) {
   const section: Section = SECTIONS[name]
   const scopeValue = useMemo(() => (scope ? new URLSearchParams(window.location.search).get(scope.param) ?? '' : ''), [scope])
   const listUrl = scope ? `${section.endpoint}?${scope.column}=${encodeURIComponent(scopeValue)}` : section.endpoint
@@ -28,7 +28,7 @@ export default function CrudManager({ section: name, scope }: { section: Section
   const [lookups, setLookups] = useState<Lookups>({})
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [editing, setEditing] = useState<Row | 'new' | null>(() => (section.canCreate && new URLSearchParams(window.location.search).has('nuevo') ? 'new' : null))
+  const [editing, setEditing] = useState<Row | 'new' | null>(() => (!createHref && section.canCreate && new URLSearchParams(window.location.search).has('nuevo') ? 'new' : null))
   const [confirming, setConfirming] = useState<string | null>(null)
 
   const sources = useMemo(() => [...new Set(section.fields.map((f) => f.source).filter(Boolean))] as Array<keyof typeof SOURCES>, [section])
@@ -44,6 +44,10 @@ export default function CrudManager({ section: name, scope }: { section: Section
   }, [listUrl])
 
   useEffect(() => {
+    if (createHref && new URLSearchParams(window.location.search).has('nuevo')) {
+      window.location.replace(createHref)
+      return
+    }
     load()
     const wanted = new Set(sources)
     if (needsUsers) wanted.add('users')
@@ -51,7 +55,7 @@ export default function CrudManager({ section: name, scope }: { section: Section
       const list: Row[] = await send(SOURCES[source].endpoint, 'GET').then((r) => r.data ?? []).catch(() => [])
       setLookups((current) => ({ ...current, [source]: new Map(list.map((r) => [SOURCES[source].key?.(r) ?? r.id, SOURCES[source].label(r)])) }))
     })
-  }, [load, sources, needsUsers])
+  }, [createHref, load, sources, needsUsers])
 
   const options = useMemo(() => {
     const out: Record<string, FieldOption[]> = {}
@@ -103,12 +107,17 @@ export default function CrudManager({ section: name, scope }: { section: Section
       <div className="flex flex-wrap gap-3 items-center justify-between">
         <input type="search" aria-label={`Buscar ${section.singular}`} placeholder="Buscar..." value={search} onChange={(e) => setSearch(e.target.value)}
           className="flex-1 min-w-[12rem] max-w-md px-3 py-2.5 rounded-xl border border-[#dce2f3] text-sm focus:border-secondary focus:ring-4 focus:ring-secondary/10 outline-none" />
-        {section.canCreate && (
+        {section.canCreate && (createHref ? (
+          <a href={createHref} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-secondary px-5 py-2.5 text-sm font-semibold text-on-secondary">
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            {createLabel ?? `Nuevo: ${section.singular}`}
+          </a>
+        ) : (
           <button type="button" data-action="new" onClick={() => setEditing('new')} className="inline-flex items-center gap-2 bg-secondary text-on-secondary px-5 py-2.5 rounded-xl font-semibold text-sm hover:bg-secondary-deep transition-colors min-h-[44px]">
             <span className="material-symbols-outlined text-[20px]">add</span>
-            Nuevo: {section.singular}
+            {createLabel ?? `Nuevo: ${section.singular}`}
           </button>
-        )}
+        ))}
       </div>
 
       {error && <p role="alert" className="text-sm text-error">{error}</p>}

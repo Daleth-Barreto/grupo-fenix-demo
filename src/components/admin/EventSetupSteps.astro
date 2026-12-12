@@ -1,0 +1,25 @@
+---
+interface Props { step: 1 | 2 | 3; eventId?: string | null }
+const { step, eventId } = Astro.props
+const suffix = eventId ? `?id=${encodeURIComponent(eventId)}` : ''
+const steps = [
+  { name: 'Evento', url: '/admin/eventos/nuevo' },
+  { name: 'Entradas', url: '/admin/eventos/entradas' },
+  { name: 'Asientos', url: '/admin/eventos/asientos' },
+]
+---
+<nav aria-label="Configuración del evento" class="rounded-2xl border border-surface-variant bg-surface p-3 sm:p-4">
+  <p class="mb-3 text-sm font-semibold text-primary">Paso {step}/3</p>
+  <ol class="grid grid-cols-3 gap-2">
+    {steps.map(({ name, url }, index) => (
+      <li class:list={[
+        'min-w-0 rounded-xl border text-center text-xs font-semibold sm:text-sm',
+        step === index + 1 ? 'border-primary bg-primary text-on-primary' : 'border-surface-variant text-on-surface-variant',
+      ]} aria-current={step === index + 1 ? 'step' : undefined}>
+        {eventId && step !== index + 1
+          ? <a href={url + suffix} class="flex min-h-11 items-center justify-center gap-1 px-1">{index + 1}. {name}</a>
+          : <span class="flex min-h-11 items-center justify-center gap-1 px-1">{index + 1}. {name}</span>}
+      </li>
+    ))}
+  </ol>
+</nav>
