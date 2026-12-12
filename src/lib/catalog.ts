@@ -170,15 +170,19 @@ export interface EventTicket {
 }
 
 // Si la tabla aún no existe, el evento sigue vendiéndose con su precio general.
-export async function listTickets(eventId: string): Promise<EventTicket[]> {
+export async function listTickets(eventId: string, requireInventory = false): Promise<EventTicket[]> {
   const db = publicClient()
-  if (!db || !/^[0-9a-f-]{36}$/i.test(eventId)) return []
+  if (!db || !/^[0-9a-f-]{36}$/i.test(eventId)) {
+    if (requireInventory) throw new Error('No se pudo consultar el inventario.')
+    return []
+  }
   const { data, error } = await db
     .from('event_tickets')
     .select('id, name, kind, description, includes, price, sold_out')
     .eq('event_id', eventId)
     .order('position', { ascending: true })
   if (error) {
+    if (requireInventory) throw error
     console.error('[entradas]', error.message)
     return []
   }

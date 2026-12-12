@@ -20,6 +20,9 @@ export const PUT: APIRoute = async ({ params, request, locals, url }) => {
   const { data: order, error: readError } = await auth.db.from('orders').select('id, user_id, metadata').eq('id', orderId).maybeSingle()
   if (readError) return json({ error: readError.message }, 500)
   if (!order) return json({ error: 'Orden no encontrada.' }, 404)
+  if (order.metadata?.capacity_managed === true) {
+    return json({ error: 'Esta orden tiene cupo reservado. Su estado se actualiza con el webhook de Stripe.' }, 409)
+  }
 
   let enrolledNow = false
   try {

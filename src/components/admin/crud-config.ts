@@ -273,6 +273,7 @@ export const SECTIONS = {
       { name: 'includes', label: 'Qué incluye (una cosa por línea)', type: 'lines' },
       { name: 'position', label: 'Orden', type: 'number' },
       { name: 'sold_out', label: 'Agotada', type: 'checkbox' },
+      { name: 'capacity', label: 'Cupo total (vacío para venta sin límite)', type: 'number' },
     ],
     columns: [
       { label: 'Entrada', value: (r) => r.name },

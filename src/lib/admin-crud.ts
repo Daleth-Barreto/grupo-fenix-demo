@@ -158,7 +158,7 @@ export const MEDIA = {
 }
 export const EVENT_TICKET = {
   table: 'event_tickets',
-  fields: ['event_id', 'name', 'kind', 'description', 'includes', 'price', 'position', 'sold_out'],
+  fields: ['event_id', 'name', 'kind', 'description', 'includes', 'price', 'position', 'sold_out', 'capacity'],
   roles: STAFF,
   filters: ['event_id'],
   order: { column: 'position' },

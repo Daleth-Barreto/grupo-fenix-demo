@@ -41,7 +41,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .from('enrollments')
       .select('id')
       .eq('user_id', auth.userId)
-      .eq('status', 'activo')
+      .in('status', ['activo', 'completado'])
       .or(filters)
       .limit(1)
     if (enrollmentError) return json({ error: 'No se pudo verificar tu inscripción.' }, 500)

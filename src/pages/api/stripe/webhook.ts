@@ -55,6 +55,7 @@ async function markPaid(db: SupabaseClient, session: Stripe.Checkout.Session, or
 
   let orderId: string | undefined = updated?.[0]?.id
   if (!orderId) {
+    if (session.metadata?.capacity_order_id) throw new Error('La sesión no está vinculada a una reserva de cupo')
     const { data, error: insertError } = await db
       .from('orders')
       .insert({
@@ -121,7 +122,9 @@ export const POST: APIRoute = async ({ request, url }) => {
   try {
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const session = event.data.object as Stripe.Checkout.Session
-      if (session.payment_status === 'paid') await markPaid(db, session, url.origin)
+      if (session.payment_status === 'paid' || (session.payment_status === 'no_payment_required' && session.amount_total === 0)) {
+        await markPaid(db, session, url.origin)
+      }
     } else if (event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed') {
       const session = event.data.object as Stripe.Checkout.Session
       const { error } = await db
