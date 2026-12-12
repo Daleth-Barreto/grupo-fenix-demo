@@ -128,8 +128,8 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
       const response = await adminFetch(`/api/admin/events/${encodeURIComponent(eventId)}`, {
         method: 'PUT', body: JSON.stringify({ published: true }),
       })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok || body.data?.published !== true) throw new Error(body.error || 'No se pudo publicar el evento.')
+      const body = await response.json().catch(() => null) as { data?: { published?: boolean }; error?: string } | null
+      if (!response.ok || body?.data?.published !== true) throw new Error(body?.error || 'No se pudo publicar el evento.')
       setPublished(true)
       setMessage('Evento publicado.')
     } catch (error) {

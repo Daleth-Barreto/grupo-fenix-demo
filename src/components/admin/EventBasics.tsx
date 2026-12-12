@@ -14,8 +14,8 @@ export default function EventBasics({ eventId }: { eventId?: string | null }) {
     if (!eventId) return
     const controller = new AbortController()
     void adminFetch(endpoint, { signal: controller.signal }).then(async (response) => {
-      const body = await response.json()
-      if (!response.ok || !body.data) throw new Error('No se pudo cargar el evento.')
+      const body = await response.json() as { data?: Row } | null
+      if (!response.ok || !body?.data) throw new Error('No se pudo cargar el evento.')
       setSaved(body.data)
     }).catch(() => {
       if (!controller.signal.aborted) setError('No se pudo cargar el evento.')
@@ -34,8 +34,8 @@ export default function EventBasics({ eventId }: { eventId?: string | null }) {
           method: eventId ? 'PUT' : 'POST',
           body: JSON.stringify(eventId ? values : { ...values, published: false }),
         })
-        const body = await response.json().catch(() => ({}))
-        if (!response.ok || !body.data?.id) throw new Error(body.error || 'No se pudo guardar el evento.')
+        const body = await response.json().catch(() => null) as { data?: { id?: string }; error?: string } | null
+        if (!response.ok || !body?.data?.id) throw new Error(body?.error || 'No se pudo guardar el evento.')
         window.location.href = `/admin/eventos/entradas?id=${encodeURIComponent(body.data.id)}`
       }}
     />
