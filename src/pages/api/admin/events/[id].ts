@@ -2,11 +2,12 @@ import type { APIRoute } from 'astro'
 
 export const prerender = false
 import { requireRole, json, pickFields } from '../../../../lib/admin-auth'
+import { wixEventUrl } from '../../../../lib/wix-event'
 
 const EVENT_FIELDS = [
   'title', 'slug', 'description', 'category', 'modality', 'start_date', 'end_date',
   'location', 'price', 'hours', 'featured', 'cover_image',
-  'includes', 'venue_name', 'venue_description', 'venue_image', 'published',
+  'includes', 'venue_name', 'venue_description', 'venue_image', 'published', 'wix_event_url',
 ]
 
 export const GET: APIRoute = async ({ params, request, locals }) => {
@@ -28,10 +29,16 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
   if (!auth.ok) return auth.response
 
   try {
-    const body = await request.json()
+    const body = pickFields(await request.json(), EVENT_FIELDS)
+    if (Object.prototype.hasOwnProperty.call(body, 'wix_event_url')) {
+      const value = body.wix_event_url
+      const normalized = wixEventUrl(value)
+      if (value != null && value !== '' && !normalized) return json({ error: 'Usa el enlace público de un evento de eventosgrupofenix.com.' }, 400)
+      body.wix_event_url = normalized ?? null
+    }
     const { data, error } = await auth.db
       .from('events')
-      .update(pickFields(body, EVENT_FIELDS))
+      .update(body)
       .eq('id', params.id)
       .select()
       .single()

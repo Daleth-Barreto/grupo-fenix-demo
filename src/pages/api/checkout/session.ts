@@ -18,9 +18,6 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   const auth = await requireRole(request, locals, ['student', 'instructor', 'admin'])
   if (!auth.ok) return auth.response
 
-  const stripe = getStripe()
-  if (!stripe) return json({ error: 'El pago en línea todavía no está disponible.' }, 503)
-
   const body = (await request.json().catch(() => null)) as { event_id?: unknown; course_id?: unknown; ticket_id?: unknown; seat_id?: unknown } | null
   const seatId = typeof body?.seat_id === 'string' ? body.seat_id.toLowerCase() : undefined
   if (body?.seat_id !== undefined && (!seatId || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(seatId))) {
@@ -31,6 +28,9 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   const item = event ?? course
   if (!item) return json({ error: 'No encontramos lo que quieres comprar.' }, 404)
   if (event && isEventPast(event.date_end)) return json({ error: 'Este evento ya finalizó.' }, 409)
+  if (event?.wix_event_url) return json({ error: 'Compra la entrada desde la ficha del evento en Wix.' }, 409)
+  const stripe = getStripe()
+  if (!stripe) return json({ error: 'El pago en línea todavía no está disponible.' }, 503)
 
   // El precio sale de la entrada elegida, siempre leída en el servidor.
   let tickets: EventTicket[]

@@ -12,13 +12,22 @@ export default function LiveBanner() {
   const [liveStreams, setLiveStreams] = useState<LiveStream[]>([])
 
   useEffect(() => {
-    adminFetch('/api/live/current')
+    const controller = new AbortController()
+    const update = () => adminFetch('/api/live/current', { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) return
         const body = (await res.json()) as { data?: LiveStream[] }
-        setLiveStreams(body.data ?? [])
+        if (!controller.signal.aborted) setLiveStreams(body.data ?? [])
       })
       .catch(() => {})
+    void update()
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void update()
+    }, 30_000)
+    return () => {
+      controller.abort()
+      window.clearInterval(interval)
+    }
   }, [])
 
   if (liveStreams.length === 0) return null

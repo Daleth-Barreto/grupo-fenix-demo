@@ -26,6 +26,7 @@ export interface Event {
   venue_name?: string
   venue_description?: string
   venue_image?: string
+  wix_event_url?: string
 }
 
 export interface Course {

@@ -17,7 +17,8 @@ const event = await getEvent(id!)
 if (!event) return Astro.redirect('/app/congresos')
 
 const days = daysUntil(event.date_start)
-const [tickets, speakers] = await Promise.all([listTickets(event.id), listSpeakers(event.id)])
+const wixUrl = event.wix_event_url
+const [tickets, speakers] = await Promise.all([wixUrl ? [] : listTickets(event.id), listSpeakers(event.id)])
 const fullPrices = tickets.filter((ticket) => ticket.kind !== 'reservacion' && !ticket.sold_out).map((ticket) => ticket.price)
 const fromPrice = fullPrices.length ? Math.min(...fullPrices) : event.price
 // Lo que el admin marcó con los botones; si todavía no marca nada, lo de siempre.
@@ -132,7 +133,13 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
       </section>
 
       <!-- Entradas -->
-      {tickets.length > 0 && (
+      {wixUrl ? (
+        <section id="entradas" data-event-end={event.date_end} class="scroll-mt-20 space-y-3">
+          <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
+          <p class="text-sm text-on-surface-variant">Consulta el precio y elige tus asientos en la boletera de Grupo Fénix.</p>
+          <a data-if-upcoming href={wixUrl} target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">Comprar entrada presencial</a>
+        </section>
+      ) : tickets.length > 0 && (
         <section id="entradas" data-event-end={event.date_end} class="flex flex-col gap-3 scroll-mt-20">
           <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
           {tickets.map((ticket) => (
@@ -190,12 +197,14 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
     <!-- Barra de acción fija -->
     <div data-event-end={event.date_end} class="fixed bottom-0 left-0 right-0 z-40 bg-surface/98 backdrop-blur-lg border-t border-surface-variant px-4 sm:px-5 py-3" style="padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px))">
       <div class="max-w-2xl mx-auto flex items-center gap-4">
-        <div class="flex-shrink-0">
+        {!wixUrl && <div class="flex-shrink-0">
           <p class="text-[11px] text-outline uppercase tracking-wider font-medium">{tickets.length > 0 ? 'Desde' : 'Inversión'}</p>
           <p class="text-[18px] sm:text-[20px] font-bold text-primary leading-tight">{formatPrice(fromPrice)}</p>
-        </div>
+        </div>}
         <div data-if-upcoming class="flex-1 min-w-0">
-          <Button href={tickets.length > 0 ? '#entradas' : `/app/checkout/${event.id}`} variant="primary" fullWidth rightIcon="arrow_forward">{tickets.length > 0 ? 'Ver entradas' : 'Inscribirme'}</Button>
+          {wixUrl
+            ? <a href={wixUrl} target="_blank" rel="noopener noreferrer" class="flex min-h-12 items-center justify-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">Comprar entrada presencial</a>
+            : <Button href={tickets.length > 0 ? '#entradas' : `/app/checkout/${event.id}`} variant="primary" fullWidth rightIcon="arrow_forward">{tickets.length > 0 ? 'Ver entradas' : 'Inscribirme'}</Button>}
         </div>
         <p data-if-past style="display:none" class="flex-1 text-center text-sm font-semibold text-on-surface-variant bg-surface-container rounded-2xl py-4">Evento finalizado</p>
       </div>

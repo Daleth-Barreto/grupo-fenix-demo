@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Event } from '../types'
 import { isEventPast } from '../utils/format'
 import { getEnv } from './server-env'
+import { wixEventUrl } from './wix-event'
 
 /** Catálogo de eventos: se lee de Supabase en cada petición, para que los cambios del admin se vean de inmediato. */
 
@@ -37,6 +38,7 @@ interface EventRow {
   venue_name?: string | null
   venue_description?: string | null
   venue_image?: string | null
+  wix_event_url?: string | null
 }
 
 function toEvent(row: EventRow): Event {
@@ -59,6 +61,7 @@ function toEvent(row: EventRow): Event {
     venue_name: row.venue_name ?? undefined,
     venue_description: row.venue_description ?? undefined,
     venue_image: row.venue_image ?? undefined,
+    wix_event_url: wixEventUrl(row.wix_event_url),
   }
 }
 

@@ -9,6 +9,7 @@ export const prerender = false
 const { id } = Astro.params
 const event = await getEvent(id!)
 if (!event) return Astro.redirect('/app/congresos')
+if (event.wix_event_url) return Astro.redirect(`/app/congresos/${event.id}#entradas`)
 
 const tickets = await listTickets(event.id)
 const ticket = tickets.find((option) => option.id === Astro.url.searchParams.get('entrada') && !option.sold_out)

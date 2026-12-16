@@ -69,7 +69,7 @@ const MODALITY_ICON: Record<string, string> = { Presencial: 'location_on', 'En l
     <div class="flex items-center justify-between pt-3 mt-1 border-t border-surface-variant/70">
       <div>
         <p class="text-[11px] text-outline uppercase tracking-wider font-medium">Inversión</p>
-        <p class="text-[19px] font-bold text-primary leading-tight">{formatPrice(event.price)}</p>
+        <p class="text-[19px] font-bold text-primary leading-tight">{event.wix_event_url ? 'Ver en Wix' : formatPrice(event.price)}</p>
       </div>
       <span data-if-upcoming class="bg-secondary hover:bg-secondary-deep text-on-secondary text-sm font-semibold px-6 py-3 rounded-2xl shadow-card hover:shadow-elevated transition-all active:scale-[0.97]">
         Inscribirme

@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
 import { requireRole, json } from '../../../lib/admin-auth'
+import { effectiveLiveStatus } from '../../../lib/live-status'
 
 export const prerender = false
 
@@ -25,7 +26,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     title: live.title,
     description: live.description,
     speaker: live.speaker,
-    status: live.status,
+    status: effectiveLiveStatus(live),
     scheduled_at: live.scheduled_at,
     cover_image: (live as { cover_image?: string | null }).cover_image ?? null,
   }
@@ -53,6 +54,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
   return json({
     allowed: true,
     live: info,
-    hlsUrl: live.status === 'en_vivo' ? live.hls_url : null,
+    hlsUrl: info.status === 'en_vivo' ? live.hls_url : null,
   })
 }
