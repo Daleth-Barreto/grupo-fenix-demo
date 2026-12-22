@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react'
+import { adminFetch } from '../../lib/admin-fetch'
+import CrudManager from './CrudManager'
+
+export default function EventTicketing({ eventId }: { eventId: string }) {
+  const id = encodeURIComponent(eventId)
+  const endpoint = `/api/admin/events/${id}`
+  const [saved, setSaved] = useState<string>()
+  const [mode, setMode] = useState<'local' | 'wix'>('local')
+  const [url, setUrl] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void adminFetch(endpoint, { signal: controller.signal }).then(async (response) => {
+      const body = await response.json() as { data?: { wix_event_url?: string | null } }
+      if (!response.ok || !body.data) throw new Error()
+      const link = body.data.wix_event_url ?? ''
+      setSaved(link)
+      setUrl(link)
+      setMode(link ? 'wix' : 'local')
+    }).catch(() => {
+      if (!controller.signal.aborted) setError('No se pudo cargar la forma de venta.')
+    })
+    return () => controller.abort()
+  }, [endpoint])
+
+  async function save() {
+    setBusy(true)
+    setMessage('')
+    setError('')
+    try {
+      const response = await adminFetch(endpoint, {
+        method: 'PUT',
+        body: JSON.stringify({ wix_event_url: mode === 'wix' ? url.trim() : null }),
+      })
+      const body = await response.json().catch(() => null) as { data?: { wix_event_url?: string | null }; error?: string } | null
+      if (!response.ok || !body?.data) throw new Error(body?.error || 'No se pudo guardar la forma de venta.')
+      const link = body.data.wix_event_url ?? ''
+      setSaved(link)
+      setUrl(link)
+      setMode(link ? 'wix' : 'local')
+      setMessage('Forma de venta guardada.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar la forma de venta.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (saved === undefined) return <p role="status">{error || 'Cargando forma de venta…'}</p>
+  const dirty = (mode === 'wix' ? url.trim() : '') !== saved || (mode === 'wix') !== Boolean(saved)
+  return (
+    <>
+      <form className="space-y-3 rounded-2xl border border-surface-variant bg-surface p-4" onSubmit={(event) => {
+        event.preventDefault()
+        if (dirty && !busy) void save()
+      }}>
+        <fieldset disabled={busy} className="space-y-3">
+          <legend className="font-bold text-primary">¿Dónde se compran las entradas?</legend>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'local'} onChange={() => setMode('local')} /> Boletera de la app</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'wix'} onChange={() => setMode('wix')} /> Wix Events</label>
+          {mode === 'wix' && <label className="block text-sm font-semibold">
+            Enlace público del evento en Wix
+            <input type="url" required value={url} onChange={(event) => setUrl(event.target.value)}
+              className="mt-1 min-h-11 w-full rounded-xl border border-surface-variant bg-surface px-3 text-base"
+              placeholder="https://www.eventosgrupofenix.com/event-details/…" />
+          </label>}
+          <button type="submit" disabled={!dirty} className="min-h-11 rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary disabled:opacity-60">
+            {busy ? 'Guardando…' : 'Guardar forma de venta'}
+          </button>
+        </fieldset>
+        {message && <p role="status" className="text-sm text-primary">{message}</p>}
+        {error && <p role="alert" className="text-sm text-error">{error}</p>}
+      </form>
+      {saved === '' && mode === 'local' && <CrudManager section="tickets" scope={{ column: 'event_id', param: 'id' }} createLabel="Agregar tipo de entrada" />}
+      {saved && mode === 'wix' && <a href={saved} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Abrir ficha de Wix guardada</a>}
+      {!dirty && <a href={`/admin/eventos/asientos?id=${id}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary sm:self-end">
+        {saved ? 'Continuar a publicación' : 'Continuar a asientos'}
+      </a>}
+    </>
+  )
+}

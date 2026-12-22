@@ -1,6 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro'
-import CrudManager from '../../../components/admin/CrudManager'
+import EventTicketing from '../../../components/admin/EventTicketing'
 import EventSetupSteps from '../../../components/admin/EventSetupSteps.astro'
 
 export const prerender = false
@@ -11,9 +11,6 @@ const id = Astro.url.searchParams.get('id')
     <a href="/admin/eventos" class="min-h-11 self-start py-3 text-sm font-semibold text-primary underline">Volver a eventos</a>
     <h1 class="text-2xl font-bold text-primary">Tipos de entrada</h1>
     <EventSetupSteps step={2} eventId={id} />
-    {id ? <>
-      <CrudManager client:only="react" section="tickets" scope={{ column: 'event_id', param: 'id' }} createLabel="Agregar tipo de entrada" />
-      <a href={`/admin/eventos/asientos?id=${encodeURIComponent(id)}`} class="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary sm:self-end">Continuar a asientos</a>
-    </> : <p>Selecciona un evento desde el panel.</p>}
+    {id ? <EventTicketing client:only="react" eventId={id} /> : <p>Selecciona un evento desde el panel.</p>}
   </div>
 </AdminLayout>

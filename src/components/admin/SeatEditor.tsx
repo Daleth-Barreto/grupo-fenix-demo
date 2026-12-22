@@ -10,6 +10,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
   const [seats, setSeats] = useState<Seat[]>([])
   const [events, setEvents] = useState<{ id: string; title: string }[]>([])
   const [published, setPublished] = useState<boolean | null>(null)
+  const [usesWix, setUsesWix] = useState(false)
   const [templates, setTemplates] = useState<{ zone: string; rows: number; seats: number }[]>([])
   const [shape, setShape] = useState({ rows: 4, seats: 8 })
   const [removeZone, setRemoveZone] = useState('')
@@ -31,9 +32,10 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
       }).catch((error: Error) => setError(error.message))
     adminFetch('/api/admin/events').then(async (response) => {
       if (!response.ok) return
-      const { data } = await response.json() as { data: { id: string; title: string; published?: boolean }[] }
+      const { data } = await response.json() as { data: { id: string; title: string; published?: boolean; wix_event_url?: string | null }[] }
       const current = data.find((item) => item.id === eventId)
       if (current) setPublished(current.published !== false)
+      setUsesWix(Boolean(current?.wix_event_url))
       setEvents(data.filter((item) => item.id !== eventId))
     }).catch(() => setEvents([]))
   }, [eventId, refresh])
@@ -141,7 +143,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      {tickets.length > 0 ? (
+      {usesWix ? <p className="text-sm text-on-surface-variant">Los asientos y precios de este evento se administran en Wix Events.</p> : tickets.length > 0 ? (
         <form onSubmit={addZone} className="space-y-3 rounded-2xl border border-surface-variant bg-surface p-4">
           <h2 className="font-bold text-primary">Agregar zona</h2>
           {events.length > 0 && <details className="space-y-2">
@@ -172,7 +174,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
         href={`/admin/eventos/entradas?id=${encodeURIComponent(eventId)}&nuevo=1`}>Agregar una entrada de admisión con precio</a>}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       {message && <p role="status" className="text-sm text-primary">{message}</p>}
-      {seats.length > 0 && (
+      {!usesWix && seats.length > 0 && (
         <section className="min-w-0 space-y-3 rounded-2xl border border-surface-variant bg-surface p-4">
           <h2 className="font-bold text-primary">Mapa del congreso</h2>
           <p className="text-sm text-on-surface-variant">Toca un asiento disponible para bloquearlo. Toca uno bloqueado para liberarlo.</p>
@@ -194,7 +196,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
           ) : (
             <button type="button" className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50"
               disabled={busy} onClick={() => void publishEvent()}>
-              {seats.length ? 'Publicar evento' : 'Publicar sin asientos numerados'}
+              {usesWix || seats.length ? 'Publicar evento' : 'Publicar sin asientos numerados'}
             </button>
           )}
           <a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
