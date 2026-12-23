@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import Stripe from 'stripe'
-import { createClient } from '@supabase/supabase-js'
+import { reconcile, seatStore, type Order } from '../../../lib/seat-orders'
 import { requireRole, json } from '../../../lib/admin-auth'
 import { getEnv } from '../../../lib/server-env'
 import { getEvent } from '../../../lib/catalog'
@@ -9,7 +9,7 @@ import { expandChart, validateChart } from '../../../generated/seatjs.mjs'
 
 export const prerender = false
 type Design = { chart: unknown; prices: Record<string, number>; blocked: string[] }
-type Order = { id: string; seats: string[]; total: number; buyer: string; session_id: string | null; state: string }
+
 
 function amount(design: Design, category?: string) {
   const cents = Math.round(design.prices[category ?? 'general'] * 100)
@@ -35,12 +35,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
   }
   const token = getEnv('SEATJS_SERVER_KEY')
   if (!token) return json({error:'Falta configurar el servidor de mapas.'},503)
-  const db = createClient(getEnv('PUBLIC_SUPABASE_URL'),getEnv('PUBLIC_SUPABASE_ANON_KEY'),{auth:{persistSession:false}})
-  async function run(operation: string, args: Record<string, unknown> = {}) {
-    const {data,error} = await db.rpc('fenix_seatjs',{token,operation,eid:id,args})
-    if (error) throw Error(error.message)
-    return data
-  }
+  const run = seatStore(id)
   const secret = getEnv('STRIPE_TEST_SECRET_KEY')
   const stripe = secret.startsWith('sk_test_') ? new Stripe(secret) : null
   try {
@@ -50,14 +45,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
     const used = new Set<string>()
     for (const order of orders) {
       const own = order.buyer === userId && body.session && body.session === order.session_id
-      if (stripe && order.session_id && order.state === 'held') {
-        let session = await stripe.checkout.sessions.retrieve(order.session_id)
-        if (own && body.cancel && session.status === 'open') session = await stripe.checkout.sessions.expire(session.id)
-        if (session.livemode || session.metadata?.seatjs_order !== order.id || session.amount_total !== order.total || session.currency !== 'mxn') throw Error('Sesión incorrecta')
-        if (session.payment_status === 'paid') order.state = 'paid'
-        else if (session.status === 'expired') order.state = 'released'
-        if (order.state !== 'held') await run(order.state,{id:order.id,session:session.id})
-      }
+      if (stripe) await reconcile(stripe,order,Boolean(own && body.cancel))
       const areas: Record<string,number> = Object.create(null)
       const seats = []
       for (const place of order.seats) {
@@ -67,7 +55,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
           areas[name] = (areas[name] ?? 0) + 1
           if (order.state !== 'released') status[name] = Number(status[name] ?? 0) + 1
         } else {
-          seats.push(place)
+          seats.push(order.labels?.[place] ?? place)
           if (order.state !== 'released') status[place] = order.state === 'paid' ? 'booked' : 'held'
         }
       }
@@ -91,6 +79,8 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
     const selected: string[] = body.seats
     if (!Array.isArray(selected) || new Set(selected).size !== selected.length || selected.length > 8) return json({error:'Selección inválida.'},400)
     const lines: Stripe.Checkout.SessionCreateParams.LineItem[] = []
+    const labels: Record<string,string> = Object.create(null)
+    const categories = (design.chart as {categories?: {key:string;label:string}[]}).categories ?? []
     let total = 0
     function add(name: string, cents: number, quantity = 1) {
       total += cents * quantity
@@ -99,7 +89,9 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
     for (const place of selected) {
       const seat = expanded.seats.find(item=>item.id === place)
       if (!seat || used.has(place) || design.blocked.includes(place)) return json({error:'Lugar ocupado. Actualiza el mapa.'},409)
-      add([event.title,seat.section,seat.row,seat.label].filter(Boolean).join(' · '),amount(design,seat.category))
+      const zone = categories.find(c=>c.key===seat.category)?.label
+      labels[place] = [zone,seat.section,seat.row && 'Fila '+seat.row,'Asiento '+seat.label].filter(Boolean).join(' · ')
+      add(event.title + ' · ' + labels[place],amount(design,seat.category))
     }
     for (const [label,qty] of Object.entries(body.areas ?? {}) as [string,number][]) {
       const area = expanded.areas.find(a=>a.label === label)
@@ -108,6 +100,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       for (let i=0;i<area.capacity && remaining;i++) {
         const slot = 'ga:' + label + ':' + i
         if (!used.has(slot)) {
+          labels[slot] = label + ' · Admisión general'
           selected.push(slot)
           remaining--
         }
@@ -116,7 +109,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       add(event.title + ' · ' + label,amount(design,area.category),qty)
     }
     if (!selected.length) return json({error:'Elige un lugar.'},400)
-    const order = await run('hold',{buyer:userId,total,seats:selected,revision})
+    const order = await run('hold',{buyer:userId,total,seats:selected,labels,revision})
     const back = url.origin + '/app/boletera/' + id + '?session={CHECKOUT_SESSION_ID}'
     let session
     try {

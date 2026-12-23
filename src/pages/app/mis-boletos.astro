@@ -1,0 +1,11 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro'
+import SeatTickets from '../../components/account/SeatTickets'
+---
+<AppLayout title="Mis boletos" section="Mis boletos" showBack active="/app/perfil">
+  <div class="flex flex-col gap-5 pt-5 pb-10 max-w-md mx-auto">
+    <h1 class="text-[28px] text-center font-bold text-primary">Mis boletos</h1>
+    <SeatTickets client:only="react" />
+    <a href="/app/mis-eventos" class="text-center text-primary font-semibold py-3">Ver mis otras inscripciones</a>
+  </div>
+</AppLayout>

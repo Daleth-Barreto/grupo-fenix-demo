@@ -173,6 +173,13 @@ async function show(mode) {
     const state = { paid: 'Pago de prueba confirmado', expired: 'Reserva liberada', open: 'Pago pendiente' }
     const message = receipt.id.startsWith('local-') ? 'Compra simulada' : state[receipt.state]
     notice(message + ' · ' + labels.join(', ') + ' · $' + (receipt.total / 100).toFixed(2) + ' MXN')
+    if (cloud && receipt.state === 'paid') {
+      const link = document.createElement('a')
+      link.href = '/app/mis-boletos'
+      link.textContent = 'Ver mis boletos y QR →'
+      link.style.cssText = 'display:block;padding:12px;background:#ffad45;color:#142345;border-radius:12px;font-weight:bold;margin:8px;text-align:center'
+      get('notice').after(link)
+    }
     history.replaceState(null, '', cloud ? location.pathname : '/?event=' + encodeURIComponent(event))
     params.delete('session')
     params.delete('cancel')
