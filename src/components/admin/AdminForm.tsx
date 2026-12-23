@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
-import { formatDateDMY } from '../../utils/format'
 import type { Field, FieldOption, Row } from './crud-config'
 
 const inputClass = 'w-full px-4 py-3 rounded-xl border border-[#dce2f3] bg-surface focus:border-secondary focus:ring-4 focus:ring-secondary/10 outline-none transition-all text-base'
@@ -145,16 +144,6 @@ export default function AdminForm({ title, fields, initial = {}, options = {}, v
               <div className="flex flex-col gap-2">
                 <input id={id} name={field.name} type="url" placeholder="https://..." value={value} onChange={(e) => set(field.name, e.target.value)} className={inputClass} />
                 <input aria-label={`Subir archivo para ${field.label}`} data-upload={field.name} type="file" accept={field.type === 'image' ? 'image/*' : undefined} onChange={(e) => upload(field, e.target.files?.[0])} className="text-sm" />
-              </div>
-            ) : field.type === 'date' ? (
-              <div className="relative">
-                <input id={id} name={field.name} type="date" lang="es-MX" required={field.required}
-                  value={value} onChange={(e) => set(field.name, e.target.value)}
-                  className={`${inputClass} peer absolute inset-0 h-full min-w-0 cursor-pointer opacity-0 focus-visible:opacity-100`} />
-                <span aria-hidden="true" className={`${inputClass} pointer-events-none flex items-center justify-between peer-focus-visible:invisible`}>
-                  {value ? formatDateDMY(value) : 'dd/mm/yyyy'}
-                  <span className="material-symbols-outlined text-primary">calendar_month</span>
-                </span>
               </div>
             ) : (
               <input id={id} name={field.name} required={field.required} value={value} onChange={(e) => set(field.name, e.target.value)} className={inputClass}
