@@ -9,6 +9,7 @@ export const prerender = false
 const { id } = Astro.params
 const event = await getEvent(id!)
 if (!event) return Astro.redirect('/app/congresos')
+if (event.seatjs_enabled) return Astro.redirect('/app/boletera/' + event.id)
 if (event.wix_event_url) return Astro.redirect(`/app/congresos/${event.id}#entradas`)
 
 const tickets = await listTickets(event.id)

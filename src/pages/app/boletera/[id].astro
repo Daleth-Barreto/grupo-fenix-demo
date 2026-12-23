@@ -1,0 +1,66 @@
+---
+import template from '../../../../sandbox/seatjs/index.html?raw'
+import { getEvent } from '../../../lib/catalog'
+export const prerender = false
+const id = Astro.params.id!
+const admin = Astro.url.searchParams.get('modo') === 'admin'
+const event = await getEvent(id)
+if (!admin && !event) return Astro.redirect('/app/congresos')
+const back = admin ? '/admin/eventos/entradas?id=' + id : '/app/congresos/' + id
+const content = template.split('<main>')[1].split('</main>')[0]
+const css = template.split('<style>')[1].split('</style>')[0]
+---
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="robots" content="noindex"/>
+  <title>{event?.title ?? 'Diseñador'} · Boletera de prueba</title>
+  <style is:inline set:html={css}></style>
+  <style is:global>
+    [hidden]{display:none!important}
+    body[data-admin="false"] #tools, body[data-admin="false"] #prices{display:none}
+    header a{padding:8px 0}
+    #cloud {background:#ffad45;font-weight:600}
+    #source {flex:1;min-width:180px}
+    #tools {padding:0 8px}
+    #map:empty {display:none}
+    body[data-admin="true"] #map:has(.sjd-toolbar){overflow:auto}
+    #map .sjd {min-width:1050px}
+    @media(max-width:650px){header{padding:10px}nav{gap:4px}#map{min-height:420px}#tools>*{flex-grow:1}}
+  </style>
+</head>
+<body data-admin={String(admin)} data-event={id}>
+  <header>
+    <a href={back}>← Volver</a>
+    <strong>SeatJS · Stripe de prueba</strong>
+    <nav hidden={!admin}>
+      <button id="edit">Diseñar</button><button id="sell">Elegir lugares</button>
+      <button id="office">Taquilla</button><button id="cloud">Guardar en Supabase</button>
+    </nav>
+  </header>
+  <main set:html={content}></main>
+  <footer><a href="/seatjs/license.txt">SeatJS · Copyright Awecode</a></footer>
+  <script>
+    import { adminFetch } from '../../../lib/admin-fetch'
+    import { importWix } from '../../../lib/import-wix'
+    const id = document.body.dataset.event!
+    const admin = document.body.dataset.admin === 'true'
+    const api = async (body: Record<string, unknown>) => {
+      const res = await adminFetch('/api/seatjs/' + id, { method:'POST',body:JSON.stringify({ ...body, admin }) })
+      if (res.status === 401) {
+        location.assign('/app/login?next=' + encodeURIComponent(location.pathname + location.search))
+        throw Error('Inicia sesión para continuar.')
+      }
+      const result = await res.json() as { error?: string }
+      if (!res.ok) throw Error(result.error ?? 'No se pudo abrir el mapa.')
+      return result
+    }
+    Object.assign(window, { fenixSeatJS: { id, admin, api, importWix } })
+    const script = document.createElement('script')
+    script.type = 'module'
+    script.src = '/seatjs/main.js'
+    document.body.appendChild(script)
+  </script>
+</body></html>

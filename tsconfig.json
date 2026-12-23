@@ -6,7 +6,10 @@
     "./worker-configuration.d.ts"
   ],
   "exclude": [
-    "dist"
+    "dist",
+    "mobile/dist",
+    "android",
+    "ios"
 ],
 "compilerOptions": {
     "lib": ["ES2020", "DOM", "DOM.Iterable"],

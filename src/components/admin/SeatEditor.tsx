@@ -10,6 +10,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
   const [seats, setSeats] = useState<Seat[]>([])
   const [events, setEvents] = useState<{ id: string; title: string }[]>([])
   const [published, setPublished] = useState<boolean | null>(null)
+  const [seatjs, setSeatjs] = useState(false)
   const [usesWix, setUsesWix] = useState(false)
   const [templates, setTemplates] = useState<{ zone: string; rows: number; seats: number }[]>([])
   const [shape, setShape] = useState({ rows: 4, seats: 8 })
@@ -32,10 +33,11 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
       }).catch((error: Error) => setError(error.message))
     adminFetch('/api/admin/events').then(async (response) => {
       if (!response.ok) return
-      const { data } = await response.json() as { data: { id: string; title: string; published?: boolean; wix_event_url?: string | null }[] }
+      const { data } = await response.json() as { data: { id: string; title: string; published?: boolean; seatjs_enabled?: boolean; wix_event_url?: string | null }[] }
       const current = data.find((item) => item.id === eventId)
       if (current) setPublished(current.published !== false)
-      setUsesWix(Boolean(current?.wix_event_url))
+      setSeatjs(Boolean(current?.seatjs_enabled))
+      setUsesWix(Boolean(current?.wix_event_url || current?.seatjs_enabled))
       setEvents(data.filter((item) => item.id !== eventId))
     }).catch(() => setEvents([]))
   }, [eventId, refresh])
@@ -143,7 +145,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      {usesWix ? <p className="text-sm text-on-surface-variant">Los asientos y precios de este evento se administran en Wix Events.</p> : tickets.length > 0 ? (
+      {seatjs ? <a className="underline" href={`/app/boletera/${eventId}?modo=admin`}>Editar plano y precios de SeatJS</a> : usesWix ? <p className="text-sm text-on-surface-variant">Los asientos y precios de este evento se administran en Wix Events.</p> : tickets.length > 0 ? (
         <form onSubmit={addZone} className="space-y-3 rounded-2xl border border-surface-variant bg-surface p-4">
           <h2 className="font-bold text-primary">Agregar zona</h2>
           {events.length > 0 && <details className="space-y-2">

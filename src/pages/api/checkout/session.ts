@@ -28,6 +28,7 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   const item = event ?? course
   if (!item) return json({ error: 'No encontramos lo que quieres comprar.' }, 404)
   if (event && isEventPast(event.date_end)) return json({ error: 'Este evento ya finalizó.' }, 409)
+  if (event?.seatjs_enabled) return json({ error: 'Selecciona tus lugares en el plano de prueba.' }, 409)
   if (event?.wix_event_url) return json({ error: 'Compra la entrada desde la ficha del evento en Wix.' }, 409)
   const stripe = getStripe()
   if (!stripe) return json({ error: 'El pago en línea todavía no está disponible.' }, 503)

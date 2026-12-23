@@ -6,14 +6,27 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "mobile:sync": "vite build mobile && cap sync",
+    "mobile:android": "cap open android",
+    "mobile:ios": "cap open ios",
+    "seatjs": "node sandbox/seatjs/start.mjs",
     "dev": "astro dev",
     "build": "astro build",
     "check": "astro check",
-    "astro": "astro"
+    "astro": "astro",
+    "prebuild": "node sandbox/seatjs/prepare.mjs",
+    "predev": "node sandbox/seatjs/prepare.mjs",
+    "precheck": "node sandbox/seatjs/prepare.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^5.0.7",
     "@astrojs/vercel": "^10.0.8",
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2",
+    "@capgo/capacitor-inappbrowser": "^8.28.0",
+    "@seatsio/seatsio-react": "^15.57.0",
     "@stripe/react-stripe-js": "^6.6.0",
     "@stripe/stripe-js": "^9.8.0",
     "@supabase/supabase-js": "^2.108.1",
@@ -32,10 +45,12 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "vite": "^7",
     "@astrojs/check": "^0.9.12",
     "@types/node": "^25.9.3",
     "@types/qrcode": "^1.5.6",
     "@types/web-push": "^3.6.4",
+    "preact": "^10.29.8",
     "typescript": "^6.0.3"
   },
   "overrides": {

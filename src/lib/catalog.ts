@@ -38,6 +38,7 @@ interface EventRow {
   venue_name?: string | null
   venue_description?: string | null
   venue_image?: string | null
+  seatjs_enabled?: boolean
   wix_event_url?: string | null
 }
 
@@ -61,6 +62,7 @@ function toEvent(row: EventRow): Event {
     venue_name: row.venue_name ?? undefined,
     venue_description: row.venue_description ?? undefined,
     venue_image: row.venue_image ?? undefined,
+    seatjs_enabled: row.seatjs_enabled,
     wix_event_url: wixEventUrl(row.wix_event_url),
   }
 }

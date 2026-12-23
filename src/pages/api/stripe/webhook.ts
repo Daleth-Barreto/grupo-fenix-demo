@@ -119,6 +119,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     return json({ error: 'Firma inválida' }, 400)
   }
 
+  if (event.type.startsWith('checkout.session.') && (event.data.object as Stripe.Checkout.Session).metadata?.seatjs_order) return json({ received: true })
   try {
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const session = event.data.object as Stripe.Checkout.Session

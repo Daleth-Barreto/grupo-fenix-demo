@@ -7,7 +7,8 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
   const id = encodeURIComponent(eventId)
   const endpoint = `/api/admin/events/${id}`
   const [saved, setSaved] = useState<string>()
-  const [mode, setMode] = useState<'local' | 'wix'>('local')
+  const [seatjs, setSeatjs] = useState(false)
+  const [mode, setMode] = useState<'local' | 'wix' | 'seatjs'>('local')
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -16,12 +17,13 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
   useEffect(() => {
     const controller = new AbortController()
     void adminFetch(endpoint, { signal: controller.signal }).then(async (response) => {
-      const body = await response.json() as { data?: { wix_event_url?: string | null } }
+      const body = await response.json() as { data?: { wix_event_url?: string | null; seatjs_enabled?: boolean } }
       if (!response.ok || !body.data) throw new Error()
       const link = body.data.wix_event_url ?? ''
       setSaved(link)
       setUrl(link)
-      setMode(link ? 'wix' : 'local')
+      setSeatjs(Boolean(body.data.seatjs_enabled))
+      setMode(body.data.seatjs_enabled ? 'seatjs' : link ? 'wix' : 'local')
     }).catch(() => {
       if (!controller.signal.aborted) setError('No se pudo cargar la forma de venta.')
     })
@@ -35,14 +37,15 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
     try {
       const response = await adminFetch(endpoint, {
         method: 'PUT',
-        body: JSON.stringify({ wix_event_url: mode === 'wix' ? url.trim() : null }),
+        body: JSON.stringify({ seatjs_enabled: testing, wix_event_url: testing ? saved : mode === 'wix' ? url.trim() : null }),
       })
-      const body = await response.json().catch(() => null) as { data?: { wix_event_url?: string | null }; error?: string } | null
+      const body = await response.json().catch(() => null) as { data?: { wix_event_url?: string | null; seatjs_enabled?: boolean }; error?: string } | null
       if (!response.ok || !body?.data) throw new Error(body?.error || 'No se pudo guardar la forma de venta.')
       const link = body.data.wix_event_url ?? ''
       setSaved(link)
       setUrl(link)
-      setMode(link ? 'wix' : 'local')
+      setSeatjs(Boolean(body.data.seatjs_enabled))
+      setMode(body.data.seatjs_enabled ? 'seatjs' : link ? 'wix' : 'local')
       setMessage('Forma de venta guardada.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar la forma de venta.')
@@ -52,7 +55,8 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
   }
 
   if (saved === undefined) return <p role="status">{error || 'Cargando forma de venta…'}</p>
-  const dirty = (mode === 'wix' ? url.trim() : '') !== saved || (mode === 'wix') !== Boolean(saved)
+  const testing = mode === 'seatjs'
+  const dirty = testing ? !seatjs : seatjs || (mode === 'wix' ? url.trim() : '') !== saved || (mode === 'wix') !== Boolean(saved)
   const preview = mode === 'wix' ? wixTicketsUrl(url.trim()) : undefined
   return (
     <>
@@ -64,6 +68,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
           <legend className="font-bold text-primary">¿Dónde se compran las entradas?</legend>
           <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'local'} onChange={() => setMode('local')} /> Boletera de la app</label>
           <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'wix'} onChange={() => setMode('wix')} /> Wix Events</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={testing} onChange={() => setMode('seatjs')} /> SeatJS + Stripe · Prueba</label>
           {mode === 'wix' && <label className="block text-sm font-semibold">
             Enlace público del evento en Wix
             <input type="url" required value={url} onChange={(event) => setUrl(event.target.value)}
@@ -72,6 +77,13 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
           </label>}
           {mode === 'wix' && <p className="text-sm text-on-surface-variant">Pega el enlace público del congreso. Comprueba que «Seleccionar entradas» abra el mapa correcto en Wix.</p>}
           {preview && <a href={preview} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-sm font-semibold text-primary underline">Probar venta en Wix</a>}
+          {testing ? <div className="space-y-3">
+            <p>Empieza en blanco, importa el JSON de Wix o usa el plano de Puebla. Guarda el diseño antes de activar la venta de prueba.</p>
+            <div className="flex flex-wrap gap-3">
+              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-on-primary">Diseñar asientos</a>
+              <a href={`/app/boletera/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Ver como cliente</a>
+            </div>
+          </div> : null}
           <button type="submit" disabled={!dirty} className="min-h-11 rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary disabled:opacity-60">
             {busy ? 'Guardando…' : 'Guardar forma de venta'}
           </button>
@@ -81,7 +93,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
       </form>
       {saved === '' && mode === 'local' && <CrudManager section="tickets" scope={{ column: 'event_id', param: 'id' }} createLabel="Agregar tipo de entrada" />}
       {!dirty && <a href={`/admin/eventos/asientos?id=${id}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary sm:self-end">
-        {saved ? 'Continuar a publicación' : 'Continuar a asientos'}
+        {saved || seatjs ? 'Continuar a publicación' : 'Continuar a asientos'}
       </a>}
     </>
   )

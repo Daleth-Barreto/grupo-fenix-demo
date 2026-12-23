@@ -56,6 +56,9 @@ const imageUrl = new URL(image, Astro.url).href
     <title>{title} — Grupo FÉNIX</title>
   </head>
   <body class="min-h-svh">
+    <script>
+      import '../lib/mobile-wix'
+    </script>
     <slot />
     <script>
       import '../utils/event-status'
