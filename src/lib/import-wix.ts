@@ -9,7 +9,7 @@ export async function importWix(value: string) {
   if (!url) throw Error('Pega una ficha pública de eventosgrupofenix.com/event-details/.')
   if (!Capacitor.isNativePlatform()) {
     if (url !== puebla) throw Error('En web, importa el archivo JSON de este congreso. La lectura directa requiere el WebView móvil.')
-    return { chart: await fetch('/seatjs/puebla.json').then(r=>r.json()), cached:true }
+    return { chart: await fetch('/planos/puebla.json').then(r=>r.json()), cached:true }
   }
   const { InAppBrowser } = await import('@capgo/capacitor-inappbrowser')
   return new Promise((resolve,reject) => {

@@ -214,7 +214,7 @@ function replaceDesign(input) {
 get('blank').onclick = () => replaceDesign({ chart: { version: 1, objects: [] } })
 get('puebla').onclick = async () => {
   try {
-    const response = await fetch(cloud ? '/seatjs/puebla.json' : '/puebla.json')
+    const response = await fetch(cloud ? '/planos/puebla.json' : '/puebla.json')
     replaceDesign(await response.json())
   } catch {
     notice('No se pudo abrir el plano de Puebla.')

@@ -16,7 +16,7 @@ const checkout = createCheckout(sdk, stripe, origin)
 const files = new Map([
   ['/', ['text/html', readFileSync(resolve(root, 'index.html'))]],
   ['/main.js', ['text/javascript', js]],
-  ['/puebla.json', ['application/json', readFileSync(resolve(root, 'puebla.json'))]],
+  ['/puebla.json', ['application/json', readFileSync(resolve(root, '../../public/planos/puebla.json'))]],
   ['/license', ['text/plain', readFileSync(resolve(vendor, 'LICENSE'))]],
 ])
 
