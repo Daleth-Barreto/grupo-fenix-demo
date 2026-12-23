@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-fetch'
+import { wixTicketsUrl } from '../../lib/wix-event'
 import CrudManager from './CrudManager'
 
 export default function EventTicketing({ eventId }: { eventId: string }) {
@@ -52,6 +53,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
 
   if (saved === undefined) return <p role="status">{error || 'Cargando forma de venta…'}</p>
   const dirty = (mode === 'wix' ? url.trim() : '') !== saved || (mode === 'wix') !== Boolean(saved)
+  const preview = mode === 'wix' ? wixTicketsUrl(url.trim()) : undefined
   return (
     <>
       <form className="space-y-3 rounded-2xl border border-surface-variant bg-surface p-4" onSubmit={(event) => {
@@ -68,7 +70,8 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
               className="mt-1 min-h-11 w-full rounded-xl border border-surface-variant bg-surface px-3 text-base"
               placeholder="https://www.eventosgrupofenix.com/event-details/…" />
           </label>}
-          {mode === 'wix' && <p className="text-sm text-on-surface-variant">Pega la ficha del evento. En Wix, el cliente toca «Seleccionar entradas» para abrir el mapa.</p>}
+          {mode === 'wix' && <p className="text-sm text-on-surface-variant">Pega el enlace público del congreso. Comprueba que «Seleccionar entradas» abra el mapa correcto en Wix.</p>}
+          {preview && <a href={preview} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-sm font-semibold text-primary underline">Probar venta en Wix</a>}
           <button type="submit" disabled={!dirty} className="min-h-11 rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary disabled:opacity-60">
             {busy ? 'Guardando…' : 'Guardar forma de venta'}
           </button>
@@ -77,7 +80,6 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
       </form>
       {saved === '' && mode === 'local' && <CrudManager section="tickets" scope={{ column: 'event_id', param: 'id' }} createLabel="Agregar tipo de entrada" />}
-      {saved && mode === 'wix' && <a href={saved} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Abrir ficha de Wix guardada</a>}
       {!dirty && <a href={`/admin/eventos/asientos?id=${id}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary sm:self-end">
         {saved ? 'Continuar a publicación' : 'Continuar a asientos'}
       </a>}

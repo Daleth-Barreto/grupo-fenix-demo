@@ -3,6 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro'
 import Badge from '../../../components/ui/Badge.astro'
 import Button from '../../../components/ui/Button.astro'
 import { getEvent, listTickets, listSpeakers } from '../../../lib/catalog'
+import { wixTicketsUrl } from '../../../lib/wix-event'
 import EventAgenda from '../../../components/events/EventAgenda'
 import SpeakersButton from '../../../components/events/SpeakersButton'
 import EnrolledActions from '../../../components/events/EnrolledActions'
@@ -17,7 +18,7 @@ const event = await getEvent(id!)
 if (!event) return Astro.redirect('/app/congresos')
 
 const days = daysUntil(event.date_start)
-const wixUrl = event.wix_event_url
+const wixUrl = wixTicketsUrl(event.wix_event_url)
 const [tickets, speakers] = await Promise.all([wixUrl ? [] : listTickets(event.id), listSpeakers(event.id)])
 const fullPrices = tickets.filter((ticket) => ticket.kind !== 'reservacion' && !ticket.sold_out).map((ticket) => ticket.price)
 const fromPrice = fullPrices.length ? Math.min(...fullPrices) : event.price
@@ -136,7 +137,7 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
       {wixUrl ? (
         <section id="entradas" data-event-end={event.date_end} class="scroll-mt-20 space-y-3">
           <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
-          <p class="text-sm text-on-surface-variant">En la página de Wix, toca «Seleccionar entradas» para ver precios y elegir tus asientos.</p>
+          <p class="text-sm text-on-surface-variant">En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».</p>
           <a data-if-upcoming href={wixUrl} target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">Ver entradas en Wix</a>
         </section>
       ) : tickets.length > 0 && (

@@ -1,3 +1,8 @@
+export function wixTicketsUrl(value: unknown): string | undefined {
+  const eventUrl = wixEventUrl(value)
+  return eventUrl ? eventUrl + '#tickets-picker' : undefined
+}
+
 export function wixEventUrl(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length > 2048) return undefined
   try {
