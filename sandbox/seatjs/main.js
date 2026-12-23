@@ -156,6 +156,18 @@ async function show(mode) {
   }
   widget.on('submit', selection => pay(selection, !result.enabled))
   notice(result.enabled ? 'Elige hasta 8 lugares. Pago de prueba en MXN.' : cloud ? 'Stripe de prueba no está configurado.' : 'Simulación local sin Stripe · Elige hasta 8 lugares.')
+  if (cloud && !cloud.admin && !receipt) {
+    const pendingKey = 'fenix:pending:' + event
+    try {
+      const pending = JSON.parse(sessionStorage.getItem(pendingKey) || 'null')
+      sessionStorage.removeItem(pendingKey)
+      if (pending && pending.revision === revision && Date.now() - pending.at < 600000) {
+        widget.select(pending.seats.filter(id => !status[id]))
+        for (const [label, qty] of Object.entries(pending.areas || {})) widget.selectArea(label, qty)
+        notice('Revisa los lugares disponibles en tu carrito antes de pagar.')
+      } else if (pending) notice('La selección venció o cambió el plano. Vuelve a elegir tus lugares.')
+    } catch { /* Permitir seleccionar manualmente si el navegador restringe el almacenamiento. */ }
+  }
   if (receipt) {
     const labels = [...receipt.seats, ...Object.entries(receipt.areas).map(([name, qty]) => name + ' × ' + qty)]
     const state = { paid: 'Pago de prueba confirmado', expired: 'Reserva liberada', open: 'Pago pendiente' }

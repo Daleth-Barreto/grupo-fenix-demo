@@ -26,6 +26,7 @@ const css = template.split('<style>')[1].split('</style>')[0]
     #source {flex:1;min-width:180px}
     #tools {padding:0 8px}
     #map:empty {display:none}
+    body[data-admin="false"] #map{height:auto;min-height:0;--seatjs-min-height:clamp(250px,50dvh,480px)}
     body[data-admin="true"] #map:has(.sjd-toolbar){overflow:auto}
     #map .sjd {min-width:1050px}
     @media(max-width:650px){header{padding:10px}nav{gap:4px}#map{min-height:420px}#tools>*{flex-grow:1}}
@@ -50,6 +51,11 @@ const css = template.split('<style>')[1].split('</style>')[0]
     const api = async (body: Record<string, unknown>) => {
       const res = await adminFetch('/api/seatjs/' + id, { method:'POST',body:JSON.stringify({ ...body, admin }) })
       if (res.status === 401) {
+        if (body.seats && !admin) {
+          try {
+            sessionStorage.setItem('fenix:pending:' + id, JSON.stringify({ ...body, at: Date.now() }))
+          } catch { /* El navegador puede restringir el almacenamiento. */ }
+        }
         location.assign('/app/login?next=' + encodeURIComponent(location.pathname + location.search))
         throw Error('Inicia sesión para continuar.')
       }

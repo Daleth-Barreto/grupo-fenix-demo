@@ -21,7 +21,8 @@ export default function LoginForm() {
     }
     // Solo rutas internas: un enlace ?next= no debe poder sacar al usuario del sitio.
     const next = new URLSearchParams(window.location.search).get('next') ?? ''
-    if (/^\/app\/[\w/-]*$/.test(next) || /^\/app\/boletera\/[\da-f-]{36}\?modo=admin$/i.test(next)) {
+    const ticketReturn = /^\/app\/boletera\/[\da-f-]{36}\?(?:modo=admin|session=cs_test_[a-z0-9]+(?:&cancel=1)?)$/i
+    if (/^\/app\/[\w/-]*$/.test(next) || ticketReturn.test(next)) {
       window.location.href = next
       return
     }
