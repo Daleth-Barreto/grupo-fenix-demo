@@ -136,8 +136,8 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
       {wixUrl ? (
         <section id="entradas" data-event-end={event.date_end} class="scroll-mt-20 space-y-3">
           <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
-          <p class="text-sm text-on-surface-variant">Consulta el precio y elige tus asientos en la boletera de Grupo Fénix.</p>
-          <a data-if-upcoming href={wixUrl} target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">Comprar entrada presencial</a>
+          <p class="text-sm text-on-surface-variant">En la página de Wix, toca «Seleccionar entradas» para ver precios y elegir tus asientos.</p>
+          <a data-if-upcoming href={wixUrl} target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">Ver entradas en Wix</a>
         </section>
       ) : tickets.length > 0 && (
         <section id="entradas" data-event-end={event.date_end} class="flex flex-col gap-3 scroll-mt-20">
@@ -203,7 +203,7 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
         </div>}
         <div data-if-upcoming class="flex-1 min-w-0">
           {wixUrl
-            ? <a href={wixUrl} target="_blank" rel="noopener noreferrer" class="flex min-h-12 items-center justify-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">Comprar entrada presencial</a>
+            ? <a href={wixUrl} target="_blank" rel="noopener noreferrer" class="flex min-h-12 items-center justify-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">Ver entradas en Wix</a>
             : <Button href={tickets.length > 0 ? '#entradas' : `/app/checkout/${event.id}`} variant="primary" fullWidth rightIcon="arrow_forward">{tickets.length > 0 ? 'Ver entradas' : 'Inscribirme'}</Button>}
         </div>
         <p data-if-past style="display:none" class="flex-1 text-center text-sm font-semibold text-on-surface-variant bg-surface-container rounded-2xl py-4">Evento finalizado</p>

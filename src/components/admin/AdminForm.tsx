@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { dateInputToISO } from '../../utils/format'
 import type { Field, FieldOption, Row } from './crud-config'
 
 const inputClass = 'w-full px-4 py-3 rounded-xl border border-[#dce2f3] bg-surface focus:border-secondary focus:ring-4 focus:ring-secondary/10 outline-none transition-all text-base'
@@ -18,7 +19,7 @@ export async function uploadToMedia(file: File): Promise<{ url: string; path: st
 function toInput(field: Field, value: unknown): string {
   if (value === null || value === undefined) return ''
   if (field.type === 'lines' || field.type === 'chips') return Array.isArray(value) ? value.join('\n') : String(value)
-  if (field.type === 'date') return String(value).slice(0, 10)
+  if (field.type === 'date') return String(value).slice(0, 10).split('-').reverse().join('/')
   if (field.type === 'datetime') {
     const d = new Date(String(value))
     return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -30,6 +31,7 @@ function fromInput(field: Field, value: unknown): unknown {
   if (field.type === 'checkbox') return Boolean(value)
   if (field.type === 'lines' || field.type === 'chips') return String(value ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
   if (value === '' || value === undefined) return null
+  if (field.type === 'date') return dateInputToISO(String(value))
   if (field.type === 'number') return Number(value)
   if (field.type === 'datetime') return new Date(String(value)).toISOString()
   return value
@@ -101,6 +103,8 @@ export default function AdminForm({ title, fields, initial = {}, options = {}, v
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    const invalidDate = fields.find((field) => field.type === 'date' && values[field.name] && !dateInputToISO(String(values[field.name])))
+    if (invalidDate) return setError(`Escribe una fecha válida para «${invalidDate.label}» en formato dd/mm/yyyy.`)
     const row = Object.fromEntries(fields.map((f) => [f.name, fromInput(f, values[f.name])]))
     const problem = validate?.(row)
     if (problem) return setError(problem)
@@ -147,7 +151,9 @@ export default function AdminForm({ title, fields, initial = {}, options = {}, v
               </div>
             ) : (
               <input id={id} name={field.name} required={field.required} value={value} onChange={(e) => set(field.name, e.target.value)} className={inputClass}
-                type={field.type === 'datetime' ? 'datetime-local' : field.type ?? 'text'} step={field.type === 'number' ? 'any' : undefined} min={field.type === 'number' ? 0 : undefined} />
+                placeholder={field.type === 'date' ? 'dd/mm/yyyy' : undefined}
+                maxLength={field.type === 'date' ? 10 : undefined}
+                type={field.type === 'datetime' ? 'datetime-local' : field.type === 'date' ? 'text' : field.type ?? 'text'} step={field.type === 'number' ? 'any' : undefined} min={field.type === 'number' ? 0 : undefined} />
             )}
             {field.help && <p className="text-xs text-on-surface-variant">{field.help}</p>}
           </div>

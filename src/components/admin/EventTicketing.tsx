@@ -68,6 +68,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
               className="mt-1 min-h-11 w-full rounded-xl border border-surface-variant bg-surface px-3 text-base"
               placeholder="https://www.eventosgrupofenix.com/event-details/…" />
           </label>}
+          {mode === 'wix' && <p className="text-sm text-on-surface-variant">Pega la ficha del evento. En Wix, el cliente toca «Seleccionar entradas» para abrir el mapa.</p>}
           <button type="submit" disabled={!dirty} className="min-h-11 rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary disabled:opacity-60">
             {busy ? 'Guardando…' : 'Guardar forma de venta'}
           </button>

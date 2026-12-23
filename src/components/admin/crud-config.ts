@@ -1,4 +1,5 @@
 /** Qué se puede crear y editar en cada sección del panel. Un solo lugar para agregar campos. */
+import { formatDateDMY } from '../../utils/format'
 
 export type FieldType = 'text' | 'textarea' | 'lines' | 'number' | 'date' | 'datetime' | 'url' | 'select' | 'checkbox' | 'image' | 'file' | 'chips'
 
@@ -107,7 +108,7 @@ const ROLES: FieldOption[] = [
 
 const labelOf = (options: FieldOption[], value: unknown) => options.find((o) => o.value === value)?.label ?? String(value ?? '—')
 const money = (value: unknown) => `$${Number(value ?? 0).toLocaleString('es-MX')} MXN`
-const day = (value: unknown) => (value ? new Date(String(value)).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: String(value).length === 10 ? 'UTC' : undefined }) : '—')
+const day = (value: unknown) => value ? formatDateDMY(String(value)) : '—'
 const person = (row: Row, lookups: Lookups) => lookups.users?.get(row.user_id) ?? 'Usuario sin nombre'
 const target = (row: Row) => row.courses?.title ?? row.events?.title ?? '—'
 const needsTarget = (values: Row) => (values.course_id || values.event_id ? null : 'Elige un curso o un evento.')

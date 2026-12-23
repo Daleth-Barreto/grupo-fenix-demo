@@ -18,20 +18,27 @@ export function parseDate(value: string): Date {
   return new Date(value)
 }
 
-/** Formatea un rango de fechas de forma legible y compacta. */
-export function formatDateRange(start: string, end: string): string {
-  const s = parseDate(start)
-  const e = parseDate(end)
-  const sameDay = s.toDateString() === e.toDateString()
-  const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()
+export function formatDateDMY(value: string): string {
+  const date = parseDate(value)
+  if (!Number.isFinite(date.getTime())) return '—'
+  return [date.getDate(), date.getMonth() + 1, date.getFullYear()]
+    .map((part, index) => String(part).padStart(index === 2 ? 4 : 2, '0')).join('/')
+}
 
-  if (sameDay) {
-    return s.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
-  }
-  if (sameMonth) {
-    return `${s.getDate()} al ${e.getDate()} de ${s.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}`
-  }
-  return `${s.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} – ${e.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}`
+export function dateInputToISO(value: string): string | null {
+  const parts = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim())
+  if (!parts || parts[3] === '0000') return null
+  const iso = `${parts[3]}-${parts[2]}-${parts[1]}`
+  const date = new Date(`${iso}T00:00:00Z`)
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null
+}
+
+/** Muestra las fechas completas en formato dd/mm/yyyy. */
+export function formatDateRange(start: string, end: string): string {
+  const first = formatDateDMY(start)
+  const last = formatDateDMY(end)
+  if (first === '—' || first === last) return last
+  return last === '—' ? first : `${first} – ${last}`
 }
 
 /** Devuelve el día y mes corto para el "date chip" de las tarjetas. */
