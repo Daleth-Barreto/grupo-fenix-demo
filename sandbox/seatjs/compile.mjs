@@ -13,7 +13,7 @@ if (!existsSync(resolve(vendor, 'packages/core/src/index.ts')) || git('rev-parse
 }
 
 const core = resolve(vendor, 'packages/core/src/index.ts')
-const root = resolve('sandbox/seatjs')
+const root = resolve('src/seatjs')
 const compile = async (entry, ssr) => {
   const result = await build({
     root, configFile: false, envFile: false,
