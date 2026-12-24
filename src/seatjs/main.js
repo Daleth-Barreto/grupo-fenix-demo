@@ -80,7 +80,7 @@ function change(mode) {
 
 function edit() {
   change('edit')
-  notice(data.chart?.name ? data.chart.name + ' · Revisa los precios de prueba en MXN.' : cloud ? 'Diseña el recinto y guarda los cambios en Supabase.' : 'Diseña el recinto y ajusta los precios. Guardado automático en este navegador.')
+  notice(data.chart?.name ? data.chart.name + ' · Revisa los precios de prueba en MXN.' : cloud ? 'Pega el enlace de Wix o diseña el auditorio desde cero.' : 'Diseña el recinto y ajusta los precios. Guardado automático en este navegador.')
   prices()
   widget = new Designer(mount, {
     chart: data.chart, strings: designer, colorScheme: 'light',
@@ -155,7 +155,7 @@ async function show(mode) {
     return
   }
   widget.on('submit', selection => pay(selection, !result.enabled))
-  notice(result.enabled ? 'Elige hasta 8 lugares. Pago de prueba en MXN.' : cloud ? 'El pago de prueba no está configurado.' : 'Simulación local sin Stripe · Elige hasta 8 lugares.')
+  notice(result.enabled ? 'Elige hasta 8 lugares. Pago de prueba en MXN.' : cloud ? 'El pago de prueba no está configurado.' : 'Simulación local · Elige hasta 8 lugares.')
   if (cloud && !cloud.admin && !receipt) {
     const pendingKey = 'fenix:pending:' + event
     try {
@@ -213,9 +213,9 @@ function replaceDesign(input) {
   return true
 }
 get('blank').onclick = () => replaceDesign({ chart: { version: 1, objects: [] } })
-get('puebla').onclick = async () => {
+if (!cloud) get('puebla').onclick = async () => {
   try {
-    const response = await fetch(cloud ? '/planos/puebla.json' : '/puebla.json')
+    const response = await fetch('/puebla.json')
     replaceDesign(await response.json())
   } catch {
     notice('No se pudo abrir el plano de Puebla.')
@@ -287,7 +287,7 @@ async function initCloud() {
       revision = result.revision
       dirty = JSON.stringify(data) !== snapshot
       get('cloud').textContent = dirty ? 'Guardar cambios' : 'Guardado'
-      notice(dirty ? 'Quedan cambios por guardar.' : 'Plano guardado en Supabase.')
+      notice(dirty ? 'Quedan cambios por guardar.' : 'Plano guardado.')
     } catch (error) {
       notice(error.message)
     } finally { get('cloud').disabled = false }

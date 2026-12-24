@@ -7,7 +7,8 @@ let busy = false
 export const POST: APIRoute = async ({request,locals}) => {
   const auth = await requireRole(request,locals,['admin','instructor'])
   if (!auth.ok) return auth.response
-  const url = wixEventUrl((await request.json().catch(()=>null))?.url)
+  const body = await request.json().catch(()=>null) as {url?:unknown} | null
+  const url = wixEventUrl(body?.url)
   if (!url) return json({error:'Pega la ficha de un evento de Grupo Fénix.'},400)
   if (busy) return json({error:'Hay una importación en curso. Inténtalo en unos segundos.'},429)
   busy = true
