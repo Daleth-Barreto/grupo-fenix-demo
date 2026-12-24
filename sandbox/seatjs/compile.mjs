@@ -1,10 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { build } from 'vite'
 
 const revision = 'ef4f9ab1d4c19b60ccaa42e52c294a11c410366f'
-const vendor = resolve('node_modules/.fenix-seatjs')
+const vendor = process.env.VERCEL
+  ? mkdtempSync(resolve(tmpdir(), 'fenix-seatjs-'))
+  : resolve('node_modules/.fenix-seatjs')
 // Vercel can restore node_modules without nested .git directories. Never let
 // Git discover the parent repository when preparing the pinned dependency.
 const gitDir = resolve(vendor, '.git')
@@ -13,7 +16,7 @@ const fresh = !existsSync(resolve(gitDir, 'HEAD'))
 if (fresh) execFileSync('git', ['init', vendor])
 if (fresh || !existsSync(resolve(vendor, 'packages/core/src/index.ts')) || git('rev-parse', 'HEAD') !== revision) {
   git('fetch', '--depth=1', 'https://github.com/awecode/seatjs.git', revision)
-  git('checkout', '--detach', '--force', revision)
+  git('checkout', '--detach', revision)
 }
 
 const core = resolve(vendor, 'packages/core/src/index.ts')
