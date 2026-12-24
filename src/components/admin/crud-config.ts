@@ -144,7 +144,7 @@ export const SECTIONS = {
       { name: 'venue_name', label: 'Nombre del lugar', help: 'Por ejemplo: Hotel Fiesta Americana, salón Morelos.' },
       { name: 'venue_description', label: 'Descripción del lugar', type: 'textarea' },
       { name: 'venue_image', label: 'Foto del lugar', type: 'image' },
-      { name: 'wix_event_url', label: 'Enlace de venta en Wix', type: 'url', help: 'Pega la ficha pública del congreso en eventosgrupofenix.com. Si lo dejas vacío, se usa la boletera de la app.' },
+      { name: 'wix_event_url', label: 'Enlace de venta en Wix', type: 'url', help: 'Pega la ficha pública del congreso en eventosgrupofenix.com. Si lo dejas vacío, se usan entradas simples.' },
       { name: 'featured', label: 'Destacar en Inicio', type: 'checkbox' },
     ],
     columns: [

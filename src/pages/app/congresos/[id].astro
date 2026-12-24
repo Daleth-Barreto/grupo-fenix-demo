@@ -138,7 +138,7 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
       {wixUrl ? (
         <section id="entradas" data-event-end={event.date_end} class="scroll-mt-20 space-y-3">
           <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
-          <p class="text-sm text-on-surface-variant">{seatjs ? 'Selecciona tus lugares y prueba el pago con Stripe. Esta prueba no emite boletos válidos.' : 'En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».'}</p>
+          <p class="text-sm text-on-surface-variant">{seatjs ? 'Selecciona tus lugares y prueba el pago. Esta prueba no emite boletos válidos.' : 'En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».'}</p>
           <a data-if-upcoming href={wixUrl} target={seatjs ? undefined : "_blank"} rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">{seatjs ? 'Elegir asientos · Prueba' : 'Ver entradas en Wix'}</a>
         </section>
       ) : tickets.length > 0 && (

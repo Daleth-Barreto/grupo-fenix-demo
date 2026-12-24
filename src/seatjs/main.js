@@ -103,9 +103,9 @@ function edit() {
 async function pay({ selected, areas = {} }, simulate) {
   if (paying) return
   if (cloud && dirty) return notice('Guarda los cambios antes de probar el pago.')
-  if (cloud && simulate) return notice('Stripe de prueba no está configurado.')
+  if (cloud && simulate) return notice('El pago de prueba no está configurado.')
   paying = true
-  notice(simulate ? 'Simulando compra…' : 'Abriendo Stripe de prueba…')
+  notice(simulate ? 'Simulando compra…' : 'Abriendo pago de prueba…')
   try {
     const seats = selected.map(seat => seat.id)
     const result = await request(cloud ? { seats, areas } : { chart: data.chart, prices: data.prices, seats, areas, simulate })
@@ -140,7 +140,7 @@ async function show(mode) {
   widget = new SeatMap(mount, {
     chart: data.chart, status, pricing, maxSelected: 8, mode: office ? 'admin' : 'buyer',
     currency: 'MXN', locale: 'es-MX', strings: buyer, legend: true, minimap: true,
-    colorScheme: 'light', cart: !office && { submitLabel: result.enabled || cloud ? 'Pagar con Stripe · Prueba' : 'Simular compra' },
+    colorScheme: 'light', cart: !office && { submitLabel: result.enabled || cloud ? 'Pagar · Prueba' : 'Simular compra' },
   })
   if (office) {
     notice('Toca un asiento para bloquearlo o liberarlo en esta prueba.')
@@ -155,7 +155,7 @@ async function show(mode) {
     return
   }
   widget.on('submit', selection => pay(selection, !result.enabled))
-  notice(result.enabled ? 'Elige hasta 8 lugares. Pago de prueba en MXN.' : cloud ? 'Stripe de prueba no está configurado.' : 'Simulación local sin Stripe · Elige hasta 8 lugares.')
+  notice(result.enabled ? 'Elige hasta 8 lugares. Pago de prueba en MXN.' : cloud ? 'El pago de prueba no está configurado.' : 'Simulación local sin Stripe · Elige hasta 8 lugares.')
   if (cloud && !cloud.admin && !receipt) {
     const pendingKey = 'fenix:pending:' + event
     try {
@@ -202,7 +202,7 @@ get('export').onclick = () => {
 }
 function replaceDesign(input) {
   const chart = input.plan ? fromWix(input) : input.chart ?? input
-  if (chart && validateChart(chart).length) throw Error('Plano incompatible con SeatJS.')
+  if (chart && validateChart(chart).length) throw Error('El plano es incompatible con el diseñador.')
   if (data.chart && !confirm('¿Reemplazar el diseño actual y sus precios? Descarga una copia antes de continuar si quieres conservarlo.')) return
   data.chart = chart
   data.inventory = crypto.randomUUID()
@@ -210,6 +210,7 @@ function replaceDesign(input) {
   data.blocked = Array.isArray(input.blocked) ? input.blocked : []
   edit()
   save()
+  return true
 }
 get('blank').onclick = () => replaceDesign({ chart: { version: 1, objects: [] } })
 get('puebla').onclick = async () => {
@@ -227,7 +228,7 @@ get('import').onchange = async e => {
   try {
     replaceDesign(JSON.parse(await file.text()))
   } catch (error) {
-    notice(error.constructor === Error ? error.message : 'Revisa el archivo JSON de Wix o SeatJS.')
+    notice(error.constructor === Error ? error.message : 'Revisa el archivo JSON del plano.')
   }
 }
 async function initCloud() {
@@ -246,18 +247,37 @@ async function initCloud() {
   input.placeholder = 'Enlace público de Wix'
   input.setAttribute('aria-label', input.placeholder)
   const load = document.createElement('button')
-  load.textContent = 'Importar desde Wix'
+  load.textContent = 'Importar plano de Wix'
+  const download = document.createElement('button')
+  download.hidden = true
+  download.textContent = 'Descargar JSON de Wix'
+  input.oninput = () => { download.hidden = true }
   load.onclick = async () => {
-    load.disabled = true
+    input.disabled = load.disabled = true
+    download.hidden = true
+    load.textContent = 'Leyendo Wix…'
+    notice('Abriendo el evento y buscando el mapa de asientos…')
     try {
       const result = await cloud.importWix(input.value)
-      replaceDesign(result)
-      if (result.cached) notice('Copia guardada del plano de Puebla. Revisa los precios antes de guardar.')
+      download.onclick = () => {
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(new Blob([JSON.stringify({plan:result.plan})], {type:'application/json'}))
+        link.download = 'plano-wix-' + event + '.json'
+        link.click()
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+      }
+      download.hidden = false
+      if (!replaceDesign(result)) return notice('Conservaste el diseño anterior. Puedes descargar el JSON de Wix.')
+      notice(result.plan.title + ' · ' + expandChart(data.chart).seats.length + ' asientos importados de Wix. Revisa los precios de prueba y guarda el plano. La disponibilidad se administra por separado.')
     } catch (error) {
       notice(error.message)
-    } finally { load.disabled = false }
+    } finally {
+      input.disabled = load.disabled = false
+      load.textContent = 'Importar plano de Wix'
+    }
   }
-  get('tools').prepend(input,load)
+  get('tools').prepend(input,load,download)
+  get('puebla').hidden = true
   get('cloud').onclick = async () => {
     if (!data.chart) return notice('Agrega un plano primero.')
     const snapshot = JSON.stringify(data)

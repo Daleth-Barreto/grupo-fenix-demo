@@ -3,13 +3,15 @@ import { wixEventUrl } from './wix-event'
 import capture from './wix-capture.js?raw'
 import picker from './wix-picker.js?raw'
 
-const puebla = 'https://www.eventosgrupofenix.com/event-details/encuentro-internacional-universitario-de-psicologia'
+import { adminFetch } from './admin-fetch'
 export async function importWix(value: string) {
   const url = wixEventUrl(value)?.replace(/\/$/,'')
   if (!url) throw Error('Pega una ficha pública de eventosgrupofenix.com/event-details/.')
   if (!Capacitor.isNativePlatform()) {
-    if (url !== puebla) throw Error('En web, importa el archivo JSON de este congreso. La lectura directa requiere el WebView móvil.')
-    return { chart: await fetch('/planos/puebla.json').then(r=>r.json()), cached:true }
+    const res = await adminFetch('/api/admin/import-wix',{method:'POST',body:JSON.stringify({url})})
+    const result = await res.json().catch(()=>null)
+    if (!res.ok || !result?.plan) throw Error(result?.error || 'No se pudo leer Wix. Inténtalo de nuevo.')
+    return result
   }
   const { InAppBrowser } = await import('@capgo/capacitor-inappbrowser')
   return new Promise((resolve,reject) => {

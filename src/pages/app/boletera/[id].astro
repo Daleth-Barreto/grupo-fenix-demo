@@ -16,7 +16,7 @@ const css = template.split('<style>')[1].split('</style>')[0]
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="robots" content="noindex"/>
-  <title>{event?.title ?? 'Diseñador'} · Boletera de prueba</title>
+  <title>{event?.title ?? 'Diseñador'} · Entradas de prueba</title>
   <style is:inline set:html={css}></style>
   <style is:global>
     [hidden]{display:none!important}
@@ -35,14 +35,14 @@ const css = template.split('<style>')[1].split('</style>')[0]
 <body data-admin={String(admin)} data-event={id}>
   <header>
     <a href={back}>← Volver</a>
-    <strong>SeatJS · Stripe de prueba</strong>
+    <strong>{admin ? 'Diseñar auditorio' : 'Elegir asientos · Prueba'}</strong>
     <nav hidden={!admin}>
       <button id="edit">Diseñar</button><button id="sell">Elegir lugares</button>
-      <button id="office">Taquilla</button><button id="cloud">Guardar en Supabase</button>
+      <button id="office">Taquilla</button><button id="cloud">Guardar plano</button>
     </nav>
   </header>
   <main set:html={content}></main>
-  <footer><a href="/seatjs/license.txt">SeatJS · Copyright Awecode</a></footer>
+  <footer><a href="/seatjs/license.txt">Licencia · Copyright Awecode</a></footer>
   <script>
     import { adminFetch } from '../../../lib/admin-fetch'
     import { importWix } from '../../../lib/import-wix'

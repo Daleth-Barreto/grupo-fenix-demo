@@ -65,10 +65,10 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
         if (dirty && !busy) void save()
       }}>
         <fieldset disabled={busy} className="space-y-3">
-          <legend className="font-bold text-primary">¿Dónde se compran las entradas?</legend>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'local'} onChange={() => setMode('local')} /> Boletera de la app</label>
+          <legend className="font-bold text-primary">¿Cómo quieres vender las entradas?</legend>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'local'} onChange={() => setMode('local')} /> Entradas simples</label>
           <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'wix'} onChange={() => setMode('wix')} /> Wix Events</label>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={testing} onChange={() => setMode('seatjs')} /> SeatJS + Stripe · Prueba</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={testing} onChange={() => setMode('seatjs')} /> Diseñar auditorio · Prueba</label>
           {mode === 'wix' && <label className="block text-sm font-semibold">
             Enlace público del evento en Wix
             <input type="url" required value={url} onChange={(event) => setUrl(event.target.value)}
@@ -78,9 +78,9 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
           {mode === 'wix' && <p className="text-sm text-on-surface-variant">Pega el enlace público del congreso. Comprueba que «Seleccionar entradas» abra el mapa correcto en Wix.</p>}
           {preview && <a href={preview} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-sm font-semibold text-primary underline">Probar venta en Wix</a>}
           {testing ? <div className="space-y-3">
-            <p>Empieza en blanco, importa el JSON de Wix o usa el plano de Puebla. Guarda el diseño antes de activar la venta de prueba.</p>
+            <p>Crea el plano desde cero o pega el enlace del evento de Wix en el diseñador. Revisa los precios y guarda antes de activar la venta de prueba.</p>
             <div className="flex flex-wrap gap-3">
-              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-on-primary">Diseñar asientos</a>
+              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-on-primary">Abrir diseñador</a>
               <a href={`/app/boletera/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Ver como cliente</a>
             </div>
           </div> : null}

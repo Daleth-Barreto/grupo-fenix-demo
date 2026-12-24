@@ -145,7 +145,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      {seatjs ? <a className="underline" href={`/app/boletera/${eventId}?modo=admin`}>Editar plano y precios de SeatJS</a> : usesWix ? <p className="text-sm text-on-surface-variant">Los asientos y precios de este evento se administran en Wix Events.</p> : tickets.length > 0 ? (
+      {seatjs ? <a className="underline" href={`/app/boletera/${eventId}?modo=admin`}>Editar auditorio y precios</a> : usesWix ? <p className="text-sm text-on-surface-variant">Los asientos y precios de este evento se administran en Wix Events.</p> : tickets.length > 0 ? (
         <form onSubmit={addZone} className="space-y-3 rounded-2xl border border-surface-variant bg-surface p-4">
           <h2 className="font-bold text-primary">Agregar zona</h2>
           {events.length > 0 && <details className="space-y-2">
