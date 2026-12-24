@@ -8,11 +8,11 @@ import { isEventPast } from '../../../utils/format'
 import { expandChart, validateChart } from '../../../generated/seatjs.mjs'
 
 export const prerender = false
-type Design = { chart: unknown; prices: Record<string, number>; blocked: string[] }
+type Design = { chart: unknown; prices: Record<string, number|null>; blocked: string[]; wix?: {occupied:string[];importedAt?:string} }
 
 
 function amount(design: Design, category?: string) {
-  const cents = Math.round(design.prices[category ?? 'general'] * 100)
+  const cents = Math.round((design.prices[category ?? 'general'] ?? 0) * 100)
   if (!Number.isSafeInteger(cents) || cents < 1000 || cents > 10000000) throw Error('Precio inválido')
   return cents
 }
@@ -69,8 +69,11 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       if (!expanded.seats.length && !expanded.areas.length) return json({error:'Agrega lugares antes de guardar.'},400)
       const ids = new Set(expanded.seats.map(s=>s.id))
       if (expanded.seats.some(s=>s.id.startsWith('ga:')) || expanded.areas.some(a=>ids.has(a.label))) return json({error:'Hay identificadores incompatibles.'},400)
-      for (const item of [...expanded.seats,...expanded.areas]) amount(draft,item.category)
-      return json(await run('save',{revision:body.revision,design:{chart:draft.chart,prices:draft.prices,blocked:draft.blocked}}))
+      if (draft.wix && (!Array.isArray(draft.wix.occupied) || draft.wix.occupied.some(id=>typeof id!=='string'))) return json({error:'Ocupación de Wix inválida.'},400)
+      for (const item of [...expanded.seats,...expanded.areas]) {
+        if (draft.prices[item.category ?? 'general'] !== null) amount(draft,item.category)
+      }
+      return json(await run('save',{revision:body.revision,design:{chart:draft.chart,prices:draft.prices,blocked:draft.blocked,wix:draft.wix}}))
     }
     if (!body.seats) return json({revision,design,status,receipt,enabled:Boolean(stripe)})
     if (!stripe) return json({error:'Falta la clave de Stripe de prueba.'},503)
@@ -88,14 +91,14 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
     }
     for (const place of selected) {
       const seat = expanded.seats.find(item=>item.id === place)
-      if (!seat || used.has(place) || design.blocked.includes(place)) return json({error:'Lugar ocupado. Actualiza el mapa.'},409)
+      if (!seat || used.has(place) || design.blocked.includes(place) || design.wix?.occupied.includes(place) || design.prices[seat.category ?? 'general'] === null) return json({error:'Lugar ocupado. Actualiza el mapa.'},409)
       const zone = categories.find(c=>c.key===seat.category)?.label
       labels[place] = [zone,seat.section,seat.row && 'Fila '+seat.row,'Asiento '+seat.label].filter(Boolean).join(' · ')
       add(event.title + ' · ' + labels[place],amount(design,seat.category))
     }
     for (const [label,qty] of Object.entries(body.areas ?? {}) as [string,number][]) {
       const area = expanded.areas.find(a=>a.label === label)
-      if (!area || !Number.isInteger(qty) || qty < 1 || selected.length + qty > 8) return json({error:'Cantidad inválida.'},400)
+      if (!area || design.prices[area.category ?? 'general'] === null || !Number.isInteger(qty) || qty < 1 || selected.length + qty > 8) return json({error:'Cantidad inválida.'},400)
       let remaining = qty
       for (let i=0;i<area.capacity && remaining;i++) {
         const slot = 'ga:' + label + ':' + i

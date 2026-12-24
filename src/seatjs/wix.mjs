@@ -1,3 +1,13 @@
+export function wixSnapshot(places, seats, importedAt) {
+  if (!Array.isArray(places)) throw Error('Wix no indicó la disponibilidad de los lugares.')
+  const occupancy = new Map(places.map(p => [p.placeId,p.occupied]))
+  if (places.length !== seats.length || occupancy.size !== seats.length ||
+      seats.some(seat => ![0,1].includes(occupancy.get(seat.id)))) {
+    throw Error('La disponibilidad de Wix no coincide con el plano. Vuelve a importar.')
+  }
+  return { occupied: seats.filter(s=>occupancy.get(s.id)).map(s=>s.id), importedAt }
+}
+
 function color(value) {
   if (/^#[a-f\d]{6}$/i.test(value)) return value
   const rgb = /^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/.exec(value)

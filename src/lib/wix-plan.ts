@@ -21,6 +21,11 @@ export async function readWixPlan(value: string) {
       if (request.isNavigationRequest() && request.frame() === page.mainFrame() && !wixEventUrl(target.href)) return route.abort()
       return route.continue()
     })
+    const tickets = page.waitForResponse(response => {
+      const target = new URL(response.url())
+      return response.ok() && target.origin === 'https://www.eventosgrupofenix.com' &&
+        target.pathname.endsWith('/available-formatted-tickets')
+    },{timeout:42000}).then(r=>r.json()).catch(()=>null)
     const summary = page.waitForResponse(response => {
       const target = new URL(response.url())
       return response.ok() && target.origin === 'https://www.eventosgrupofenix.com' &&
@@ -33,7 +38,18 @@ export async function readWixPlan(value: string) {
       const result = await Promise.race([summary,page.waitForTimeout(i ? 3900 : 3400)])
       if (result === null) break
       if (result?.plan?.sections?.length && Array.isArray(result.plan.categories)) {
-        return {plan:result.plan}
+        const definitions = await Promise.race([tickets,page.waitForTimeout(4500)])
+        if (!Array.isArray(definitions) || !Array.isArray(result.places)) throw Error('Faltan precios u ocupación')
+        const prices: Record<string,number|null> = {}
+        for (const category of result.plan.categories) {
+          const ticket = definitions.find(t =>
+            'wix.events.v1.event:' + t.eventId === result.plan.externalId &&
+            'wix.events.v1.ticket_definition:' + t.id === category.externalId)
+          const price = ticket?.pricing?.fixedPrice
+          const amount = Number(price?.amount)
+          prices['wix-' + category.id] = price?.currency === 'MXN' && Number.isFinite(amount) && amount >= 10 ? amount : null
+        }
+        return {plan:result.plan, places:result.places, prices, importedAt:new Date().toISOString()}
       }
       if (await button.isVisible() && !await page.locator('[role="dialog"]').count() &&
         /^seleccionar entradas$/i.test((await button.innerText()).trim())) {

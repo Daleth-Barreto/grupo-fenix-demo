@@ -1,7 +1,7 @@
 import { Designer } from '@seatjs/designer'
 import { SeatMap, expandChart, validateChart } from '@seatjs/core'
 import { designer, buyer } from './spanish.js'
-import { fromWix } from './wix.mjs'
+import { fromWix, wixSnapshot } from './wix.mjs'
 
 const params = new URLSearchParams(location.search)
 const cloud = window.fenixSeatJS
@@ -33,6 +33,13 @@ function save() {
 function prices() {
   const bar = get('prices')
   bar.replaceChildren()
+  if (data.wix) {
+    const message = document.createElement('p')
+    const date = data.wix.importedAt ? new Date(data.wix.importedAt).toLocaleString('es-MX') : 'archivo'
+    message.textContent = 'No disponibles en Wix · ' + data.wix.occupied.length + ' · ' + date +
+      '. Es una captura. Vuelve a importar para actualizar. Las zonas sin precio quedan fuera de venta.'
+    bar.append(message)
+  }
   const categories = new Map([['general', 'Precio base']])
   for (const category of data.chart?.categories ?? []) categories.set(category.key, category.label)
   for (const [id, label] of categories) {
@@ -43,11 +50,12 @@ function prices() {
     input.min = '10'
     input.max = '100000'
     input.step = '0.01'
-    data.prices[id] ??= 750
-    input.value = data.prices[id]
+    if (data.prices[id] === undefined) data.prices[id] = 750
+    input.placeholder = 'Sin precio'
+    input.value = data.prices[id] ?? ''
     input.onchange = () => {
       if (!input.value || !input.reportValidity()) {
-        input.value = data.prices[id]
+        input.value = data.prices[id] ?? ''
         return
       }
       data.prices[id] = input.valueAsNumber
@@ -131,9 +139,17 @@ async function show(mode) {
   if (version !== current) return
   const { status, receipt } = result
   const pricing = Object.create(null)
+  const unavailable = new Set(data.wix?.occupied ?? [])
   for (const item of [...seats, ...areas]) {
     const id = item.id ?? item.label
-    pricing[id] = { price: data.prices[item.category ?? 'general'] }
+    const price = data.prices[item.category ?? 'general']
+    if (price === null) unavailable.add(id)
+    if (unavailable.has(id)) {
+      if (item.capacity) status[id] = 0
+      else status[id] ??= 'notForSale'
+      continue
+    }
+    pricing[id] = { price }
     if (item.capacity) status[id] = Math.max(0, item.capacity - (status[id] || 0))
   }
   for (const id of data.blocked) status[id] ??= 'notForSale'
@@ -145,6 +161,7 @@ async function show(mode) {
   if (office) {
     notice('Toca un asiento para bloquearlo o liberarlo en esta prueba.')
     widget.on('click', ({ seat }) => {
+      if (unavailable.has(seat.id)) return notice('Lugar no disponible en Wix o zona sin precio.')
       if (['held', 'booked'].includes(status[seat.id])) return
       const blocked = new Set(data.blocked)
       if (!blocked.delete(seat.id)) blocked.add(seat.id)
@@ -203,8 +220,10 @@ get('export').onclick = () => {
 function replaceDesign(input) {
   const chart = input.plan ? fromWix(input) : input.chart ?? input
   if (chart && validateChart(chart).length) throw Error('El plano es incompatible con el diseñador.')
+  const wix = input.plan && input.places ? wixSnapshot(input.places,expandChart(chart).seats,input.importedAt) : input.wix
   if (data.chart && !confirm('¿Reemplazar el diseño actual y sus precios? Descarga una copia antes de continuar si quieres conservarlo.')) return
   data.chart = chart
+  data.wix = wix
   data.inventory = crypto.randomUUID()
   data.prices = input.prices ?? {}
   data.blocked = Array.isArray(input.blocked) ? input.blocked : []
@@ -261,14 +280,16 @@ async function initCloud() {
       const result = await cloud.importWix(input.value)
       download.onclick = () => {
         const link = document.createElement('a')
-        link.href = URL.createObjectURL(new Blob([JSON.stringify({plan:result.plan})], {type:'application/json'}))
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(result)], {type:'application/json'}))
         link.download = 'plano-wix-' + event + '.json'
         link.click()
         setTimeout(()=>URL.revokeObjectURL(link.href),30000)
       }
       download.hidden = false
       if (!replaceDesign(result)) return notice('Conservaste el diseño anterior. Puedes descargar el JSON de Wix.')
-      notice(result.plan.title + ' · ' + expandChart(data.chart).seats.length + ' asientos importados de Wix. Revisa los precios de prueba y guarda el plano. La disponibilidad se administra por separado.')
+      const missing = data.chart.categories.filter(c=>data.prices[c.key] == null).map(c=>c.label)
+      notice(result.plan.title + ' · ' + expandChart(data.chart).seats.length + ' asientos. ' +
+        (missing.length ? 'Sin precio en Wix · ' + missing.join(', ') + '. ' : '') + 'Revisa las tarifas y guarda el plano.')
     } catch (error) {
       notice(error.message)
     } finally {
