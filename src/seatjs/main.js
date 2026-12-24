@@ -17,9 +17,15 @@ let widget
 let version = 0
 let paying = false
 
+function updatePreview() {
+  if (!cloud?.admin) return
+  get('sell').hidden = get('office').hidden = dirty || !revision || !data.chart?.objects?.length
+}
+
 function save() {
   if (cloud) {
     dirty = true
+    updatePreview()
     get('cloud').textContent = 'Guardar cambios'
     return
   }
@@ -307,6 +313,7 @@ async function initCloud() {
       const result = await request({action:'save', design:data})
       revision = result.revision
       dirty = JSON.stringify(data) !== snapshot
+      updatePreview()
       get('cloud').textContent = dirty ? 'Guardar cambios' : 'Guardado'
       notice(dirty ? 'Quedan cambios por guardar.' : 'Plano guardado.')
     } catch (error) {
@@ -317,6 +324,13 @@ async function initCloud() {
     if (dirty) { event.preventDefault(); event.returnValue = true }
   })
   edit()
+  updatePreview()
+  const source = new URLSearchParams(location.hash.slice(1)).get('importar')
+  if (source) {
+    history.replaceState(null,'',location.pathname + location.search)
+    input.value = source
+    load.click()
+  }
 }
 if (cloud) initCloud().catch(error=>notice(error.message))
 else if (data.chart && (params.has('session') || params.get('view') === 'buyer')) openMap('sell')

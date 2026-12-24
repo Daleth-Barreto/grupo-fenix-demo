@@ -37,8 +37,8 @@ const css = template.split('<style>')[1].split('</style>')[0]
     <a href={back}>← Volver</a>
     <strong>{admin ? 'Diseñar auditorio' : 'Elegir asientos · Prueba'}</strong>
     <nav hidden={!admin}>
-      <button id="edit">Diseñar</button><button id="sell">Elegir lugares</button>
-      <button id="office">Taquilla</button><button id="cloud">Guardar plano</button>
+      <button id="edit">Diseñar</button><button id="sell" hidden>Ver como cliente</button>
+      <button id="office" hidden>Taquilla</button><button id="cloud">Guardar plano</button>
     </nav>
   </header>
   <main set:html={content}></main>

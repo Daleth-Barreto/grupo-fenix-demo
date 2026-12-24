@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-fetch'
-import { wixTicketsUrl } from '../../lib/wix-event'
+import { wixEventUrl, wixTicketsUrl } from '../../lib/wix-event'
 import CrudManager from './CrudManager'
 
 export default function EventTicketing({ eventId }: { eventId: string }) {
@@ -10,6 +10,8 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
   const [seatjs, setSeatjs] = useState(false)
   const [mode, setMode] = useState<'local' | 'wix' | 'seatjs'>('local')
   const [url, setUrl] = useState('')
+  const [source, setSource] = useState('')
+  const importUrl = wixEventUrl(source)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -78,10 +80,17 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
           {mode === 'wix' && <p className="text-sm text-on-surface-variant">Pega el enlace público del congreso. Comprueba que «Seleccionar entradas» abra el mapa correcto en Wix.</p>}
           {preview && <a href={preview} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-sm font-semibold text-primary underline">Probar venta en Wix</a>}
           {testing ? <div className="space-y-3">
-            <p>Crea el plano desde cero o pega el enlace del evento de Wix en el diseñador. Revisa los precios y guarda antes de activar la venta de prueba.</p>
+            <label className="block text-sm font-semibold">
+              Importar auditorio desde Wix
+              <input type="url" value={source} onChange={e=>setSource(e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-surface-variant bg-surface px-3 text-base"
+                placeholder="Pega aquí el enlace del evento" />
+            </label>
+            <p className="text-sm">Buscaremos el JSON del mapa, los precios y los lugares ocupados. Podrás revisar el plano antes de guardarlo.</p>
+            {source.trim() && !importUrl && <p role="alert">Usa el enlace del evento en eventosgrupofenix.com/event-details/…</p>}
             <div className="flex flex-wrap gap-3">
-              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-on-primary">Abrir diseñador</a>
-              <a href={`/app/boletera/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Ver como cliente</a>
+              {importUrl && <a href={`/app/boletera/${id}?modo=admin#importar=${encodeURIComponent(importUrl)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-on-primary">Buscar e importar plano</a>}
+              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Abrir diseñador</a>
             </div>
           </div> : null}
           <button type="submit" disabled={!dirty} className="min-h-11 rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary disabled:opacity-60">
