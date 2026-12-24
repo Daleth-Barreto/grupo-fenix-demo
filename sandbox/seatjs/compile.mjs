@@ -5,11 +5,15 @@ import { build } from 'vite'
 
 const revision = 'ef4f9ab1d4c19b60ccaa42e52c294a11c410366f'
 const vendor = resolve('node_modules/.fenix-seatjs')
-const git = (...args) => execFileSync('git', ['-C', vendor, ...args], { encoding: 'utf8' }).trim()
-if (!existsSync(vendor)) execFileSync('git', ['init', vendor])
-if (!existsSync(resolve(vendor, 'packages/core/src/index.ts')) || git('rev-parse', 'HEAD') !== revision) {
+// Vercel can restore node_modules without nested .git directories. Never let
+// Git discover the parent repository when preparing the pinned dependency.
+const gitDir = resolve(vendor, '.git')
+const git = (...args) => execFileSync('git', ['--git-dir', gitDir, '--work-tree', vendor, ...args], { encoding: 'utf8' }).trim()
+const fresh = !existsSync(resolve(gitDir, 'HEAD'))
+if (fresh) execFileSync('git', ['init', vendor])
+if (fresh || !existsSync(resolve(vendor, 'packages/core/src/index.ts')) || git('rev-parse', 'HEAD') !== revision) {
   git('fetch', '--depth=1', 'https://github.com/awecode/seatjs.git', revision)
-  git('checkout', '--detach', revision)
+  git('checkout', '--detach', '--force', revision)
 }
 
 const core = resolve(vendor, 'packages/core/src/index.ts')
