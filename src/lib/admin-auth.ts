@@ -33,7 +33,7 @@ export function getServiceClient(): SupabaseClient | null {
 }
 
 export type AuthResult =
-  | { ok: true; userId: string; email: string; role: AppRole; db: SupabaseClient; hasServiceRole: boolean }
+  | { ok: true; userId: string; email: string; emailVerified: boolean; role: AppRole; db: SupabaseClient; hasServiceRole: boolean }
   | { ok: false; response: Response }
 
 export async function requireRole(
@@ -91,7 +91,7 @@ export async function requireRole(
     return { ok: false, response: json({ error: 'Sin permiso' }, 403) }
   }
 
-  return { ok: true, userId: userData.user.id, email: userData.user.email ?? '', role, db, hasServiceRole: Boolean(service) }
+  return { ok: true, userId: userData.user.id, email: userData.user.email ?? '', emailVerified: Boolean(userData.user.email_confirmed_at), role, db, hasServiceRole: Boolean(service) }
 }
 
 /** Copia solo las llaves permitidas. Evita mass assignment desde el body. */

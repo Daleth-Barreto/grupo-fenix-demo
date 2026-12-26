@@ -3,6 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro'
 import Badge from '../../../components/ui/Badge.astro'
 import Button from '../../../components/ui/Button.astro'
 import { getEvent, listTickets, listSpeakers } from '../../../lib/catalog'
+import { getEnv } from '../../../lib/server-env'
 import { wixTicketsUrl } from '../../../lib/wix-event'
 import EventAgenda from '../../../components/events/EventAgenda'
 import SpeakersButton from '../../../components/events/SpeakersButton'
@@ -19,6 +20,8 @@ if (!event) return Astro.redirect('/app/congresos')
 
 const days = daysUntil(event.date_start)
 const seatjs = event.seatjs_enabled
+const hasWixWallet = !seatjs && ['WIX_APP_ID','WIX_APP_SECRET','WIX_INSTANCE_ID','WIX_EVENT_MAP'].every(k=>!!getEnv(k)) &&
+  getEnv('WIX_EVENT_MAP').includes(JSON.stringify(event.id))
 const wixUrl = seatjs ? '/app/boletera/' + event.id : wixTicketsUrl(event.wix_event_url)
 const [tickets, speakers] = await Promise.all([wixUrl ? [] : listTickets(event.id), listSpeakers(event.id)])
 const fullPrices = tickets.filter((ticket) => ticket.kind !== 'reservacion' && !ticket.sold_out).map((ticket) => ticket.price)
@@ -138,6 +141,7 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
       {wixUrl ? (
         <section id="entradas" data-event-end={event.date_end} class="scroll-mt-20 space-y-3">
           <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
+          {hasWixWallet && <p class="text-sm">Compra con el correo verificado de tu cuenta. Al terminar, vuelve a <a href="/app/mis-boletos" class="font-bold underline">Mis boletos</a> para ver tu entrada.</p>}
           <p class="text-sm text-on-surface-variant">{seatjs ? 'Selecciona tus lugares y prueba el pago. Esta prueba no emite boletos válidos.' : 'En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».'}</p>
           <a data-if-upcoming href={wixUrl} target={seatjs ? undefined : "_blank"} rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">{seatjs ? 'Elegir asientos · Prueba' : 'Ver entradas en Wix'}</a>
         </section>

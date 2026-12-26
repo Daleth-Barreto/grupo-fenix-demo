@@ -24,7 +24,7 @@ export default function SeatTickets() {
       if (!active) return
       setTickets(cards)
       setStatus(pending ? 'Hay pagos sin confirmar. Si ya pagaste, actualiza en unos segundos.' :
-        cards.length ? '' : 'Aquí aparecerán tus boletos de asiento cuando se confirme el pago.')
+        cards.length ? '' : 'No tienes boletos de prueba.')
     }
     load().catch(()=>setStatus('No pudimos cargar tus boletos. Intenta actualizar.'))
     return () => { active = false }
