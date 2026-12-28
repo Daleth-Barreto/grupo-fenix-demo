@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entradas · Grupo Fénix</title>
+<style>
+  body { margin: 0; background: #102b48; color: white; font: 17px/1.5 system-ui; }
+  main { max-width: 32rem; padding: max(60px, env(safe-area-inset-top)) 24px 24px; margin: auto; }
+  h1 { line-height: 1.1; margin: 12px 0 32px; }
+  textarea, button { box-sizing: border-box; width: 100%; border: 0; border-radius: 14px; padding: 14px; margin: 10px 0; font: inherit; }
+  button { background: #ffab42; color: #102b48; font-weight: 700; }
+  a { color: white; }
+</style>
+<main>
+  Grupo Fénix · Prueba móvil
+  <h1>Mapa de asientos</h1>
+  <form>
+    <label for="event">Enlace del congreso en Wix</label>
+    <textarea required rows="4" id="event" spellcheck="false" autocapitalize="off">https://www.eventosgrupofenix.com/event-details/encuentro-internacional-universitario-de-psicologia</textarea>
+    <button>Abrir mapa de asientos</button>
+  </form>
+  <p role="status"></p>
+  <a target="_blank" rel="noopener noreferrer" hidden>Abrir en el navegador</a>
+</main>
+<script type="module" src="./main.ts"></script>
+</html>

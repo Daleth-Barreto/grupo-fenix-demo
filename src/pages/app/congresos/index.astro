@@ -16,7 +16,7 @@ const SECTIONS = [
   { href: '/app/capacitacion', icon: 'business_center', label: 'Capacitación laboral', text: 'Capacitación para empresas e instituciones.' },
 ]
 ---
-<AppLayout title="Congresos" section="Congresos" active="/app/congresos" requireAuth={false}>
+<AppLayout title="Congresos" section="Congresos" active="/app/congresos" requireAuth={false} ancho>
   <div class="flex flex-col gap-7 pt-2 pb-10">
     <!-- Título -->
     <div class="pt-1">
@@ -39,7 +39,7 @@ const SECTIONS = [
     </a>
 
     <!-- 2 y 3. Desarrollo profesional y Capacitación -->
-    <div class="flex flex-col gap-3 -mt-3">
+    <div class="flex flex-col gap-3 -mt-3 md:grid md:grid-cols-2">
       {SECTIONS.map((link) => (
         <a href={link.href} class="w-full flex items-center justify-between bg-surface rounded-2xl border border-surface-variant/70 shadow-card px-4 py-3.5 hover:shadow-elevated transition-all active:scale-[0.98] group">
           <span class="flex items-center gap-3">
@@ -82,7 +82,7 @@ const SECTIONS = [
       <p class="text-xs text-outline font-medium" id="results-count">{total} {total === 1 ? 'resultado' : 'resultados'}</p>
     </div>
 
-    <div class="grid grid-cols-1 gap-5" id="events-grid">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="events-grid">
       {events.map((event, i) => (
         <div data-modality={event.modality} data-end={event.date_end} data-search={`${event.title} ${event.description} ${event.location}`.toLowerCase()}>
           <EventCard event={event} index={i} />

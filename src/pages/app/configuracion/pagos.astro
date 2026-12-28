@@ -1,21 +1,32 @@
 ---
 import AppLayout from '../../../layouts/AppLayout.astro'
+import OrdersList from '../../../components/account/OrdersList'
+import { CONTACTO } from '../../../data/sitio'
 ---
-<AppLayout title="Métodos de pago" section="Métodos de pago" showBack>
+<AppLayout title="Pagos y comprobantes" section="Pagos y comprobantes" showBack active="/app/perfil">
   <div class="py-6 flex flex-col gap-5 max-w-xl mx-auto pb-12">
-    <section class="bg-surface rounded-3xl shadow-card border border-surface-variant/70 p-5 flex flex-col gap-3">
-      <h1 class="text-[17px] font-bold text-primary">No tienes métodos de pago guardados</h1>
-      <p class="text-sm text-on-surface-variant leading-relaxed">
-        No guardamos tarjetas ni datos bancarios. Cuando pagas una inscripción, escribes tus datos en la página segura de Stripe.
-      </p>
+    <h1 class="text-[22px] font-bold text-primary">Pagos y comprobantes</h1>
+
+    <section class="bg-surface rounded-3xl shadow-card border border-surface-variant/70 p-5 flex flex-col gap-4">
+      <h2 class="text-[15px] font-bold text-primary">Cómo puedes pagar</h2>
+      <div class="flex gap-3">
+        <span class="material-symbols-outlined text-secondary text-[22px]">credit_card</span>
+        <p class="text-sm text-on-surface-variant leading-relaxed"><strong class="text-primary">Tarjeta en línea.</strong> Pagas en la página segura de Stripe, nuestra pasarela de pago. Tu inscripción se confirma sola en cuanto se acredita.</p>
+      </div>
+      <div class="flex gap-3">
+        <span class="material-symbols-outlined text-secondary text-[22px]">account_balance</span>
+        <p class="text-sm text-on-surface-variant leading-relaxed"><strong class="text-primary">Transferencia o depósito.</strong> {CONTACTO.pagos} Escríbenos a <a class="font-semibold text-primary underline" href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a> para recibir los datos.</p>
+      </div>
     </section>
 
-    <a href="/app/comprobantes" class="flex items-center justify-between px-4 py-4 bg-surface rounded-3xl shadow-card border border-surface-variant/70 hover:bg-surface-container-low transition-colors">
-      <div class="flex items-center gap-4">
-        <span class="material-symbols-outlined text-primary text-[22px]">receipt_long</span>
-        <p class="text-sm font-medium text-primary">Mis comprobantes</p>
-      </div>
-      <span class="material-symbols-outlined text-outline-variant">chevron_right</span>
-    </a>
+    <section class="rounded-3xl bg-surface-container-low p-5 flex gap-3">
+      <span class="material-symbols-outlined text-primary text-[22px]">lock</span>
+      <p class="text-sm text-on-surface-variant leading-relaxed">No guardamos tarjetas ni datos bancarios. La pasarela de pago los procesa y a nosotros solo nos llega la confirmación; guardamos el comprobante de cada pago aquí abajo.</p>
+    </section>
+
+    <h2 class="text-[15px] font-bold text-primary -mb-2">Tus comprobantes</h2>
+    <div class="flex flex-col gap-4">
+      <OrdersList client:only="react" />
+    </div>
   </div>
 </AppLayout>

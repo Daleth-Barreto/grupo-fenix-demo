@@ -8,6 +8,6 @@ import CrudManager from '../../../components/admin/CrudManager'
       <h1 class="text-[28px] font-bold text-primary">Eventos y congresos</h1>
       <p class="text-sm text-on-surface-variant mt-1">Lo que guardes aquí aparece en la app de inmediato.</p>
     </div>
-    <CrudManager client:only="react" section="events" />
+    <CrudManager client:only="react" section="events" createHref="/admin/eventos/nuevo" createLabel="Nuevo evento" />
   </div>
 </AdminLayout>

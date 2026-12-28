@@ -11,7 +11,7 @@ function Unit({ value, label }: { value: number | null; label: string }) {
       <span className="text-[22px] font-bold leading-tight text-white">
         {value === null ? '--' : String(value).padStart(2, '0')}
       </span>
-      <span className="text-[11px] font-semibold text-primary-fixed-dim tracking-widest">{label}</span>
+      <span className="text-xs font-semibold text-primary-fixed-dim tracking-widest">{label}</span>
     </div>
   )
 }

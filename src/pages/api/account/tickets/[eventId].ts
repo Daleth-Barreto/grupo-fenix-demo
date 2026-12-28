@@ -10,7 +10,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
 
   const { data, error } = await auth.db
     .from('enrollments')
-    .select('id, ticket_code, events(id, title, start_date, end_date, location)')
+    .select('id, order_id, ticket_code, events(id, title, start_date, end_date, location)')
     .eq('user_id', auth.userId)
     .eq('event_id', params.eventId as string)
     .in('status', ['activo', 'completado'])
@@ -24,14 +24,17 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
   if (!enrollment?.events) return json({ error: 'No estás inscrito en este evento.' }, 404)
   if (!enrollment.ticket_code) return json({ error: 'Tu boleto todavía no está disponible.' }, 500)
 
-  const { data: days } = await auth.db
-    .from('checkins')
-    .select('check_in_date')
-    .eq('enrollment_id', enrollment.id)
+  const [{ data: days }, { data: order }] = await Promise.all([
+    auth.db.from('checkins').select('check_in_date').eq('enrollment_id', enrollment.id),
+    enrollment.order_id
+      ? auth.db.from('orders').select('metadata').eq('id', enrollment.order_id).eq('user_id', auth.userId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
 
   return json({
     data: {
       ticket_code: enrollment.ticket_code,
+      seat_label: typeof order?.metadata?.seat_label === 'string' ? order.metadata.seat_label : null,
       event: enrollment.events,
       days_attended: (days ?? []).length,
     },

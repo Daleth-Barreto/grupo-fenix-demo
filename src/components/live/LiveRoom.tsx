@@ -35,12 +35,24 @@ export default function LiveRoom({ liveId }: { liveId: string }) {
   const [access, setAccess] = useState<AccessResponse | null>(null)
 
   useEffect(() => {
-    adminFetch('/api/live/access', { method: 'POST', body: JSON.stringify({ liveStreamId: liveId }) })
+    const controller = new AbortController()
+    setAccess(null)
+    const update = () => adminFetch('/api/live/access', { method: 'POST', body: JSON.stringify({ liveStreamId: liveId }), signal: controller.signal })
       .then(async (res) => {
         const body = (await res.json().catch(() => ({}))) as AccessResponse
-        setAccess(res.ok ? body : { error: body.error || 'No se pudo cargar la transmisión.' })
+        if (!controller.signal.aborted) setAccess(res.ok ? body : { error: body.error || 'No se pudo cargar la transmisión.' })
       })
-      .catch(() => setAccess({ error: 'No se pudo cargar la transmisión.' }))
+      .catch(() => {
+        if (!controller.signal.aborted) setAccess((current) => current ?? { error: 'No se pudo cargar la transmisión.' })
+      })
+    void update()
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void update()
+    }, 30_000)
+    return () => {
+      controller.abort()
+      window.clearInterval(interval)
+    }
   }, [liveId])
 
   if (!access) return <p role="status" className="text-sm text-on-surface-variant text-center py-16">Cargando transmisión…</p>

@@ -1,4 +1,5 @@
 /** Qué se puede crear y editar en cada sección del panel. Un solo lugar para agregar campos. */
+import { formatDateDMY } from '../../utils/format'
 
 export type FieldType = 'text' | 'textarea' | 'lines' | 'number' | 'date' | 'datetime' | 'url' | 'select' | 'checkbox' | 'image' | 'file' | 'chips'
 
@@ -107,7 +108,7 @@ const ROLES: FieldOption[] = [
 
 const labelOf = (options: FieldOption[], value: unknown) => options.find((o) => o.value === value)?.label ?? String(value ?? '—')
 const money = (value: unknown) => `$${Number(value ?? 0).toLocaleString('es-MX')} MXN`
-const day = (value: unknown) => (value ? new Date(String(value)).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: String(value).length === 10 ? 'UTC' : undefined }) : '—')
+const day = (value: unknown) => value ? formatDateDMY(String(value)) : '—'
 const person = (row: Row, lookups: Lookups) => lookups.users?.get(row.user_id) ?? 'Usuario sin nombre'
 const target = (row: Row) => row.courses?.title ?? row.events?.title ?? '—'
 const needsTarget = (values: Row) => (values.course_id || values.event_id ? null : 'Elige un curso o un evento.')
@@ -116,13 +117,15 @@ export const SECTIONS = {
   events: {
     singular: 'evento',
     endpoint: '/api/admin/events',
-    empty: 'Todavía no hay eventos. Crea el primero y aparecerá en la app.',
+    empty: 'Todavía no hay eventos. Crea un borrador y publícalo cuando esté listo.',
     canCreate: true,
     canDelete: true,
     defaults: () => ({ category: 'congreso', modality: 'presencial' }),
     validate: (v) => (v.end_date < v.start_date ? 'La fecha de fin no puede ser anterior a la de inicio.' : null),
     links: (r) => [
+      ...(r.published === false ? [{ href: `/admin/eventos/nuevo?id=${encodeURIComponent(r.id)}`, label: 'Continuar configuración' }] : []),
       { href: `/admin/eventos/entradas?id=${encodeURIComponent(r.id)}`, label: 'Entradas' },
+      { href: `/admin/eventos/asientos?id=${encodeURIComponent(r.id)}`, label: 'Mapa de asientos' },
       { href: `/admin/eventos/ponentes?id=${encodeURIComponent(r.id)}`, label: 'Ponentes' },
       { href: `/admin/eventos/correo?id=${encodeURIComponent(r.id)}`, label: 'Correo del boleto' },
     ],
@@ -141,6 +144,7 @@ export const SECTIONS = {
       { name: 'venue_name', label: 'Nombre del lugar', help: 'Por ejemplo: Hotel Fiesta Americana, salón Morelos.' },
       { name: 'venue_description', label: 'Descripción del lugar', type: 'textarea' },
       { name: 'venue_image', label: 'Foto del lugar', type: 'image' },
+      { name: 'wix_event_url', label: 'Enlace de venta en Wix', type: 'url', help: 'Pega la ficha pública del congreso en eventosgrupofenix.com. Si lo dejas vacío, se usan entradas simples.' },
       { name: 'featured', label: 'Destacar en Inicio', type: 'checkbox' },
     ],
     columns: [
@@ -148,6 +152,7 @@ export const SECTIONS = {
       { label: 'Fechas', value: (r) => `${day(r.start_date)} a ${day(r.end_date)}` },
       { label: 'Tipo', value: (r) => `${labelOf(CATEGORIES, r.category)} · ${labelOf(MODALITIES, r.modality)}` },
       { label: 'Precio', value: (r) => money(r.price) },
+      { label: 'Publicación', value: (r) => r.published === false ? 'Borrador' : 'Publicado' },
     ],
   },
   lives: {
@@ -273,6 +278,7 @@ export const SECTIONS = {
       { name: 'includes', label: 'Qué incluye (una cosa por línea)', type: 'lines' },
       { name: 'position', label: 'Orden', type: 'number' },
       { name: 'sold_out', label: 'Agotada', type: 'checkbox' },
+      { name: 'capacity', label: 'Cupo total (vacío para venta sin límite)', type: 'number' },
     ],
     columns: [
       { label: 'Entrada', value: (r) => r.name },
@@ -464,3 +470,10 @@ export const LESSON_TYPES: FieldOption[] = [
   { value: 'actividad', label: 'Actividad' },
   { value: 'recurso', label: 'Recurso' },
 ]
+
+const FEMENINOS = new Set(['transmisión', 'inscripción', 'constancia', 'entrada', 'sesión', 'encuesta', 'pregunta', 'plantilla', 'lección', 'actividad'])
+
+/** «Nueva sesión», «Nuevo aviso»: concuerda el adjetivo con el sustantivo. */
+export function nuevo(singular: string): string {
+  return `${FEMENINOS.has(singular) ? 'Nueva' : 'Nuevo'} ${singular}`
+}

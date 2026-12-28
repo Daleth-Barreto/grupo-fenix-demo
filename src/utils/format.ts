@@ -18,20 +18,19 @@ export function parseDate(value: string): Date {
   return new Date(value)
 }
 
-/** Formatea un rango de fechas de forma legible y compacta. */
-export function formatDateRange(start: string, end: string): string {
-  const s = parseDate(start)
-  const e = parseDate(end)
-  const sameDay = s.toDateString() === e.toDateString()
-  const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()
+export function formatDateDMY(value: string): string {
+  const date = parseDate(value)
+  if (!Number.isFinite(date.getTime())) return '—'
+  return [date.getDate(), date.getMonth() + 1, date.getFullYear()]
+    .map((part, index) => String(part).padStart(index === 2 ? 4 : 2, '0')).join('/')
+}
 
-  if (sameDay) {
-    return s.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
-  }
-  if (sameMonth) {
-    return `${s.getDate()} al ${e.getDate()} de ${s.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}`
-  }
-  return `${s.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} – ${e.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}`
+/** Muestra las fechas completas en formato dd/mm/yyyy. */
+export function formatDateRange(start: string, end: string): string {
+  const first = formatDateDMY(start)
+  const last = formatDateDMY(end)
+  if (first === '—' || first === last) return last
+  return last === '—' ? first : `${first} – ${last}`
 }
 
 /** Devuelve el día y mes corto para el "date chip" de las tarjetas. */

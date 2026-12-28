@@ -28,7 +28,7 @@ async function sendTicketEmail(db: SupabaseClient, session: Stripe.Checkout.Sess
     dateText: formatDateRange(event.date_start, event.date_end),
     location: event.location,
     venue: event.venue_name,
-    ticketName: session.metadata?.ticket_name ?? null,
+    ticketName: [session.metadata?.ticket_name, session.metadata?.seat_label].filter(Boolean).join(' · ') || null,
     price: session.amount_total === null ? null : session.amount_total / 100,
     orderDate: new Date(session.created * 1000),
     ticketCode: enrollment.ticket_code,
@@ -55,6 +55,7 @@ async function markPaid(db: SupabaseClient, session: Stripe.Checkout.Session, or
 
   let orderId: string | undefined = updated?.[0]?.id
   if (!orderId) {
+    if (session.metadata?.capacity_order_id) throw new Error('La sesión no está vinculada a una reserva de cupo')
     const { data, error: insertError } = await db
       .from('orders')
       .insert({
@@ -118,10 +119,14 @@ export const POST: APIRoute = async ({ request, url }) => {
     return json({ error: 'Firma inválida' }, 400)
   }
 
+  // Las compras con plano de asientos las atiende /api/stripe/webhook-asientos.
+  if (event.type.startsWith('checkout.session.') && (event.data.object as Stripe.Checkout.Session).metadata?.seatjs_order) return json({ received: true })
   try {
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const session = event.data.object as Stripe.Checkout.Session
-      if (session.payment_status === 'paid') await markPaid(db, session, url.origin)
+      if (session.payment_status === 'paid' || (session.payment_status === 'no_payment_required' && session.amount_total === 0)) {
+        await markPaid(db, session, url.origin)
+      }
     } else if (event.type === 'checkout.session.expired' || event.type === 'checkout.session.async_payment_failed') {
       const session = event.data.object as Stripe.Checkout.Session
       const { error } = await db

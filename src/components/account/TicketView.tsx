@@ -7,6 +7,7 @@ import CalendarButtons from '../events/CalendarButtons'
 
 interface Ticket {
   ticket_code: string
+  seat_label?: string | null
   days_attended: number
   event: { id: string; title: string; start_date: string | null; end_date: string | null; location: string | null }
 }
@@ -48,6 +49,7 @@ export default function TicketView({ eventId }: { eventId: string }) {
       {user?.full_name && <p className="text-sm font-semibold text-primary">{user.full_name}</p>}
       {start && <p className="text-sm text-on-surface-variant">{formatDateRange(start, end)}</p>}
       {ticket.event.location && <p className="text-sm text-on-surface-variant">{ticket.event.location}</p>}
+      {ticket.seat_label && <p className="rounded-xl bg-surface-container px-4 py-3 text-sm font-semibold text-primary">{ticket.seat_label}</p>}
 
       {image && <img id="ticket-qr" src={image} alt="Código QR de tu boleto" width={320} height={320} className="w-full max-w-[320px] h-auto rounded-2xl mt-2" />}
 

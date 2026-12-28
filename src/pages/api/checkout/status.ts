@@ -20,6 +20,7 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
     const session = await stripe.checkout.sessions.retrieve(sessionId)
     if (session.client_reference_id !== auth.userId) return json({ error: 'Pago no encontrado.' }, 404)
     const paid = session.payment_status === 'paid'
+      || (session.payment_status === 'no_payment_required' && session.amount_total === 0)
     // Ya pagado: datos del evento para ofrecer agregarlo al calendario.
     const event = paid && session.metadata?.event_id ? await getEvent(session.metadata.event_id) : null
     return json({

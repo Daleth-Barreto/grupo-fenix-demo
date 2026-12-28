@@ -21,7 +21,8 @@ export default function LoginForm() {
     }
     // Solo rutas internas: un enlace ?next= no debe poder sacar al usuario del sitio.
     const next = new URLSearchParams(window.location.search).get('next') ?? ''
-    if (/^\/app\/[\w/-]*$/.test(next)) {
+    const ticketReturn = /^\/app\/boletera\/[\da-f-]{36}\?(?:modo=admin|session=cs_test_[a-z0-9]+(?:&cancel=1)?)$/i
+    if (/^\/app\/[\w/-]*$/.test(next) || ticketReturn.test(next)) {
       window.location.href = next
       return
     }
@@ -71,7 +72,7 @@ export default function LoginForm() {
         </div>
 
         <div className="flex justify-end -mt-1">
-          <a href="/app/recuperar" className="text-xs font-semibold text-secondary hover:underline">¿Olvidaste tu contraseña?</a>
+          <a href="/app/recuperar" className="inline-flex min-h-11 items-center text-sm font-semibold text-secondary-deep hover:underline">¿Olvidaste tu contraseña?</a>
         </div>
 
         {error && (
@@ -87,7 +88,7 @@ export default function LoginForm() {
       </form>
 
       <p className="text-center text-sm text-on-surface-variant mt-6">
-        ¿No tienes cuenta?{' '}<a href="/app/registro" className="font-semibold text-secondary hover:underline">Regístrate</a>
+        ¿No tienes cuenta?{' '}<a href="/app/registro" className="inline-flex min-h-11 items-center font-semibold text-secondary-deep hover:underline">Regístrate</a>
       </p>
     </>
   )

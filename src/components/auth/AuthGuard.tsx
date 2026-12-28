@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuthStore } from '../../store/auth.store'
+import { registerInstallation } from '../../lib/app-installation'
 
 interface AuthGuardProps {
   children: React.ReactNode
@@ -55,6 +56,22 @@ export default function AuthGuard({ children, redirectTo = '/app/login' }: AuthG
 
     return () => subscription.unsubscribe()
   }, [setUser, redirectTo])
+
+  const userId = user?.id
+  useEffect(() => {
+    if (!userId || loading) return
+    const register = () => {
+      if (document.visibilityState !== 'visible') return
+      void registerInstallation(userId).catch((error) => console.warn('[instalación]', error?.code ?? 'registro no disponible'))
+    }
+    register()
+    document.addEventListener('visibilitychange', register)
+    const refresh = window.setInterval(register, 15 * 60_000)
+    return () => {
+      document.removeEventListener('visibilitychange', register)
+      window.clearInterval(refresh)
+    }
+  }, [loading, userId])
 
   // Cuando los hijos ya están en el DOM, avisamos a los <script> de la página
   // (ver src/utils/app-ready.ts). Sin esto, sus botones no se conectan.

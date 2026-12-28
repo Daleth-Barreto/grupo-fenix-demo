@@ -1,12 +1,14 @@
 import type { APIRoute } from 'astro'
 
 export const prerender = false
-import { requireRole, json, pickFields } from '../../../../lib/admin-auth'
+import { requireRole, json, errorBase, pickFields } from '../../../../lib/admin-auth'
+import { getEnv } from '../../../../lib/server-env'
+import { wixEventUrl } from '../../../../lib/wix-event'
 
 const EVENT_FIELDS = [
   'title', 'slug', 'description', 'category', 'modality', 'start_date', 'end_date',
   'location', 'price', 'hours', 'featured', 'cover_image',
-  'includes', 'venue_name', 'venue_description', 'venue_image',
+  'includes', 'venue_name', 'venue_description', 'venue_image', 'published', 'wix_event_url', 'seatjs_enabled',
 ]
 
 export const GET: APIRoute = async ({ params, request, locals }) => {
@@ -19,7 +21,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     .eq('id', params.id)
     .single()
 
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
   return json({ data })
 }
 
@@ -28,15 +30,27 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
   if (!auth.ok) return auth.response
 
   try {
-    const body = await request.json()
+    const body = pickFields(await request.json(), EVENT_FIELDS)
+    if (body.seatjs_enabled === true) {
+      const { data, error } = await auth.db.rpc('fenix_seatjs', {
+        token: getEnv('SEATJS_SERVER_KEY'), operation: 'load', eid: params.id,
+      })
+      if (error || !data?.design) return json({error:'Guarda primero un plano en el diseñador.'},400)
+    }
+    if (Object.prototype.hasOwnProperty.call(body, 'wix_event_url')) {
+      const value = body.wix_event_url
+      const normalized = wixEventUrl(value)
+      if (value != null && value !== '' && !normalized) return json({ error: 'Usa el enlace público de un evento de eventosgrupofenix.com.' }, 400)
+      body.wix_event_url = normalized ?? null
+    }
     const { data, error } = await auth.db
       .from('events')
-      .update(pickFields(body, EVENT_FIELDS))
+      .update(body)
       .eq('id', params.id)
       .select()
       .single()
 
-    if (error) return json({ error: error.message }, 500)
+    if (error) return errorBase(error)
     return json({ data })
   } catch (e: any) {
     return json({ error: e.message }, 400)
@@ -54,6 +68,6 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
     .select()
     .single()
 
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
   return json({ data })
 }

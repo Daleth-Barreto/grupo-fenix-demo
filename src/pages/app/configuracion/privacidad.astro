@@ -1,44 +1,50 @@
 ---
 import AppLayout from '../../../layouts/AppLayout.astro'
+import { CONTACTO } from '../../../data/sitio'
 ---
 <AppLayout title="Aviso de privacidad" section="Aviso de privacidad" showBack>
   <article class="py-6 flex flex-col gap-5 max-w-xl mx-auto pb-12 text-sm text-on-surface-variant leading-relaxed">
-    <p class="rounded-2xl bg-secondary/10 border border-secondary/40 text-primary px-4 py-3 text-xs">
-      <strong>Borrador:</strong> este aviso debe ser revisado por el área legal de Grupo Fénix antes de publicarse.
-      Los campos entre corchetes son pendientes.
-    </p>
+    <!-- PENDIENTE (área legal de Grupo Fénix): agregar razón social y domicilio en «Responsable» y revisar el texto completo. -->
 
     <h1 class="text-[22px] font-bold text-primary">Aviso de privacidad</h1>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">1. Responsable</h2>
-      <p>[Pendiente: razón social y domicilio de Grupo Fénix.]</p>
+      <p>Grupo Fénix, organizador de congresos, cursos y capacitaciones (eventosgrupofenix.com), es responsable del tratamiento de tus datos personales. Puedes contactarnos en <a class="font-semibold text-primary underline" href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>.</p>
     </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">2. Datos que recabamos</h2>
       <p>Nombre, correo electrónico y datos de tus inscripciones a congresos y cursos. Si solicitas facturación, también los datos fiscales que nos proporciones.</p>
+      <p>Al iniciar sesión registramos un identificador aleatorio de la instalación, su plataforma, la versión de la app y las fechas de actividad. Al borrar el almacenamiento del navegador o reinstalar la app, se puede generar otro identificador.</p>
     </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">3. Para qué los usamos</h2>
       <p>Crear y administrar tu cuenta, gestionar tus inscripciones, emitir constancias y comprobantes, y enviarte avisos sobre tus eventos según tus preferencias de notificación.</p>
+      <p>El registro de instalaciones permite mostrar los dispositivos recientes de tu cuenta en Configuración.</p>
     </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">4. Proveedores que procesan tus datos</h2>
-      <p>[Pendiente: confirmar los proveedores de infraestructura, autenticación y pagos que tratan datos personales.]</p>
+      <p>Para dar el servicio usamos proveedores que tratan tus datos solo por encargo nuestro:</p>
+      <ul class="list-disc pl-5 flex flex-col gap-1">
+        <li>Supabase: base de datos, inicio de sesión y almacenamiento de archivos.</li>
+        <li>Vercel: alojamiento de la app.</li>
+        <li>Stripe: cobro con tarjeta. Grupo Fénix no recibe ni guarda los datos de tu tarjeta.</li>
+        <li>Resend: envío de correos, como tus boletos y avisos.</li>
+      </ul>
     </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">5. Tus derechos</h2>
-      <p>Puedes acceder, rectificar, cancelar u oponerte al tratamiento de tus datos personales (derechos ARCO). Para ejercerlos, escribe a [pendiente: correo de contacto de privacidad].</p>
+      <p>Puedes acceder, rectificar, cancelar u oponerte al tratamiento de tus datos personales (derechos ARCO). Para ejercerlos, escribe a <a class="font-semibold text-primary underline" href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>. También puedes borrar tu cuenta desde Configuración.</p>
     </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">6. Cambios a este aviso</h2>
       <p>Cualquier cambio se publicará en esta página con la fecha de actualización.</p>
-      <p class="text-xs text-outline">Última actualización: [fecha]</p>
+      <p class="text-xs text-outline">Última actualización: 28 de diciembre de 2026</p>
     </section>
   </article>
 </AppLayout>

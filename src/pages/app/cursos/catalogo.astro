@@ -20,7 +20,7 @@ const CHIPS = [
   { value: 'Seminario', label: 'Seminarios' },
 ]
 ---
-<AppLayout title="Cursos en línea" section="Cursos en línea" showBack active="/app/cursos" requireAuth={false}>
+<AppLayout title="Cursos en línea" section="Cursos en línea" showBack active="/app/cursos" requireAuth={false} ancho>
   <div class="flex flex-col gap-5 pt-5 pb-10">
     <section class="flex items-start justify-between gap-3">
       <div class="min-w-0">
@@ -53,7 +53,7 @@ const CHIPS = [
 
     <p class="text-xs text-outline font-medium -mt-2" id="results-count">{total} {total === 1 ? 'resultado' : 'resultados'}</p>
 
-    <div class="grid grid-cols-1 gap-5" id="courses-grid">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="courses-grid">
       {courses.map((course, i) => (
         <div class="catalog-course" data-category={course.kind} data-search={`${course.title} ${course.description} ${course.instructor}`.toLowerCase()}>
           <CourseCard course={course} index={i} />
