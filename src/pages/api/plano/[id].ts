@@ -3,6 +3,7 @@ import Stripe from 'stripe'
 import { reconcile, seatStore, type Order } from '../../../lib/seat-orders'
 import { requireRole, json } from '../../../lib/admin-auth'
 import { getEnv } from '../../../lib/server-env'
+import { getTestStripe } from '../../../lib/stripe-server'
 import { getEvent } from '../../../lib/catalog'
 import { isEventPast } from '../../../utils/format'
 import { esPlano, expandirPlano, nombreAsiento, validarPlano, type Plano } from '../../../lib/plano'
@@ -39,8 +40,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
   }
   if (!getEnv('SEATJS_SERVER_KEY')) return json({ error: 'Falta configurar el servidor de mapas.' }, 503)
   const run = seatStore(id)
-  const secret = getEnv('STRIPE_TEST_SECRET_KEY')
-  const stripe = secret.startsWith('sk_test_') ? new Stripe(secret) : null
+  const stripe = getTestStripe()
   try {
     const loaded: { design: unknown; revision: number; orders: Order[] } = await run('load')
     const { revision, orders } = loaded

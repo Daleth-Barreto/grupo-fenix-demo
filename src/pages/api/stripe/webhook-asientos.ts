@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro'
 import Stripe from 'stripe'
 import { json } from '../../../lib/admin-auth'
 import { getEnv } from '../../../lib/server-env'
+import { getTestStripe } from '../../../lib/stripe-server'
 import { enviarBoletosAsiento, reconcile, seatStore, type Order } from '../../../lib/seat-orders'
 
 export const prerender = false
@@ -14,12 +15,11 @@ export const prerender = false
  * Su clave de firma va en STRIPE_TEST_WEBHOOK_SECRET.
  */
 export const POST: APIRoute = async ({ request, url }) => {
-  const key = getEnv('STRIPE_TEST_SECRET_KEY')
+  const stripe = getTestStripe()
   const secret = getEnv('STRIPE_TEST_WEBHOOK_SECRET')
-  if (!key.startsWith('sk_test_') || !secret || !getEnv('SEATJS_SERVER_KEY')) return json({ error: 'Webhook de asientos no configurado' }, 500)
+  if (!stripe || !secret || !getEnv('SEATJS_SERVER_KEY')) return json({ error: 'Webhook de asientos no configurado' }, 500)
   const signature = request.headers.get('stripe-signature')
   if (!signature) return json({ error: 'Falta stripe-signature' }, 400)
-  const stripe = new Stripe(key)
   let event: Stripe.Event
   try {
     event = await stripe.webhooks.constructEventAsync(await request.text(), signature, secret, undefined, Stripe.createSubtleCryptoProvider())

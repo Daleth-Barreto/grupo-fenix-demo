@@ -162,12 +162,36 @@ export class MapaAsientos {
 
   /** Acerca el mapa a una zona. */
   enfocarZona(clave: string) {
-    const lugares = this.asientos.filter((s) => s.category === clave)
+    let lugares = this.asientos.filter((s) => s.category === clave)
     if (!lugares.length) return
-    const xs = lugares.map((s) => s.x), ys = lugares.map((s) => s.y)
-    const m = 60
-    const x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m
-    this.vista = { x: x0, y: y0, ancho: Math.max(...xs) + m - x0, alto: Math.max(...ys) + m - y0 }
+    const caja = (ls: Asiento[]) => {
+      const xs = ls.map((s) => s.x), ys = ls.map((s) => s.y), m = 60
+      const x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m
+      return { x: x0, y: y0, ancho: Math.max(...xs) + m - x0, alto: Math.max(...ys) + m - y0 }
+    }
+    let v = caja(lugares)
+    // Si la zona está repartida (izquierda y derecha) los asientos quedarían diminutos:
+    // se acerca al bloque con más asientos.
+    const pantalla = this.svg.getBoundingClientRect()
+    const escala = (c: typeof v) => Math.min(pantalla.width / c.ancho, pantalla.height / c.alto)
+    if (RADIO * escala(v) < 7) {
+      const celda = 400
+      const cuenta = new Map<string, number>()
+      for (const s of lugares) { const k = Math.floor(s.x / celda) + ':' + Math.floor(s.y / celda); cuenta.set(k, (cuenta.get(k) ?? 0) + 1) }
+      const [mejor] = [...cuenta].sort((a, b) => b[1] - a[1])[0][0].split(':').map(Number)
+      const cy = Number([...cuenta].sort((a, b) => b[1] - a[1])[0][0].split(':')[1])
+      const cx = (mejor + 0.5) * celda, cyy = (cy + 0.5) * celda
+      const cerca = lugares.filter((s) => Math.abs(s.x - cx) < celda * 1.5 && Math.abs(s.y - cyy) < celda * 1.5)
+      if (cerca.length) { lugares = cerca; v = caja(lugares) }
+    }
+    // En pantallas chicas se acerca más, hasta que cada asiento mida al menos 16 px.
+    const minima = 8 / RADIO
+    if (escala(v) < minima) {
+      const cx = v.x + v.ancho / 2, cy = v.y + v.alto / 2
+      const ancho = pantalla.width / minima, alto = pantalla.height / minima
+      v = { x: cx - ancho / 2, y: cy - alto / 2, ancho, alto }
+    }
+    this.vista = v
     this.aplicarVista()
   }
 
@@ -256,7 +280,7 @@ export class MapaAsientos {
     const { asiento, area } = this.lugarEn(e)
     if (!asiento && !area) return
     // Si los asientos se ven muy chicos, el primer toque acerca en lugar de elegir.
-    if (asiento && RADIO * this.escala() < 6) { this.zoom(3, e.clientX, e.clientY); return }
+    if (asiento && RADIO * this.escala() < (e.pointerType === 'mouse' ? 3 : 7)) { this.zoom(3, e.clientX, e.clientY); return }
     if (area) return this.tocarArea(area)
     const s = asiento!
     if (this.o.modo === 'admin') { this.o.alTocarAdmin?.(s); return }
@@ -353,8 +377,8 @@ export const estilosMapa = `
 .mapa-asientos svg:active{cursor:grabbing}
 .mapa-asiento{stroke:transparent;stroke-width:3;transition:opacity .15s}
 .mapa-asiento.libre{cursor:pointer}
-.mapa-asiento.ocupado,.mapa-asiento.apartado,.mapa-asiento.bloqueado,.mapa-asiento.sinprecio{fill:var(--mapa-ocupado,#4b5563)!important;opacity:.55}
-.mapa-asiento.apartado{opacity:.8;stroke:var(--mapa-ocupado,#4b5563);stroke-dasharray:4 3}
+.mapa-asiento.ocupado,.mapa-asiento.apartado,.mapa-asiento.bloqueado,.mapa-asiento.sinprecio{fill:var(--mapa-ocupado,#2b3a52)!important}
+.mapa-asiento.apartado{stroke:#64748b;stroke-dasharray:4 3}
 .mapa-asiento.bloqueado{fill:transparent!important;stroke:var(--mapa-ocupado,#94a3b8);opacity:.9}
 .mapa-asiento.elegido{fill:#fff!important;stroke:#ff9500;stroke-width:7;opacity:1}
 .mapa-letrero{fill:var(--mapa-texto,#fff);opacity:.75;font-family:inherit;font-weight:700;pointer-events:none}
