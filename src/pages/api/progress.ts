@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 
 export const prerender = false
-import { requireRole, json } from '../../lib/admin-auth'
+import { requireRole, json, errorBase } from '../../lib/admin-auth'
 import { hasCourseAccess } from '../../lib/course-access'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -34,7 +34,7 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
   if (courseId) query = query.eq('course_id', courseId)
 
   const { data, error } = await query
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
 
   const rows = (data ?? []) as Array<{ course_id: string; lesson_id: string }>
   return json({ lesson_ids: rows.map((r) => r.lesson_id), rows })
@@ -64,14 +64,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const { error } = await auth.db
         .from('user_progress')
         .upsert({ user_id: auth.userId, course_id: courseId, lesson_id: lessonId }, { onConflict: 'user_id,lesson_id' })
-      if (error) return json({ error: error.message }, 500)
+      if (error) return errorBase(error)
     } else {
       const { error } = await auth.db
         .from('user_progress')
         .delete()
         .eq('user_id', auth.userId)
         .eq('lesson_id', lessonId)
-      if (error) return json({ error: error.message }, 500)
+      if (error) return errorBase(error)
     }
 
     return json({ ok: true, completed })

@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 
 export const prerender = false
-import { requireRole, json, pickFields } from '../../../../lib/admin-auth'
+import { requireRole, json, errorBase, pickFields } from '../../../../lib/admin-auth'
 import { getEnv } from '../../../../lib/server-env'
 import { wixEventUrl } from '../../../../lib/wix-event'
 
@@ -21,7 +21,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     .eq('id', params.id)
     .single()
 
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
   return json({ data })
 }
 
@@ -50,7 +50,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       .select()
       .single()
 
-    if (error) return json({ error: error.message }, 500)
+    if (error) return errorBase(error)
     return json({ data })
   } catch (e: any) {
     return json({ error: e.message }, 400)
@@ -68,6 +68,6 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
     .select()
     .single()
 
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
   return json({ data })
 }
