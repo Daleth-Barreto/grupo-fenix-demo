@@ -70,7 +70,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
           <legend className="font-bold text-primary">¿Cómo quieres vender las entradas?</legend>
           <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'local'} onChange={() => setMode('local')} /> Entradas simples</label>
           <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'wix'} onChange={() => setMode('wix')} /> Wix Events</label>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={testing} onChange={() => setMode('seatjs')} /> Diseñar auditorio · Prueba</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={testing} onChange={() => setMode('seatjs')} /> Plano de asientos · Pago de prueba</label>
           {mode === 'wix' && <label className="block text-sm font-semibold">
             Enlace público del evento en Wix
             <input type="url" required value={url} onChange={(event) => setUrl(event.target.value)}
@@ -86,11 +86,11 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
                 className="mt-1 min-h-11 w-full rounded-xl border border-surface-variant bg-surface px-3 text-base"
                 placeholder="Pega aquí el enlace del evento" />
             </label>
-            <p className="text-sm">Buscaremos el JSON del mapa, los precios y los lugares ocupados. Podrás revisar el plano antes de guardarlo.</p>
+            <p className="text-sm">Traemos el plano, los precios por zona y los lugares ya vendidos en Wix. Podrás revisarlo, bloquear asientos y ajustar precios antes de guardarlo.</p>
             {source.trim() && !importUrl && <p role="alert">Usa el enlace del evento en eventosgrupofenix.com/event-details/…</p>}
             <div className="flex flex-wrap gap-3">
               {importUrl && <a href={`/app/boletera/${id}?modo=admin#importar=${encodeURIComponent(importUrl)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-on-primary">Buscar e importar plano</a>}
-              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Abrir diseñador</a>
+              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Abrir plano de asientos</a>
             </div>
           </div> : null}
           <button type="submit" disabled={!dirty} className="min-h-11 rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary disabled:opacity-60">
