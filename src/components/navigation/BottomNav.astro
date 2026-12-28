@@ -28,7 +28,8 @@ function isActive(tab: Tab, path: string): boolean {
 }
 ---
 <nav
-  class="fixed bottom-0 left-0 right-0 z-50 flex justify-around items-center bg-surface/98 backdrop-blur-lg border-t border-surface-variant shadow-[0_-4px_24px_rgba(10,25,47,0.08)]"
+  aria-label="Navegación principal"
+  class="fixed bottom-0 left-0 right-0 z-50 flex justify-around items-center bg-surface/98 backdrop-blur-lg border-t border-surface-variant shadow-[0_-4px_24px_rgba(10,25,47,0.08)] lg:top-16 lg:right-auto lg:w-24 lg:flex-col lg:justify-start lg:gap-2 lg:pt-6 lg:border-t-0 lg:border-r lg:shadow-none"
   style="padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));"
 >
   {TABS.map((tab) => {
@@ -37,14 +38,14 @@ function isActive(tab: Tab, path: string): boolean {
       <a
         href={tab.path}
         class:list={[
-          'relative flex flex-col items-center justify-center flex-1 min-h-[56px] gap-0.5 transition-all duration-200 active:scale-95',
+          'relative flex flex-col items-center justify-center flex-1 min-h-[56px] gap-0.5 transition-all duration-200 active:scale-95 lg:flex-none lg:w-full lg:min-h-[72px]',
           active ? 'text-secondary' : 'text-outline hover:text-secondary',
         ]}
       >
         <span
           class:list={[
-            'absolute top-0 h-0.5 rounded-full transition-all duration-300 accent-line',
-            active ? 'w-8 opacity-100' : 'w-0 opacity-0',
+            'absolute top-0 h-0.5 rounded-full transition-all duration-300 accent-line lg:top-1/2 lg:left-0 lg:-translate-y-1/2 lg:w-0.5',
+            active ? 'w-8 opacity-100 lg:h-8' : 'w-0 opacity-0 lg:h-0',
           ]}
         />
         <span
@@ -53,7 +54,7 @@ function isActive(tab: Tab, path: string): boolean {
         >
           {tab.icon}
         </span>
-        <span class:list={['text-[11px] leading-tight', active ? 'font-semibold' : 'font-medium']}>
+        <span class:list={['text-xs leading-tight', active ? 'font-semibold' : 'font-medium']}>
           {tab.label}
         </span>
       </a>

@@ -12,26 +12,29 @@ interface Props {
   showLogout?: boolean
   active?: string
   requireAuth?: boolean
+  /** En compu usa más ancho, para listas en varias columnas. */
+  ancho?: boolean
 }
 
-const { title, section, showBack = false, showSettings = false, showLogout = false, active, requireAuth = true } = Astro.props
+const { title, section, showBack = false, showSettings = false, showLogout = false, active, requireAuth = true, ancho = false } = Astro.props
+const anchoMain = ancho ? 'max-w-2xl lg:max-w-6xl' : 'max-w-2xl lg:max-w-3xl'
 const currentPath = Astro.url.pathname
 ---
 <BaseLayout title={title}>
   {requireAuth ? (
     <AuthGuard client:load>
-      <div class="min-h-screen bg-surface" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
+      <div class="app-shell min-h-screen bg-surface lg:pl-24" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
         <TopBar title={section} showBack={showBack} showSettings={showSettings} showLogout={showLogout} />
-        <main class="px-4 sm:px-5 max-w-2xl mx-auto">
+        <main class:list={['px-4 sm:px-5 lg:px-8 mx-auto', anchoMain]}>
           <slot />
         </main>
         <BottomNav currentPath={active ?? currentPath} />
       </div>
     </AuthGuard>
   ) : (
-    <div class="min-h-screen bg-surface" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
+    <div class="app-shell min-h-screen bg-surface lg:pl-24" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
       <TopBar title={section} showBack={showBack} showSettings={showSettings} showLogout={showLogout} />
-      <main class="px-4 sm:px-5 max-w-2xl mx-auto">
+      <main class:list={['px-4 sm:px-5 lg:px-8 mx-auto', anchoMain]}>
         <slot />
       </main>
       <BottomNav currentPath={active ?? currentPath} />
