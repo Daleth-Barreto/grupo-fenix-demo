@@ -6,7 +6,7 @@ import InstallationList from '../../components/account/InstallationList'
   <div class="py-6 flex flex-col gap-5 max-w-xl mx-auto pb-12">
     <!-- Cuenta -->
     <section class="flex flex-col gap-2">
-      <h2 class="text-[11px] font-bold text-primary uppercase tracking-widest ml-1">Cuenta</h2>
+      <h2 class="text-xs font-bold text-primary uppercase tracking-widest ml-1">Cuenta</h2>
       <div class="bg-surface rounded-3xl shadow-card border border-surface-variant/70 overflow-hidden">
         <a href="/app/configuracion/datos" class="flex items-center justify-between px-4 py-4 border-b border-surface-variant/70 hover:bg-surface-container-low transition-colors">
           <div class="flex items-center gap-4">
@@ -33,7 +33,7 @@ import InstallationList from '../../components/account/InstallationList'
     </section>
 
     <section class="flex flex-col gap-2">
-      <h2 class="ml-1 text-[11px] font-bold uppercase tracking-widest text-primary">Dispositivos recientes</h2>
+      <h2 class="ml-1 text-xs font-bold uppercase tracking-widest text-primary">Dispositivos recientes</h2>
       <div class="overflow-hidden rounded-3xl border border-surface-variant/70 bg-surface shadow-card">
         <InstallationList client:load />
       </div>
@@ -41,7 +41,7 @@ import InstallationList from '../../components/account/InstallationList'
 
     <!-- Preferencias -->
     <section class="flex flex-col gap-2">
-      <h2 class="text-[11px] font-bold text-primary uppercase tracking-widest ml-1">Preferencias</h2>
+      <h2 class="text-xs font-bold text-primary uppercase tracking-widest ml-1">Preferencias</h2>
       <div class="bg-surface rounded-3xl shadow-card border border-surface-variant/70 overflow-hidden">
         <div class="px-4 py-4 border-b border-surface-variant/70 flex flex-col gap-3">
           <div class="flex items-center gap-4">
@@ -94,7 +94,7 @@ import InstallationList from '../../components/account/InstallationList'
 
     <!-- Acerca de -->
     <section class="flex flex-col gap-2">
-      <h2 class="text-[11px] font-bold text-primary uppercase tracking-widest ml-1">Acerca de</h2>
+      <h2 class="text-xs font-bold text-primary uppercase tracking-widest ml-1">Acerca de</h2>
       <div class="bg-surface rounded-3xl shadow-card border border-surface-variant/70 overflow-hidden">
         <a href="/app/configuracion/terminos" class="flex items-center justify-between px-4 py-4 border-b border-surface-variant/70 hover:bg-surface-container-low transition-colors">
           <div class="flex items-center gap-4">
@@ -115,7 +115,7 @@ import InstallationList from '../../components/account/InstallationList'
 
     <!-- Zona de Peligro: /api/account/delete rechaza la baja si hay compras o constancias -->
     <section class="flex flex-col gap-2">
-      <h2 class="text-[11px] font-bold text-error uppercase tracking-widest ml-1">Zona de Peligro</h2>
+      <h2 class="text-xs font-bold text-error uppercase tracking-widest ml-1">Zona de Peligro</h2>
       <div class="bg-surface rounded-3xl shadow-card border border-surface-variant/70 overflow-hidden">
         <button type="button" id="btn-delete-account" class="w-full flex items-center justify-between px-4 py-4 hover:bg-surface-container-low transition-colors text-left">
           <span class="flex items-center gap-4">

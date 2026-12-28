@@ -64,7 +64,7 @@ export default function MyCourses() {
         ))}
       </div>
 
-      <a href="/app/cursos/catalogo" className="text-sm font-semibold text-primary underline text-center">Ver cursos disponibles</a>
+      <a href="/app/cursos/catalogo" className="inline-flex min-h-11 items-center justify-center text-sm font-semibold text-primary underline">Ver cursos disponibles</a>
 
       <div className="flex flex-col gap-4">
         {visible.map(({ course, percent, status }) => (
@@ -74,7 +74,7 @@ export default function MyCourses() {
               {course.cover_image
                 ? <img src={course.cover_image} alt="" className="w-full h-full object-cover" />
                 : <div className="w-full h-full bg-navy-gradient" />}
-              <div className="absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-semibold bg-navy/90 text-white">{status}</div>
+              <div className="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-semibold bg-navy/90 text-white">{status}</div>
             </div>
             <div className="p-4 flex flex-col gap-2">
               <h2 className="text-[15px] font-semibold text-primary line-clamp-2 leading-snug">{course.title}</h2>

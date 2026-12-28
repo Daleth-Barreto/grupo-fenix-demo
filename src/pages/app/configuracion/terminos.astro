@@ -1,12 +1,10 @@
 ---
 import AppLayout from '../../../layouts/AppLayout.astro'
+import { CONTACTO } from '../../../data/sitio'
 ---
 <AppLayout title="Términos y condiciones" section="Términos y condiciones" showBack>
   <article class="py-6 flex flex-col gap-5 max-w-xl mx-auto pb-12 text-sm text-on-surface-variant leading-relaxed">
-    <p class="rounded-2xl bg-secondary/10 border border-secondary/40 text-primary px-4 py-3 text-xs">
-      <strong>Borrador:</strong> este texto debe ser revisado por el área legal de Grupo Fénix antes de publicarse.
-      Los campos entre corchetes son pendientes.
-    </p>
+    <!-- PENDIENTE (área legal de Grupo Fénix): revisar el texto completo y agregar el domicilio en «Contacto». -->
 
     <h1 class="text-[22px] font-bold text-primary">Términos y condiciones</h1>
 
@@ -22,23 +20,26 @@ import AppLayout from '../../../layouts/AppLayout.astro'
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">3. Inscripciones, pagos y cancelaciones</h2>
-      <p>[Pendiente: condiciones de inscripción, precios, impuestos aplicables, cancelaciones y reembolsos.]</p>
+      <p>Los precios se muestran en pesos mexicanos (MXN). Tu lugar o inscripción queda confirmado cuando se acredita el pago; si el pago no se completa, el lugar se libera.</p>
+      <p>Los pagos en línea se hacen con tarjeta a través de Stripe; Grupo Fénix no recibe ni guarda los datos de tu tarjeta. También aceptamos transferencia y depósito en efectivo: escríbenos para recibir los datos.</p>
+      <p>Por políticas de la empresa no hay reembolsos. Si no puedes asistir, escríbenos antes del evento para revisar tu caso.</p>
     </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">4. Constancias y comprobantes</h2>
-      <p>[Pendiente: requisitos de asistencia o acreditación para emitir constancias, y plazos de entrega de comprobantes y facturas.]</p>
+      <p>Las constancias se emiten a quienes cumplen la asistencia mínima que fija cada evento, registrada con su boleto en la entrada. Las encuentras en Mis constancias y cualquiera puede verificarlas con su folio.</p>
+      <p>Tus comprobantes de pago están en Mis comprobantes. Si necesitas factura, escríbenos con tus datos fiscales.</p>
     </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">5. Cambios a estos términos</h2>
       <p>Podemos actualizar estos términos. Cuando lo hagamos, lo indicaremos en esta página con la fecha de la última actualización.</p>
-      <p class="text-xs text-outline">Última actualización: [fecha]</p>
+      <p class="text-xs text-outline">Última actualización: 28 de diciembre de 2026</p>
     </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-[15px] font-bold text-primary">6. Contacto</h2>
-      <p>[Pendiente: correo y domicilio de contacto de Grupo Fénix.]</p>
+      <p>Escríbenos a <a class="font-semibold text-primary underline" href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a> o por WhatsApp al {CONTACTO.whatsapp}.</p>
     </section>
   </article>
 </AppLayout>

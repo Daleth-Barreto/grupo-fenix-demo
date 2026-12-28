@@ -27,7 +27,7 @@ const MODALITY_ICON: Record<string, string> = { Presencial: 'location_on', 'En l
 
     <div class="absolute top-3 left-3 bg-surface/95 backdrop-blur-sm rounded-2xl px-3 py-1.5 text-center shadow-card">
       <p class="text-[18px] font-bold leading-none text-primary">{chip.day}</p>
-      <p class="text-[11px] font-semibold text-secondary tracking-widest mt-0.5">{chip.month}</p>
+      <p class="text-xs font-semibold text-secondary tracking-widest mt-0.5">{chip.month}</p>
     </div>
 
     <div class="absolute top-3 right-3"><Badge label={event.category} variant="glass" /></div>
@@ -68,7 +68,7 @@ const MODALITY_ICON: Record<string, string> = { Presencial: 'location_on', 'En l
 
     <div class="flex items-center justify-between pt-3 mt-1 border-t border-surface-variant/70">
       <div>
-        <p class="text-[11px] text-outline uppercase tracking-wider font-medium">Inversión</p>
+        <p class="text-xs text-outline uppercase tracking-wider font-medium">Inversión</p>
         <p class="text-[19px] font-bold text-primary leading-tight">{event.seatjs_enabled ? 'Elegir asientos · Prueba' : event.wix_event_url ? 'Ver en Wix' : formatPrice(event.price)}</p>
       </div>
       <span data-if-upcoming class="bg-secondary hover:bg-secondary-deep text-on-secondary text-sm font-semibold px-6 py-3 rounded-2xl shadow-card hover:shadow-elevated transition-all active:scale-[0.97]">
