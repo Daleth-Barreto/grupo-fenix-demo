@@ -49,7 +49,7 @@ export default function MyEvents() {
           <article key={event.id} className="my-event bg-surface rounded-3xl p-5 shadow-card border border-surface-variant/70 flex flex-col gap-1">
             <span className="text-xs font-semibold text-on-surface-variant">{finished ? 'Finalizado' : 'Próximo'}</span>
             <h2 className="text-[15px] font-semibold text-primary leading-snug">
-              <a href={`/app/congresos/${event.id}`} className="hover:underline">{event.title}</a>
+              <a href={`/app/congresos/${event.id}`} className="inline-flex min-h-11 items-center hover:underline">{event.title}</a>
             </h2>
             {start && <p className="text-sm text-on-surface-variant">{formatDateRange(start, end)}</p>}
             {event.location && <p className="text-sm text-on-surface-variant">{event.location}</p>}

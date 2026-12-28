@@ -9,14 +9,11 @@
     "mobile:sync": "vite build mobile && cap sync",
     "mobile:android": "cap open android",
     "mobile:ios": "cap open ios",
-    "seatjs": "node sandbox/seatjs/start.mjs",
     "dev": "astro dev",
     "build": "astro build",
     "check": "astro check",
     "astro": "astro",
-    "prebuild": "node sandbox/seatjs/prepare.mjs",
-    "predev": "node sandbox/seatjs/prepare.mjs",
-    "precheck": "node sandbox/seatjs/prepare.mjs"
+    "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "dependencies": {
     "@astrojs/react": "^5.0.7",
@@ -26,7 +23,6 @@
     "@capacitor/core": "^8.7.2",
     "@capacitor/ios": "^8.7.2",
     "@capgo/capacitor-inappbrowser": "^8.28.0",
-    "@seatsio/seatsio-react": "^15.57.0",
     "@sparticuz/chromium": "158.0.1",
     "@stripe/react-stripe-js": "^6.6.0",
     "@stripe/stripe-js": "^9.8.0",
@@ -47,13 +43,13 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
-    "vite": "^7",
     "@astrojs/check": "^0.9.12",
     "@types/node": "^25.9.3",
     "@types/qrcode": "^1.5.6",
     "@types/web-push": "^3.6.4",
     "preact": "^10.29.8",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vite": "^7"
   },
   "overrides": {
     "vite": "^7"

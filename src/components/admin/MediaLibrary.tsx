@@ -85,7 +85,7 @@ export default function MediaLibrary() {
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       {message && <p role="status" className="text-sm text-success break-all">{message}</p>}
 
-      <div className="bg-white rounded-2xl border border-[#dce2f3] shadow-sm divide-y divide-[#dce2f3]">
+      <div className="bg-surface rounded-2xl border border-surface-variant shadow-sm divide-y divide-surface-variant">
         {rows === null && <p role="status" className="p-8 text-center text-sm text-on-surface-variant">Cargando…</p>}
         {rows?.length === 0 && <p className="p-8 text-center text-sm text-on-surface-variant">Todavía no hay archivos.</p>}
         {rows?.map((row) => (
@@ -100,7 +100,7 @@ export default function MediaLibrary() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => copy(row)} className="px-3 py-2 rounded-lg text-sm font-semibold border border-[#dce2f3] text-primary min-h-[40px]">Copiar dirección</button>
+              <button type="button" onClick={() => copy(row)} className="px-3 py-2 rounded-lg text-sm font-semibold border border-surface-variant text-primary min-h-[40px]">Copiar dirección</button>
               {confirming === row.id
                 ? <button type="button" data-action="confirm-delete" onClick={() => remove(row)} className="px-3 py-2 rounded-lg text-sm font-semibold bg-error text-white min-h-[40px]">Sí, eliminar</button>
                 : <button type="button" data-action="delete" onClick={() => setConfirming(row.id)} className="px-3 py-2 rounded-lg text-sm font-semibold text-error min-h-[40px]">Eliminar</button>}

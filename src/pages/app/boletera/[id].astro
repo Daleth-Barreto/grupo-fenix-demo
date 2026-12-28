@@ -1,72 +1,401 @@
 ---
-import template from '../../../seatjs/index.html?raw'
+// Boletera con plano de asientos propio. Cliente: elige lugares y paga (Stripe de prueba).
+// Admin (?modo=admin): importa el plano de Wix, pone precios, bloquea asientos y guarda.
+import BaseLayout from '../../../layouts/BaseLayout.astro'
 import { getEvent } from '../../../lib/catalog'
+import { estilosMapa } from '../../../lib/mapa-asientos'
 export const prerender = false
 const id = Astro.params.id!
 const admin = Astro.url.searchParams.get('modo') === 'admin'
 const event = await getEvent(id)
-if (!admin && !event) return Astro.redirect('/app/congresos')
+if (!admin && !event?.seatjs_enabled) return Astro.redirect(event ? '/app/congresos/' + id : '/app/congresos')
 const back = admin ? '/admin/eventos/entradas?id=' + id : '/app/congresos/' + id
-const content = template.split('<main>')[1].split('</main>')[0]
-const css = template.split('<style>')[1].split('</style>')[0]
+const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
 ---
-<!doctype html>
-<html lang="es-MX">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <meta name="robots" content="noindex"/>
-  <title>{event?.title ?? 'Diseñador'} · Entradas de prueba</title>
-  <style is:inline set:html={css}></style>
-  <style is:global>
-    [hidden]{display:none!important}
-    body[data-admin="false"] #tools, body[data-admin="false"] #prices{display:none}
-    header a{padding:8px 0}
-    #cloud {background:#ffad45;font-weight:600}
-    #source {flex:1;min-width:180px}
-    #tools {padding:0 8px}
-    #map:empty {display:none}
-    body[data-admin="false"] #map{height:auto;min-height:0;--seatjs-min-height:clamp(250px,50dvh,480px)}
-    body[data-admin="true"] #map:has(.sjd-toolbar){overflow:auto}
-    #map .sjd {min-width:1050px}
-    @media(max-width:650px){header{padding:10px}nav{gap:4px}#map{min-height:420px}#tools>*{flex-grow:1}}
-  </style>
-</head>
-<body data-admin={String(admin)} data-event={id}>
-  <header>
-    <a href={back}>← Volver</a>
-    <strong>{admin ? 'Diseñar auditorio' : 'Elegir asientos · Prueba'}</strong>
-    <nav hidden={!admin}>
-      <button id="edit">Diseñar</button><button id="sell" hidden>Ver como cliente</button>
-      <button id="office" hidden>Taquilla</button><button id="cloud">Guardar plano</button>
-    </nav>
-  </header>
-  <main set:html={content}></main>
-  <footer><a href="/seatjs/license.txt">Licencia · Copyright Awecode</a></footer>
+<BaseLayout title={`${event?.title ?? 'Congreso'} · ${titulo}`}>
+  <style is:global set:html={estilosMapa}></style>
+  <div class="boletera min-h-dvh bg-surface text-on-surface" data-admin={String(admin)} data-event={id}>
+    <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-outline-variant bg-surface px-4 py-2">
+      <a href={back} class="flex min-h-11 items-center pr-2 text-sm font-semibold text-primary">← Volver</a>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-bold text-primary">{event?.title ?? 'Congreso'}</p>
+        <p class="text-xs text-on-surface-variant">{titulo} · <span class="font-semibold text-secondary">Pago de prueba</span></p>
+      </div>
+    </header>
+
+    <div class="mx-auto grid max-w-7xl gap-3 p-3 lg:grid-cols-[1fr_340px] lg:p-4">
+      <section class="flex min-w-0 flex-col gap-2">
+        <p id="aviso" role="status" aria-live="polite" class="min-h-6 text-sm text-on-surface-variant">Cargando plano…</p>
+        <div id="zonas" class="flex gap-2 overflow-x-auto pb-1" aria-label="Zonas y precios"></div>
+        <div id="mapa" class="h-[58dvh] min-h-[360px] lg:h-[calc(100dvh-190px)]"></div>
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-on-surface-variant" aria-label="Simbología">
+          <li class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full bg-secondary"></span>Disponible (color de la zona)</li>
+          <li class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full border-[3px] border-[#ff9500] bg-white"></span>Tu selección</li>
+          <li class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full border border-[#64748b] bg-[#2b3a52]"></span>Vendido, apartado o sin venta</li>
+          <li class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full border-2 border-[#94a3b8]"></span>Bloqueado</li>
+        </ul>
+      </section>
+
+      {admin ? (
+        <aside id="panel-admin" class="flex flex-col gap-4 rounded-2xl bg-surface-container-low p-4">
+          <div class="flex flex-col gap-2">
+            <h2 class="text-base font-bold text-primary">1. Traer el plano</h2>
+            <label class="text-sm font-semibold" for="wix-url">Enlace del evento en Wix</label>
+            <input id="wix-url" type="url" inputmode="url" placeholder="https://www.eventosgrupofenix.com/event-details/…" class="min-h-11 rounded-xl border border-outline-variant bg-surface px-3 text-sm" />
+            <button id="wix-importar" type="button" class="min-h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-on-primary">Importar de Wix</button>
+            <label class="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-outline-variant px-4 text-sm font-semibold text-primary">
+              Subir archivo (Wix o plano)<input id="archivo" type="file" accept="application/json,.json" class="sr-only" />
+            </label>
+            <button id="descargar" type="button" class="min-h-11 rounded-xl px-4 text-sm font-semibold text-primary underline" hidden>Descargar copia del plano</button>
+            <p id="wix-info" class="text-xs text-on-surface-variant"></p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <h2 class="text-base font-bold text-primary">2. Precios por zona (MXN)</h2>
+            <p class="text-xs text-on-surface-variant">Deja vacío para no vender esa zona.</p>
+            <div id="precios" class="flex flex-col gap-2"></div>
+          </div>
+          <div class="flex flex-col gap-2">
+            <h2 class="text-base font-bold text-primary">3. Bloquear asientos</h2>
+            <p class="text-xs text-on-surface-variant">Toca un asiento para bloquearlo o liberarlo (cortesías, cámaras, invitados). <span id="bloqueados">0</span> bloqueados.</p>
+          </div>
+          <button id="guardar" type="button" class="min-h-12 rounded-xl bg-secondary px-4 text-sm font-bold text-on-secondary disabled:opacity-50" disabled>Guardar plano</button>
+        </aside>
+      ) : (
+        <aside id="carrito" class="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-outline-variant bg-surface p-3 shadow-[0_-6px_20px_rgba(0,0,0,.15)] lg:static lg:self-start lg:rounded-2xl lg:border lg:shadow-none" style="padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));">
+          <div class="flex items-center gap-3">
+            <div class="min-w-0 flex-1">
+              <p id="resumen" class="text-sm font-semibold text-primary">Toca los asientos que quieras</p>
+              <p id="total" class="text-lg font-bold text-primary">$0 MXN</p>
+            </div>
+            <button id="pagar" type="button" class="min-h-12 rounded-xl bg-secondary px-5 text-sm font-bold text-on-secondary disabled:opacity-50" disabled>Pagar · Prueba</button>
+          </div>
+          <ul id="lista" class="mt-2 hidden max-h-[28dvh] flex-col gap-1 overflow-y-auto text-sm lg:flex lg:max-h-none"></ul>
+          <button id="ver-lista" type="button" class="mt-1 min-h-9 w-full text-xs font-semibold text-primary underline lg:hidden" hidden>Ver mis lugares</button>
+          <p class="mt-2 hidden text-xs text-on-surface-variant lg:block">Hasta 8 lugares por compra. Es un pago de prueba: no se cobra dinero real y los boletos todavía no son válidos.</p>
+        </aside>
+      )}
+    </div>
+    {!admin && <div class="h-28 lg:hidden" aria-hidden="true"></div>}
+  </div>
+
   <script>
+    import { MapaAsientos, type EstadoLugar, type Seleccion } from '../../../lib/mapa-asientos'
+    import { esPlano, expandirPlano, nombreAsiento, validarPlano, type Plano } from '../../../lib/plano'
+    import { planoDesdeWix, type ImportacionWix } from '../../../lib/plano-wix'
     import { adminFetch } from '../../../lib/admin-fetch'
     import { importWix } from '../../../lib/import-wix'
-    const id = document.body.dataset.event!
-    const admin = document.body.dataset.admin === 'true'
-    const api = async (body: Record<string, unknown>) => {
-      const res = await adminFetch('/api/seatjs/' + id, { method:'POST',body:JSON.stringify({ ...body, admin }) })
+
+    type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: { occupied: string[]; importedAt?: string } }
+    type Recibo = { id: string; seats: string[]; areas: Record<string, number>; total: number; state: 'paid' | 'open' | 'expired' }
+    type Respuesta = { revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string }
+
+    const raiz = document.querySelector<HTMLElement>('.boletera')!
+    const id = raiz.dataset.event!
+    const admin = raiz.dataset.admin === 'true'
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.getElementById(s) as T
+    const aviso = (m: string) => { $('aviso').textContent = m }
+    const pesos = (n: number) => '$' + n.toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' MXN'
+    const params = new URLSearchParams(location.search)
+    const claveSeleccion = 'fenix:pending:' + id
+/** Agrega nodos con appendChild: en este proyecto los tipos de Cloudflare tapan el append() del DOM. */
+const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.appendChild(h) }
+
+    async function api(body: Record<string, unknown>): Promise<Respuesta> {
+      const res = await adminFetch('/api/plano/' + id, { method: 'POST', body: JSON.stringify({ ...body, admin }) })
       if (res.status === 401) {
         if (body.seats && !admin) {
-          try {
-            sessionStorage.setItem('fenix:pending:' + id, JSON.stringify({ ...body, at: Date.now() }))
-          } catch { /* El navegador puede restringir el almacenamiento. */ }
+          try { sessionStorage.setItem(claveSeleccion, JSON.stringify({ seats: body.seats, areas: body.areas, revision: body.revision, at: Date.now() })) } catch { /* sin almacenamiento */ }
         }
-        location.assign('/app/login?next=' + encodeURIComponent(location.pathname + location.search))
+        location.assign('/app/login?next=' + encodeURIComponent(location.pathname))
         throw Error('Inicia sesión para continuar.')
       }
-      const result = await res.json() as { error?: string }
-      if (!res.ok) throw Error(result.error ?? 'No se pudo abrir el mapa.')
-      return result
+      const data = await res.json().catch(() => ({})) as Respuesta & { error?: string }
+      if (!res.ok) throw Error(data.error ?? 'No se pudo abrir el mapa.')
+      return data
     }
-    Object.assign(window, { fenixSeatJS: { id, admin, api, importWix } })
-    const script = document.createElement('script')
-    script.type = 'module'
-    script.src = '/seatjs/main.js'
-    document.body.appendChild(script)
+
+    let mapa: MapaAsientos | null = null
+    let diseno: Diseno | null = null
+    let revision = 0
+    let servidor: Respuesta | null = null
+
+    function estados(): Record<string, EstadoLugar> {
+      const e: Record<string, EstadoLugar> = { ...(servidor?.status ?? {}) }
+      for (const vendido of diseno?.wix?.occupied ?? []) e[vendido] ??= 'ocupado'
+      for (const b of diseno?.blocked ?? []) e[b] ??= 'bloqueado'
+      return e
+    }
+
+    function zonas() {
+      const caja = $('zonas')
+      caja.replaceChildren()
+      for (const z of diseno?.plano.zonas ?? []) {
+        const precio = diseno!.prices[z.clave]
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 text-xs font-semibold text-on-surface'
+        const punto = document.createElement('span')
+        punto.className = 'inline-block h-3 w-3 rounded-full'
+        punto.style.background = z.color
+        const t = document.createElement('span')
+        t.textContent = z.nombre + ' · ' + (precio == null ? 'No disponible' : pesos(precio))
+        poner(b, punto, t)
+        b.title = 'Acercar a ' + z.nombre
+        b.onclick = () => mapa?.enfocarZona(z.clave)
+        poner(caja, b)
+      }
+    }
+
+    function montar() {
+      if (!diseno) return
+      mapa?.destruir()
+      mapa = new MapaAsientos($('mapa'), {
+        plano: diseno.plano, precios: diseno.prices, estado: estados(), usadosArea: servidor?.usadosArea, modo: admin ? 'admin' : 'cliente',
+        alCambiar: pintarCarrito, alAviso: aviso, alTocarAdmin: bloquear,
+      })
+      zonas()
+    }
+
+    // ---------- Cliente ----------
+    function pintarCarrito(sel: Seleccion) {
+      if (admin) return
+      const n = sel.asientos.length + Object.values(sel.areas).reduce((a, b) => a + b, 0)
+      $('resumen').textContent = n ? n + (n === 1 ? ' lugar' : ' lugares') : 'Toca los asientos que quieras'
+      $('total').textContent = pesos(sel.total)
+      $<HTMLButtonElement>('pagar').disabled = !n || !servidor?.enabled
+      const lista = $('lista')
+      lista.replaceChildren()
+      for (const s of sel.asientos) {
+        const li = document.createElement('li')
+        li.className = 'flex items-center gap-2'
+        const t = document.createElement('span')
+        t.className = 'flex-1'
+        t.textContent = nombreAsiento(diseno!.plano, s) + ' · ' + pesos(diseno!.prices[s.category] ?? 0)
+        const x = document.createElement('button')
+        x.type = 'button'
+        x.className = 'min-h-9 min-w-9 rounded-lg text-on-surface-variant'
+        x.textContent = '✕'
+        x.setAttribute('aria-label', 'Quitar ' + t.textContent)
+        x.onclick = () => mapa?.quitarSeleccion(s.id)
+        poner(li, t, x)
+        poner(lista, li)
+      }
+      for (const [etiqueta, cantidad] of Object.entries(sel.areas)) {
+        const li = document.createElement('li')
+        li.textContent = etiqueta + ' × ' + cantidad
+        poner(lista, li)
+      }
+      $('ver-lista').hidden = !n
+    }
+
+    let pagando = false
+    async function pagar() {
+      if (pagando || !mapa) return
+      const sel = mapa.seleccion()
+      pagando = true
+      $<HTMLButtonElement>('pagar').disabled = true
+      aviso('Apartando tus lugares y abriendo el pago de prueba…')
+      try {
+        const r = await api({ seats: sel.asientos.map((s) => s.id), areas: sel.areas, revision })
+        location.assign(r.url!)
+      } catch (e) {
+        aviso((e as Error).message)
+        pagando = false
+        $<HTMLButtonElement>('pagar').disabled = false
+      }
+    }
+
+    function recibo(r: Recibo) {
+      const lugares = [...r.seats, ...Object.entries(r.areas).map(([n, q]) => n + ' × ' + q)]
+      const titulo = { paid: '¡Pago de prueba confirmado!', open: 'Tu pago sigue pendiente', expired: 'El apartado venció y los lugares se liberaron' }[r.state]
+      const caja = document.createElement('div')
+      caja.id = 'recibo'
+      caja.className = 'rounded-2xl p-4 ' + (r.state === 'paid' ? 'bg-success/15' : 'bg-surface-container')
+      caja.setAttribute('role', 'status')
+      const h = document.createElement('p')
+      h.className = 'font-bold text-primary'
+      h.textContent = titulo
+      const d = document.createElement('p')
+      d.className = 'text-sm'
+      d.textContent = lugares.join(' · ') + ' · ' + pesos(r.total / 100)
+      poner(caja, h, d)
+      if (r.state === 'paid') {
+        const a = document.createElement('a')
+        a.href = '/app/mis-boletos'
+        a.className = 'mt-2 inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-bold text-on-secondary'
+        a.textContent = 'Ver mis boletos con QR'
+        poner(caja, a)
+      }
+      $('aviso').insertAdjacentElement('afterend', caja)
+      history.replaceState(null, '', location.pathname)
+    }
+
+    // ---------- Admin ----------
+    let cambios = false
+    function marcar() {
+      cambios = true
+      const b = $<HTMLButtonElement>('guardar')
+      b.disabled = false
+      b.textContent = 'Guardar cambios'
+    }
+    function bloquear(s: { id: string }) {
+      if (!diseno) return
+      const st = servidor?.status?.[s.id]
+      if (st === 'ocupado' || st === 'apartado') return aviso('Ese asiento ya está vendido o apartado en la app.')
+      if (diseno.wix?.occupied.includes(s.id)) return aviso('Ese asiento ya está vendido en Wix.')
+      const set = new Set(diseno.blocked)
+      if (!set.delete(s.id)) set.add(s.id)
+      diseno.blocked = [...set]
+      mapa?.actualizar({ estado: estados() })
+      $('bloqueados').textContent = String(diseno.blocked.length)
+      marcar()
+    }
+    function precios() {
+      const caja = $('precios')
+      caja.replaceChildren()
+      for (const z of diseno?.plano.zonas ?? []) {
+        const label = document.createElement('label')
+        label.className = 'flex items-center gap-2 text-sm'
+        const punto = document.createElement('span')
+        punto.className = 'inline-block h-3 w-3 shrink-0 rounded-full'
+        punto.style.background = z.color
+        const nombre = document.createElement('span')
+        nombre.className = 'flex-1'
+        nombre.textContent = z.nombre
+        const input = document.createElement('input')
+        input.type = 'number'
+        input.min = '10'
+        input.max = '100000'
+        input.step = '0.01'
+        input.inputMode = 'decimal'
+        input.placeholder = 'Sin venta'
+        input.className = 'min-h-11 w-28 rounded-xl border border-outline-variant bg-surface px-3 text-right'
+        input.value = diseno!.prices[z.clave] == null ? '' : String(diseno!.prices[z.clave])
+        input.setAttribute('aria-label', 'Precio de ' + z.nombre)
+        input.onchange = () => {
+          if (input.value && !input.reportValidity()) return
+          diseno!.prices[z.clave] = input.value ? input.valueAsNumber : null
+          mapa?.actualizar({ precios: diseno!.prices })
+          zonas()
+          marcar()
+        }
+        poner(label, punto, nombre, input)
+        poner(caja, label)
+      }
+    }
+    function infoWix() {
+      const w = diseno?.wix
+      $('wix-info').textContent = w
+        ? 'Vendidos en Wix: ' + w.occupied.length + ' (copiado el ' + (w.importedAt ? new Date(w.importedAt).toLocaleString('es-MX') : 'archivo') + '). Si se vende algo más en Wix, vuelve a importar antes de abrir la venta.'
+        : ''
+      $('bloqueados').textContent = String(diseno?.blocked.length ?? 0)
+      $('descargar').hidden = !diseno
+    }
+    function reemplazar(nuevo: { plano: Plano; precios: Record<string, number | null>; wix?: Diseno['wix'] }) {
+      const errores = validarPlano(nuevo.plano)
+      if (errores.length) throw Error(errores[0])
+      // Se conservan los bloqueos de asientos que sigan existiendo.
+      const ids = new Set(expandirPlano(nuevo.plano).seats.map((s) => s.id))
+      diseno = { plano: nuevo.plano, prices: { ...nuevo.precios }, blocked: (diseno?.blocked ?? []).filter((b) => ids.has(b)), wix: nuevo.wix }
+      montar()
+      precios()
+      infoWix()
+      marcar()
+      const sinPrecio = nuevo.plano.zonas.filter((z) => nuevo.precios[z.clave] == null).map((z) => z.nombre)
+      aviso(nuevo.plano.nombre + ' · ' + ids.size + ' asientos' + (nuevo.wix ? ' · ' + nuevo.wix.occupied.length + ' ya vendidos en Wix' : '') + '.' +
+        (sinPrecio.length ? ' Sin precio: ' + sinPrecio.join(', ') + '.' : '') + ' Revisa y guarda.')
+    }
+    function iniciarAdmin() {
+      const url = $<HTMLInputElement>('wix-url')
+      const boton = $<HTMLButtonElement>('wix-importar')
+      boton.onclick = async () => {
+        if (diseno && !confirm('¿Reemplazar el plano actual? Se conservan los bloqueos de asientos que sigan existiendo.')) return
+        boton.disabled = true
+        boton.textContent = 'Leyendo Wix… (hasta 1 minuto)'
+        aviso('Abriendo el evento en Wix y leyendo el mapa de asientos…')
+        try { reemplazar(await importWix(url.value)) } catch (e) { aviso((e as Error).message) }
+        finally { boton.disabled = false; boton.textContent = 'Importar de Wix' }
+      }
+      $<HTMLInputElement>('archivo').onchange = async (ev) => {
+        const input = ev.target as HTMLInputElement
+        const archivo = input.files?.[0]
+        input.value = ''
+        if (!archivo) return
+        try {
+          const datos = JSON.parse(await archivo.text())
+          if (datos?.plano && esPlano(datos.plano)) reemplazar({ plano: datos.plano, precios: datos.prices ?? datos.precios ?? {}, wix: datos.wix })
+          else if (datos?.plan) reemplazar(planoDesdeWix(datos as ImportacionWix))
+          else throw Error('El archivo no es un plano de Wix ni de Grupo Fénix.')
+        } catch (e) { aviso(e instanceof SyntaxError ? 'El archivo no es un JSON válido.' : (e as Error).message) }
+      }
+      $('descargar').onclick = () => {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(diseno)], { type: 'application/json' }))
+        a.download = 'plano-' + id + '.json'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+      }
+      $<HTMLButtonElement>('guardar').onclick = async () => {
+        if (!diseno) return
+        const b = $<HTMLButtonElement>('guardar')
+        b.disabled = true
+        b.textContent = 'Guardando…'
+        try {
+          const r = await api({ action: 'save', design: diseno, revision })
+          revision = r.revision
+          cambios = false
+          b.textContent = 'Guardado'
+          aviso('Plano guardado. En Entradas elige «Plano de asientos» para que el cliente lo vea.')
+        } catch (e) {
+          aviso((e as Error).message)
+          b.disabled = false
+          b.textContent = 'Guardar cambios'
+        }
+      }
+      addEventListener('beforeunload', (e) => { if (cambios) e.preventDefault() })
+      const desdeEnlace = new URLSearchParams(location.hash.slice(1)).get('importar')
+      if (desdeEnlace) {
+        history.replaceState(null, '', location.pathname + location.search)
+        url.value = desdeEnlace
+        boton.click()
+      }
+    }
+
+    // ---------- Arranque ----------
+    async function iniciar() {
+      servidor = await api({ session: params.get('session') ?? undefined, cancel: params.has('cancel') || undefined })
+      revision = servidor.revision
+      diseno = servidor.design
+      if (admin) {
+        if (servidor.legacy) aviso('Este plano se guardó con la versión anterior. Vuelve a importarlo de Wix para actualizarlo.')
+        else if (!diseno) aviso('Pega el enlace del evento en Wix o sube el archivo del plano.')
+        else {
+          aviso('Plano guardado · ' + expandirPlano(diseno.plano).seats.length + ' asientos.')
+          montar()
+          precios()
+          infoWix()
+        }
+        // Al final: si se llegó con un enlace de importar, la importación ya no la pisa el plano guardado.
+        iniciarAdmin()
+        return
+      }
+      if (!diseno) return aviso('El plano de este congreso todavía no está listo.')
+      montar()
+      aviso(servidor.enabled ? 'Toca una zona para acercarte y luego elige tus asientos.' : 'El pago de prueba no está configurado todavía.')
+      if (servidor.receipt) recibo(servidor.receipt)
+      else {
+        try {
+          const pendiente = JSON.parse(sessionStorage.getItem(claveSeleccion) || 'null')
+          sessionStorage.removeItem(claveSeleccion)
+          if (pendiente && pendiente.revision === revision && Date.now() - pendiente.at < 600000) {
+            mapa!.seleccionar(pendiente.seats ?? [], pendiente.areas ?? {})
+            aviso('Recuperamos tus lugares. Revisa que sigan disponibles y paga.')
+          }
+        } catch { /* sin almacenamiento */ }
+      }
+      $('pagar').onclick = pagar
+      $('ver-lista').onclick = () => { const l = $('lista'); l.classList.toggle('hidden'); l.classList.toggle('flex') }
+    }
+    iniciar().catch((e) => aviso((e as Error).message))
   </script>
-</body></html>
+</BaseLayout>

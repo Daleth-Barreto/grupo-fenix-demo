@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Field, FieldOption, Row } from './crud-config'
 
-const inputClass = 'w-full px-4 py-3 rounded-xl border border-[#dce2f3] bg-surface focus:border-secondary focus:ring-4 focus:ring-secondary/10 outline-none transition-all text-base'
+const inputClass = 'w-full px-4 py-3 rounded-xl border border-surface-variant bg-surface focus:border-secondary focus:ring-4 focus:ring-secondary/10 outline-none transition-all text-base'
 const MAX_BYTES = 20 * 1024 * 1024
 
 /** Sube un archivo al bucket media y devuelve su dirección pública. */
@@ -53,7 +53,7 @@ function ChipsInput({ id, presets, value, onChange }: { id: string; presets: str
           const on = items.includes(item)
           return (
             <button key={item} type="button" aria-pressed={on} onClick={() => toggle(item)}
-              className={`px-3 py-2 rounded-full text-sm font-semibold border transition-colors min-h-[40px] ${on ? 'bg-secondary text-on-secondary border-secondary' : 'bg-white text-primary border-[#dce2f3] hover:border-secondary'}`}>
+              className={`px-3 py-2 rounded-full text-sm font-semibold border transition-colors min-h-[40px] ${on ? 'bg-secondary text-on-secondary border-secondary' : 'bg-surface text-primary border-surface-variant hover:border-secondary'}`}>
               {on ? '✓ ' : '+ '}{item}
             </button>
           )
@@ -63,7 +63,7 @@ function ChipsInput({ id, presets, value, onChange }: { id: string; presets: str
         <input aria-label="Otra cosa que incluye" value={custom} onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
           placeholder="Otra cosa que incluye" className={inputClass} />
-        <button type="button" onClick={add} className="px-4 rounded-xl font-semibold border border-[#dce2f3] text-primary min-h-[48px]">Agregar</button>
+        <button type="button" onClick={add} className="px-4 rounded-xl font-semibold border border-surface-variant text-primary min-h-[48px]">Agregar</button>
       </div>
     </div>
   )
@@ -115,7 +115,7 @@ export default function AdminForm({ title, fields, initial = {}, options = {}, v
   }
 
   return (
-    <form onSubmit={submit} aria-label={title} className="admin-form bg-white rounded-2xl border border-[#dce2f3] shadow-sm p-5 sm:p-6 flex flex-col gap-4">
+    <form onSubmit={submit} aria-label={title} className="admin-form bg-surface rounded-2xl border border-surface-variant shadow-sm p-5 sm:p-6 flex flex-col gap-4">
       <h2 className="font-semibold text-primary text-lg">{title}</h2>
       {fields.map((field) => {
         const id = `campo-${field.name}`
@@ -143,7 +143,7 @@ export default function AdminForm({ title, fields, initial = {}, options = {}, v
             ) : field.type === 'image' || field.type === 'file' ? (
               <div className="flex flex-col gap-2">
                 <input id={id} name={field.name} type="url" placeholder="https://..." value={value} onChange={(e) => set(field.name, e.target.value)} className={inputClass} />
-                <input aria-label={`Subir archivo para ${field.label}`} data-upload={field.name} type="file" accept={field.type === 'image' ? 'image/*' : undefined} onChange={(e) => upload(field, e.target.files?.[0])} className="text-sm" />
+                <input aria-label={`Subir archivo para ${field.label}`} data-upload={field.name} type="file" accept={field.type === 'image' ? 'image/*' : undefined} onChange={(e) => upload(field, e.target.files?.[0])} className="text-sm text-on-surface-variant file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-xl file:border file:border-surface-variant file:bg-surface-container-low file:px-4 file:font-semibold file:text-primary" />
               </div>
             ) : (
               <input id={id} name={field.name} required={field.required} value={value} onChange={(e) => set(field.name, e.target.value)} className={inputClass}
@@ -156,7 +156,7 @@ export default function AdminForm({ title, fields, initial = {}, options = {}, v
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={busy} className="bg-secondary text-on-secondary px-8 py-3 rounded-xl font-semibold hover:bg-secondary-deep transition-colors min-h-[48px] disabled:opacity-60">{busy ? 'Guardando…' : submitLabel}</button>
-        <button type="button" onClick={onCancel} className="bg-white text-primary px-8 py-3 rounded-xl font-semibold border border-[#dce2f3] hover:bg-surface-container-low transition-colors min-h-[48px]">Cancelar</button>
+        <button type="button" onClick={onCancel} className="bg-surface text-primary px-8 py-3 rounded-xl font-semibold border border-surface-variant hover:bg-surface-container-low transition-colors min-h-[48px]">Cancelar</button>
       </div>
     </form>
   )

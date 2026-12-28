@@ -101,7 +101,7 @@ export default function RegisterForm() {
       </button>
 
       <p className="text-center text-sm text-on-surface-variant mt-6">
-        ¿Ya tienes cuenta?{' '}<a href="/app/login" className="font-semibold text-secondary hover:underline">Inicia sesión</a>
+        ¿Ya tienes cuenta?{' '}<a href="/app/login" className="inline-flex min-h-11 items-center font-semibold text-secondary-deep hover:underline">Inicia sesión</a>
       </p>
     </form>
   )

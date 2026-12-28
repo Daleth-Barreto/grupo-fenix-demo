@@ -53,7 +53,7 @@ export default function CertificateView({ certificateId }: { certificateId: stri
         {certificate.issued_at && <p className="text-sm">Emitida el {new Date(certificate.issued_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}</p>}
         {qr && <img id="certificate-qr" src={qr} alt="Código QR para verificar esta constancia" width={140} height={140} className="mt-2" />}
         <p id="certificate-folio" className="text-xs font-semibold break-all">Folio: {certificate.certificate_number}</p>
-        {verifyUrl && <p className="text-[11px] break-all">Verifica en {verifyUrl}</p>}
+        {verifyUrl && <p className="text-xs break-all">Verifica en {verifyUrl}</p>}
       </article>
     </div>
   )

@@ -85,7 +85,7 @@ export default function ResetPasswordForm() {
       </form>
 
       <p className="text-center text-sm text-on-surface-variant mt-6">
-        <a href="/app/login" className="font-semibold text-secondary hover:underline">Volver al login</a>
+        <a href="/app/login" className="inline-flex min-h-11 items-center font-semibold text-secondary-deep hover:underline">Volver al login</a>
       </p>
     </>
   )

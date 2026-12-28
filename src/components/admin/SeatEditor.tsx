@@ -145,7 +145,7 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      {seatjs ? <a className="underline" href={`/app/boletera/${eventId}?modo=admin`}>Editar auditorio y precios</a> : usesWix ? <p className="text-sm text-on-surface-variant">Los asientos y precios de este evento se administran en Wix Events.</p> : tickets.length > 0 ? (
+      {seatjs ? <a className="underline" href={`/app/boletera/${eventId}?modo=admin`}>Editar plano, precios y bloqueos</a> : usesWix ? <p className="text-sm text-on-surface-variant">Los asientos y precios de este evento se administran en Wix Events.</p> : tickets.length > 0 ? (
         <form onSubmit={addZone} className="space-y-3 rounded-2xl border border-surface-variant bg-surface p-4">
           <h2 className="font-bold text-primary">Agregar zona</h2>
           {events.length > 0 && <details className="space-y-2">
@@ -193,10 +193,10 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
       {published !== null && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-surface-variant bg-surface p-4">
           {published ? (
-            <a className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary"
+            <a className="inline-flex min-h-11 items-center rounded-xl bg-navy px-4 text-sm font-semibold text-on-primary"
               href={`/boletos/${encodeURIComponent(eventId)}`}>Abrir boletera</a>
           ) : (
-            <button type="button" className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50"
+            <button type="button" className="min-h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-on-primary disabled:opacity-50"
               disabled={busy} onClick={() => void publishEvent()}>
               {usesWix || seats.length ? 'Publicar evento' : 'Publicar sin asientos numerados'}
             </button>

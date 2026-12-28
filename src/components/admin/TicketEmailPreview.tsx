@@ -19,5 +19,5 @@ export default function TicketEmailPreview() {
 
   if (error) return <p role="alert" className="text-sm text-error">{error}</p>
   if (!html) return <p role="status" className="text-sm text-on-surface-variant">Armando la vista previa…</p>
-  return <iframe title="Vista previa del correo" srcDoc={html} className="w-full h-[1100px] rounded-2xl border border-[#dce2f3] bg-white" />
+  return <iframe title="Vista previa del correo" srcDoc={html} className="w-full h-[1100px] rounded-2xl border border-surface-variant bg-white" />
 }

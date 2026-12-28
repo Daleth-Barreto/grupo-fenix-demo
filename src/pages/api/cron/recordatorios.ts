@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { getServiceClient, json } from '../../../lib/admin-auth'
+import { getServiceClient, json, errorBase } from '../../../lib/admin-auth'
 import { appUrl, sendEmail } from '../../../lib/email'
 import { getEnv } from '../../../lib/server-env'
 
@@ -19,7 +19,7 @@ export const GET: APIRoute = async ({ request, url }) => {
 
   const target = new Date(Date.now() + DAYS_BEFORE * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' })
   const { data: events, error } = await db.from('events').select('id, title, location').eq('start_date', target)
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
 
   let sent = 0
   for (const event of events ?? []) {

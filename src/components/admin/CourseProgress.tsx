@@ -50,7 +50,7 @@ export default function CourseProgress() {
         const skipped = student.lessons.some((l) => l.skipped)
         const expanded = open === student.user_id
         return (
-          <article key={student.user_id} className="bg-white rounded-2xl border border-[#dce2f3] shadow-sm">
+          <article key={student.user_id} className="bg-surface rounded-2xl border border-surface-variant shadow-sm">
             <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : student.user_id)} className="w-full p-4 flex flex-wrap items-center justify-between gap-3 text-left">
               <span className="flex flex-col gap-1 min-w-0">
                 <span className="font-semibold text-primary">{student.name}</span>
@@ -66,7 +66,7 @@ export default function CourseProgress() {
               </span>
             </button>
             {expanded && (
-              <div className="overflow-x-auto border-t border-[#dce2f3]">
+              <div className="overflow-x-auto border-t border-surface-variant">
                 <table className="w-full text-sm">
                   <thead><tr className="text-left text-xs text-on-surface-variant">
                     <th className="px-4 py-2">Lección</th><th className="px-4 py-2">Tiempo visto</th><th className="px-4 py-2">Llegó hasta</th><th className="px-4 py-2">Estado</th>
@@ -76,7 +76,7 @@ export default function CourseProgress() {
                       const row = student.lessons[i]
                       const pct = row.duration_seconds ? Math.min(100, Math.round((row.max_seconds / row.duration_seconds) * 100)) : null
                       return (
-                        <tr key={lesson.id} className="border-t border-[#eef1f8]">
+                        <tr key={lesson.id} className="border-t border-surface-container-low">
                           <td className="px-4 py-2 text-primary">{lesson.title}</td>
                           <td className="px-4 py-2">{lesson.type === 'video' ? duration(row.watched_seconds) : '—'}</td>
                           <td className="px-4 py-2">{lesson.type === 'video' ? (pct === null ? 'Sin abrir' : `${pct}% del video`) : '—'}</td>

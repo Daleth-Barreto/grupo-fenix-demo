@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro'
-import Stripe from 'stripe'
 import { requireRole, json } from '../../../lib/admin-auth'
-import { getEnv } from '../../../lib/server-env'
+import { getTestStripe } from '../../../lib/stripe-server'
 import { reconcile, seatStore, type Order } from '../../../lib/seat-orders'
 
 export const prerender = false
@@ -11,9 +10,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
   const load = () => seatStore(null)('wallet',{buyer:auth.userId})
   try {
     let wallet = await load()
-    const key = getEnv('STRIPE_TEST_SECRET_KEY')
-    if (wallet.pending.length && key.startsWith('sk_test_')) {
-      const stripe = new Stripe(key)
+    const stripe = getTestStripe()
+    if (wallet.pending.length && stripe) {
       await Promise.allSettled(wallet.pending.map((o: Order) => reconcile(stripe,o)))
       wallet = await load()
     }

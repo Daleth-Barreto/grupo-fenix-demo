@@ -25,7 +25,7 @@ export default function DashboardStats() {
         <a key={stat.key} href={stat.path} className="bg-surface rounded-2xl border border-surface-variant/70 shadow-card px-3 py-4 flex flex-col items-center gap-1 active:scale-95 transition-transform hover:shadow-elevated">
           <span className="material-symbols-outlined text-secondary text-[24px] filled">{stat.icon}</span>
           <span className="text-[18px] font-bold text-primary leading-none">{summary ? summary[stat.key] : '—'}</span>
-          <span className="text-[11px] text-on-surface-variant font-medium">{stat.label}</span>
+          <span className="text-xs text-on-surface-variant font-medium">{stat.label}</span>
         </a>
       ))}
     </section>
