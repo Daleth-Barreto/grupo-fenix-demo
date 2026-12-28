@@ -112,7 +112,7 @@ export default function NotificationBell() {
         className="relative text-primary hover:opacity-70 p-2.5 rounded-full transition-opacity active:scale-95 min-w-[44px] min-h-[44px] flex items-center justify-center">
         <span className="material-symbols-outlined" style={unread ? { fontVariationSettings: "'FILL' 1" } : undefined}>notifications</span>
         {unread > 0 && (
-          <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-[10px] font-bold flex items-center justify-center">{unread > 9 ? '9+' : unread}</span>
+          <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-xs font-bold flex items-center justify-center">{unread > 9 ? '9+' : unread}</span>
         )}
       </button>
       {open && (
@@ -136,7 +136,7 @@ export default function NotificationBell() {
                     <span className="flex flex-col min-w-0">
                       <span className="text-sm font-semibold text-primary leading-snug">{n.title}</span>
                       {n.body && <span className="text-xs text-on-surface-variant line-clamp-2">{n.body}</span>}
-                      <span className="text-[11px] text-outline mt-0.5">{ago(n.created_at)}</span>
+                      <span className="text-xs text-outline mt-0.5">{ago(n.created_at)}</span>
                     </span>
                   </a>
                 </li>

@@ -12,13 +12,22 @@ export default function LiveBanner() {
   const [liveStreams, setLiveStreams] = useState<LiveStream[]>([])
 
   useEffect(() => {
-    adminFetch('/api/live/current')
+    const controller = new AbortController()
+    const update = () => adminFetch('/api/live/current', { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) return
         const body = (await res.json()) as { data?: LiveStream[] }
-        setLiveStreams(body.data ?? [])
+        if (!controller.signal.aborted) setLiveStreams(body.data ?? [])
       })
       .catch(() => {})
+    void update()
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void update()
+    }, 30_000)
+    return () => {
+      controller.abort()
+      window.clearInterval(interval)
+    }
   }, [])
 
   if (liveStreams.length === 0) return null
@@ -47,7 +56,7 @@ export default function LiveBanner() {
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm text-white px-2 py-0.5 rounded-full text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm text-white px-2 py-0.5 rounded-full text-xs font-bold">
                     <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></span>
                     EN VIVO
                   </span>

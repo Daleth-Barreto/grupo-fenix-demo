@@ -1,0 +1,9 @@
+---
+export const prerender = false
+import { getEvent } from '../../lib/catalog'
+
+const id = Astro.params.id ?? ''
+const event = await getEvent(id)
+if (!event) return new Response('Evento no disponible', { status: 404 })
+return Astro.redirect(`/app/congresos/${event.id}#entradas`, 302)
+---

@@ -13,7 +13,7 @@ export default function LogoutButtonProfile() {
   return (
     <button 
       onClick={handleLogout} 
-      className="flex items-center justify-center gap-2.5 text-error text-sm font-bold hover:opacity-75 transition-opacity active:scale-95 px-4 mt-2"
+      className="flex min-h-12 items-center justify-center gap-2.5 text-error text-sm font-bold hover:opacity-75 transition-opacity active:scale-95 px-4 mt-2"
     >
       <span className="material-symbols-outlined">logout</span>
       Cerrar sesión

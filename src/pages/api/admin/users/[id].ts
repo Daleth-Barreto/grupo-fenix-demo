@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 
 export const prerender = false
-import { requireRole, json, pickFields } from '../../../../lib/admin-auth'
+import { requireRole, json, errorBase, pickFields } from '../../../../lib/admin-auth'
 
 const PROFILE_FIELDS = ['full_name', 'phone', 'avatar_url', 'role']
 const VALID_ROLES = ['student', 'instructor', 'admin']
@@ -25,7 +25,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       .select()
       .single()
 
-    if (error) return json({ error: error.message }, 500)
+    if (error) return errorBase(error)
     return json({ data })
   } catch (e: any) {
     return json({ error: e.message }, 400)

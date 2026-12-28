@@ -1,4 +1,16 @@
 ---
-// Los formularios viven ahora en la lista de cada sección.
-return Astro.redirect('/admin/eventos?nuevo=1')
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+import EventBasics from '../../../components/admin/EventBasics'
+import EventSetupSteps from '../../../components/admin/EventSetupSteps.astro'
+
+export const prerender = false
+const id = Astro.url.searchParams.get('id')
 ---
+<AdminLayout title={id ? 'Editar evento' : 'Nuevo evento'} section="Eventos / Configuración">
+  <div class="mx-auto flex max-w-2xl flex-col gap-4">
+    <a href="/admin/eventos" class="min-h-11 self-start py-3 text-sm font-semibold text-primary underline">Volver a eventos</a>
+    <h1 class="text-2xl font-bold text-primary">{id ? 'Editar evento' : 'Nuevo evento'}</h1>
+    <EventSetupSteps step={1} eventId={id} />
+    <EventBasics client:only="react" eventId={id} />
+  </div>
+</AdminLayout>

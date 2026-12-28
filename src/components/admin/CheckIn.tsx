@@ -188,7 +188,7 @@ export default function CheckIn() {
     <div className="flex flex-col gap-5 max-w-2xl">
       <div className="flex flex-col gap-2">
         <label htmlFor="checkin-event" className="text-sm font-semibold text-primary">Evento</label>
-        <select id="checkin-event" value={eventId} onChange={(e) => setEventId(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-[#dce2f3] bg-surface text-base outline-none focus:border-secondary">
+        <select id="checkin-event" value={eventId} onChange={(e) => setEventId(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-surface-variant bg-surface text-base outline-none focus:border-secondary">
           {events.map((event) => <option key={event.id} value={event.id}>{event.title} ({String(event.start_date).slice(0, 10)})</option>)}
         </select>
       </div>
@@ -221,8 +221,8 @@ export default function CheckIn() {
 
       <section className="flex flex-col gap-3" aria-label="Buscar por nombre">
         <label htmlFor="checkin-search" className="text-sm font-semibold text-primary">Si olvidó su boleto, búscalo por nombre</label>
-        <input id="checkin-search" type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Nombre del asistente" className="w-full px-4 py-3 rounded-xl border border-[#dce2f3] text-base outline-none focus:border-secondary" />
-        <div className="bg-white rounded-2xl border border-[#dce2f3] divide-y divide-[#dce2f3]">
+        <input id="checkin-search" type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Nombre del asistente" className="w-full px-4 py-3 rounded-xl border border-surface-variant text-base outline-none focus:border-secondary" />
+        <div className="bg-surface rounded-2xl border border-surface-variant divide-y divide-surface-variant">
           {attendance?.attendees.map((person) => (
             <div key={person.enrollment_id} className="attendee p-3 flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
@@ -232,7 +232,7 @@ export default function CheckIn() {
               {person.present_today ? (
                 <button type="button" data-action="undo" onClick={() => undo(person.enrollment_id)} className="px-3 py-2 rounded-lg text-sm font-semibold text-error min-h-[40px]">Deshacer</button>
               ) : (
-                <button type="button" data-action="register" onClick={() => register({ enrollment_id: person.enrollment_id })} className="px-3 py-2 rounded-lg text-sm font-semibold bg-primary text-white min-h-[40px]">Registrar</button>
+                <button type="button" data-action="register" onClick={() => register({ enrollment_id: person.enrollment_id })} className="px-3 py-2 rounded-lg text-sm font-semibold bg-navy text-white min-h-[40px]">Registrar</button>
               )}
             </div>
           ))}

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { requireRole, json, pickFields, type AppRole } from './admin-auth'
+import { requireRole, json, errorBase, pickFields, type AppRole } from './admin-auth'
 
 /**
  * Rutas de administración para una tabla. Solo aceptan los campos de `fields`, y las
@@ -36,7 +36,7 @@ export function collectionRoutes(options: CrudOptions): { GET: APIRoute; POST: A
       if (order) query = query.order(order.column, { ascending: order.ascending ?? true })
 
       const { data, error } = await query
-      if (error) return json({ error: error.message }, 500)
+      if (error) return errorBase(error)
       return json({ data: data ?? [] })
     },
     POST: async ({ request, locals }) => {
@@ -50,7 +50,7 @@ export function collectionRoutes(options: CrudOptions): { GET: APIRoute; POST: A
       if (ownerColumn) row[ownerColumn] = auth.userId
 
       const { data, error } = await auth.db.from(table).insert([row]).select(select).single()
-      if (error) return json({ error: error.message }, 500)
+      if (error) return errorBase(error)
       return json({ data }, 201)
     },
   }
@@ -63,7 +63,7 @@ export function itemRoutes(options: CrudOptions): { GET: APIRoute; PUT: APIRoute
       const auth = await requireRole(request, locals, roles)
       if (!auth.ok) return auth.response
       const { data, error } = await auth.db.from(table).select(select).eq('id', params.id as string).maybeSingle()
-      if (error) return json({ error: error.message }, 500)
+      if (error) return errorBase(error)
       if (!data) return json({ error: 'No encontrado.' }, 404)
       return json({ data })
     },
@@ -80,7 +80,7 @@ export function itemRoutes(options: CrudOptions): { GET: APIRoute; PUT: APIRoute
         .eq('id', params.id as string)
         .select(select)
         .maybeSingle()
-      if (error) return json({ error: error.message }, 500)
+      if (error) return errorBase(error)
       if (!data) return json({ error: 'No se pudo guardar: no existe o no tienes permiso.' }, 404)
       return json({ data })
     },
@@ -89,7 +89,7 @@ export function itemRoutes(options: CrudOptions): { GET: APIRoute; PUT: APIRoute
       if (!auth.ok) return auth.response
 
       const { data, error } = await auth.db.from(table).delete().eq('id', params.id as string).select('id')
-      if (error) return json({ error: error.message }, 500)
+      if (error) return errorBase(error)
       if (!data || data.length === 0) return json({ error: 'No se pudo eliminar: no existe o no tienes permiso.' }, 404)
       return json({ ok: true })
     },
@@ -158,7 +158,7 @@ export const MEDIA = {
 }
 export const EVENT_TICKET = {
   table: 'event_tickets',
-  fields: ['event_id', 'name', 'kind', 'description', 'includes', 'price', 'position', 'sold_out'],
+  fields: ['event_id', 'name', 'kind', 'description', 'includes', 'price', 'position', 'sold_out', 'capacity'],
   roles: STAFF,
   filters: ['event_id'],
   order: { column: 'position' },

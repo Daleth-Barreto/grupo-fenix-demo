@@ -9,7 +9,13 @@ const result = await verifyCertificate(folio)
 const issued = result?.issued_at ? new Date(result.issued_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' }) : null
 ---
 <BaseLayout title="Verificar constancia" description="Valida el folio de una constancia de Grupo Fénix.">
-  <main class="min-h-screen bg-background px-4 py-10 flex flex-col items-center">
+  <main class="min-h-screen bg-background px-4 pb-10 flex flex-col items-center">
+    <header class="w-full max-w-md flex items-center justify-between h-16 mb-4">
+      <a href="/verificar" class="inline-flex min-h-11 items-center gap-1 -ml-2 px-2 text-sm font-semibold text-primary">
+        <span class="material-symbols-outlined">arrow_back</span>Otro folio
+      </a>
+      <span class="font-bold text-primary text-[16px]">Grupo <span class="text-secondary">FÉNIX</span></span>
+    </header>
     <article id="verify-result" class="w-full max-w-md bg-surface rounded-3xl shadow-card border border-surface-variant/70 p-6 flex flex-col gap-3">
       {result === null && (
         <>

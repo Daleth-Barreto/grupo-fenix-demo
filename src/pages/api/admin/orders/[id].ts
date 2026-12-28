@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { requireRole, json, getServiceClient } from '../../../../lib/admin-auth'
+import { requireRole, json, errorBase, getServiceClient } from '../../../../lib/admin-auth'
 import { enrollFromOrder, expireFromOrder } from '../../../../lib/enrollment'
 import { appUrl, sendEmail } from '../../../../lib/email'
 
@@ -20,6 +20,9 @@ export const PUT: APIRoute = async ({ params, request, locals, url }) => {
   const { data: order, error: readError } = await auth.db.from('orders').select('id, user_id, metadata').eq('id', orderId).maybeSingle()
   if (readError) return json({ error: readError.message }, 500)
   if (!order) return json({ error: 'Orden no encontrada.' }, 404)
+  if (order.metadata?.capacity_managed === true) {
+    return json({ error: 'Esta orden tiene cupo reservado. Su estado se actualiza con el webhook de Stripe.' }, 409)
+  }
 
   let enrolledNow = false
   try {
@@ -34,7 +37,7 @@ export const PUT: APIRoute = async ({ params, request, locals, url }) => {
   }
 
   const { data, error } = await auth.db.from('orders').update({ status: body.status }).eq('id', orderId).select('id, status').maybeSingle()
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
   if (!data) return json({ error: 'No se pudo guardar: no tienes permiso.' }, 404)
 
   // El correo del comprador solo se puede leer con la llave de servicio.
