@@ -42,7 +42,7 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
             <h2 class="text-base font-bold text-primary">1. Traer el plano</h2>
             <label class="text-sm font-semibold" for="wix-url">Enlace del evento en Wix</label>
             <input id="wix-url" type="url" inputmode="url" placeholder="https://www.eventosgrupofenix.com/event-details/…" class="min-h-11 rounded-xl border border-outline-variant bg-surface px-3 text-sm" />
-            <button id="wix-importar" type="button" class="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary">Importar de Wix</button>
+            <button id="wix-importar" type="button" class="min-h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-on-primary">Importar de Wix</button>
             <label class="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-outline-variant px-4 text-sm font-semibold text-primary">
               Subir archivo (Wix o plano)<input id="archivo" type="file" accept="application/json,.json" class="sr-only" />
             </label>
@@ -367,7 +367,6 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       revision = servidor.revision
       diseno = servidor.design
       if (admin) {
-        iniciarAdmin()
         if (servidor.legacy) aviso('Este plano se guardó con la versión anterior. Vuelve a importarlo de Wix para actualizarlo.')
         else if (!diseno) aviso('Pega el enlace del evento en Wix o sube el archivo del plano.')
         else {
@@ -376,6 +375,8 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
           precios()
           infoWix()
         }
+        // Al final: si se llegó con un enlace de importar, la importación ya no la pisa el plano guardado.
+        iniciarAdmin()
         return
       }
       if (!diseno) return aviso('El plano de este congreso todavía no está listo.')
