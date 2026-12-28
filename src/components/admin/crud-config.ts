@@ -470,3 +470,10 @@ export const LESSON_TYPES: FieldOption[] = [
   { value: 'actividad', label: 'Actividad' },
   { value: 'recurso', label: 'Recurso' },
 ]
+
+const FEMENINOS = new Set(['transmisión', 'inscripción', 'constancia', 'entrada', 'sesión', 'encuesta', 'pregunta', 'plantilla', 'lección', 'actividad'])
+
+/** «Nueva sesión», «Nuevo aviso»: concuerda el adjetivo con el sustantivo. */
+export function nuevo(singular: string): string {
+  return `${FEMENINOS.has(singular) ? 'Nueva' : 'Nuevo'} ${singular}`
+}

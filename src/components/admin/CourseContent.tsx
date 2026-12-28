@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-fetch'
 import AdminForm from './AdminForm'
-import { LESSON_TYPES, type Field, type Row } from './crud-config'
+import { LESSON_TYPES, nuevo, type Field, type Row } from './crud-config'
 
 const KINDS = {
   modules: {
@@ -87,7 +87,7 @@ export default function CourseContent() {
 
   const controls = (kind: Kind, row: Row, extra: Row = {}) => (
     <span className="flex flex-wrap items-center gap-2">
-      <button type="button" data-action="edit" data-kind={kind} onClick={() => setEditing({ kind, row, defaults: {}, extra })} className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-[#dce2f3] text-primary min-h-[36px]">Editar</button>
+      <button type="button" data-action="edit" data-kind={kind} onClick={() => setEditing({ kind, row, defaults: {}, extra })} className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-surface-variant text-primary min-h-[36px]">Editar</button>
       {confirming === row.id ? (
         <button type="button" data-action="confirm-delete" onClick={() => remove(kind, row.id)} className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-error text-white min-h-[36px]">Sí, eliminar</button>
       ) : (
@@ -110,7 +110,7 @@ export default function CourseContent() {
     const config = KINDS[editing.kind]
     return (
       <AdminForm
-        title={`${editing.row ? 'Editar' : 'Nuevo'}: ${config.singular}`}
+        title={editing.row ? `Editar ${config.singular}` : nuevo(config.singular)}
         fields={config.fields}
         initial={editing.row ?? editing.defaults}
         onCancel={() => setEditing(null)}
@@ -135,18 +135,18 @@ export default function CourseContent() {
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
 
       {modules.map((module) => (
-        <section key={module.id} className="course-module bg-white rounded-2xl border border-[#dce2f3] shadow-sm p-4 sm:p-5 flex flex-col gap-3">
+        <section key={module.id} className="course-module bg-surface rounded-2xl border border-surface-variant shadow-sm p-4 sm:p-5 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-primary break-words">{module.title}</h2>
             {controls('modules', module, { course_id: courseId })}
           </div>
 
           {(module.lessons ?? []).map((lesson: Row) => (
-            <div key={lesson.id} className="course-lesson border-t border-[#dce2f3] pt-3 flex flex-col gap-2">
+            <div key={lesson.id} className="course-lesson border-t border-surface-variant pt-3 flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium text-primary break-words">{lesson.title}</p>
                 <span className="flex flex-wrap items-center gap-2">
-                  {lesson.type === 'quiz' && <a data-action="quiz" href={`/admin/cursos/cuestionario?id=${encodeURIComponent(lesson.id)}`} className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary text-white min-h-[36px] inline-flex items-center">Preguntas</a>}
+                  {lesson.type === 'quiz' && <a data-action="quiz" href={`/admin/cursos/cuestionario?id=${encodeURIComponent(lesson.id)}`} className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-navy text-white min-h-[36px] inline-flex items-center">Preguntas</a>}
                   {controls('lessons', lesson, { module_id: module.id })}
                 </span>
               </div>

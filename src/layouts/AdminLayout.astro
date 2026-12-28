@@ -27,20 +27,23 @@ const menuItems = [
 ---
 <BaseLayout title={`${title} | Admin`}>
   <AdminGuard client:load>
-    <div class="min-h-screen bg-[#f7f9fc]">
-      <header class="sticky top-0 z-50 bg-white border-b border-[#dce2f3] shadow-sm">
+    <div class="min-h-screen bg-background">
+      <header class="sticky top-0 z-50 bg-surface border-b border-surface-variant shadow-sm">
         <div class="px-4 sm:px-6 h-16 flex items-center justify-between">
           <div class="flex items-center gap-3">
             <button id="admin-menu-toggle" type="button" aria-label="Abrir menú" class="lg:hidden p-2 rounded-xl hover:bg-surface-container-low transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center">
               <span class="material-symbols-outlined">menu</span>
             </button>
-            <a href="/admin" class="flex items-center gap-2">
+            <a href="/admin" class="flex items-center gap-2 min-h-[44px]">
               <span class="font-bold text-primary text-[16px]">Grupo <span class="text-secondary">FÉNIX</span></span>
               <span class="hidden sm:inline text-xs px-2 py-0.5 bg-primary/10 text-primary rounded-full font-semibold">ADMIN</span>
             </a>
             {section && <span class="hidden md:inline text-sm text-outline">/ {section}</span>}
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1">
+            <button id="admin-tema" type="button" aria-label="Cambiar a tema oscuro" class="p-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center">
+              <span class="material-symbols-outlined text-[22px]">dark_mode</span>
+            </button>
             <a href="/app/inicio" class="flex items-center gap-1.5 text-sm text-on-surface-variant hover:text-primary px-3 py-2 rounded-xl hover:bg-surface-container-low transition-colors min-h-[44px]">
               <span class="material-symbols-outlined text-[20px]">smartphone</span>
               Ver la app
@@ -50,12 +53,12 @@ const menuItems = [
       </header>
 
       <div class="flex">
-        <aside id="admin-sidebar" class="fixed lg:sticky top-16 left-0 h-[calc(100vh-4rem)] w-72 bg-white border-r border-[#dce2f3] transform -translate-x-full lg:translate-x-0 transition-transform z-40 overflow-y-auto">
+        <aside id="admin-sidebar" class="fixed lg:sticky top-16 left-0 h-[calc(100vh-4rem)] w-72 bg-surface border-r border-surface-variant transform -translate-x-full lg:translate-x-0 transition-transform z-40 overflow-y-auto">
           <nav class="p-4 flex flex-col gap-1">
             {menuItems.map((item) => {
               const active = currentPath === item.href || (item.href !== '/admin' && currentPath.startsWith(item.href))
               return (
-                <a href={item.href} class:list={['flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all', active ? 'bg-primary text-white shadow-card' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary']}>
+                <a href={item.href} class:list={['flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all', active ? 'bg-navy text-white shadow-card' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary']}>
                   <span class="material-symbols-outlined text-[22px]" style={active ? "font-variation-settings: 'FILL' 1" : undefined}>{item.icon}</span>
                   <span class="text-sm font-medium">{item.label}</span>
                 </a>
@@ -75,6 +78,21 @@ const menuItems = [
     import { onAppReady } from '../utils/app-ready'
 
     onAppReady(() => {
+      // Botón de tema: alterna claro y oscuro con la misma preferencia que la app.
+      const tema = document.getElementById('admin-tema')
+      const pintarTema = () => {
+        const oscuro = document.documentElement.dataset.theme === 'dark'
+        const icono = tema?.querySelector('span')
+        if (icono) icono.textContent = oscuro ? 'light_mode' : 'dark_mode'
+        tema?.setAttribute('aria-label', oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro')
+      }
+      pintarTema()
+      tema?.addEventListener('click', () => {
+        const w = window as unknown as { fenixTheme?: { set: (v: string) => void } }
+        w.fenixTheme?.set(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+        pintarTema()
+      })
+
       const toggle = document.getElementById('admin-menu-toggle')
       const sidebar = document.getElementById('admin-sidebar')
       toggle?.addEventListener('click', () => {

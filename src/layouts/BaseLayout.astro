@@ -19,7 +19,6 @@ const imageUrl = new URL(image, Astro.url).href
         var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
         function read() { try { return localStorage.getItem('fenix-theme') || 'light' } catch (e) { return 'light' } }
         function apply() {
-          if (location.pathname === '/admin' || location.pathname.indexOf('/admin/') === 0) return
           var choice = read()
           var dark = choice === 'dark' || (choice === 'auto' && media && media.matches)
           if (dark) document.documentElement.setAttribute('data-theme', 'dark')

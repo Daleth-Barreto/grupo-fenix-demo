@@ -68,9 +68,9 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
       }}>
         <fieldset disabled={busy} className="space-y-3">
           <legend className="font-bold text-primary">¿Cómo quieres vender las entradas?</legend>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'local'} onChange={() => setMode('local')} /> Entradas simples</label>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={mode === 'wix'} onChange={() => setMode('wix')} /> Wix Events</label>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" checked={testing} onChange={() => setMode('seatjs')} /> Plano de asientos · Pago de prueba</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" className="h-5 w-5 shrink-0 accent-[#fe9511]" checked={mode === 'local'} onChange={() => setMode('local')} /> Entradas simples</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" className="h-5 w-5 shrink-0 accent-[#fe9511]" checked={mode === 'wix'} onChange={() => setMode('wix')} /> Wix Events</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" className="h-5 w-5 shrink-0 accent-[#fe9511]" checked={testing} onChange={() => setMode('seatjs')} /> Plano de asientos · Pago de prueba</label>
           {mode === 'wix' && <label className="block text-sm font-semibold">
             Enlace público del evento en Wix
             <input type="url" required value={url} onChange={(event) => setUrl(event.target.value)}
@@ -89,7 +89,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
             <p className="text-sm">Traemos el plano, los precios por zona y los lugares ya vendidos en Wix. Podrás revisarlo, bloquear asientos y ajustar precios antes de guardarlo.</p>
             {source.trim() && !importUrl && <p role="alert">Usa el enlace del evento en eventosgrupofenix.com/event-details/…</p>}
             <div className="flex flex-wrap gap-3">
-              {importUrl && <a href={`/app/boletera/${id}?modo=admin#importar=${encodeURIComponent(importUrl)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-on-primary">Buscar e importar plano</a>}
+              {importUrl && <a href={`/app/boletera/${id}?modo=admin#importar=${encodeURIComponent(importUrl)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-navy px-4 text-on-primary">Buscar e importar plano</a>}
               <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Abrir plano de asientos</a>
             </div>
           </div> : null}
@@ -101,8 +101,8 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
       </form>
       {saved === '' && mode === 'local' && <CrudManager section="tickets" scope={{ column: 'event_id', param: 'id' }} createLabel="Agregar tipo de entrada" />}
-      {!dirty && <a href={`/admin/eventos/asientos?id=${id}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary sm:self-end">
-        {saved || seatjs ? 'Continuar a publicación' : 'Continuar a asientos'}
+      {!dirty && <a href={`/admin/eventos/asientos?id=${id}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-navy px-5 text-sm font-semibold text-on-primary sm:self-end">
+        Continuar a asientos
       </a>}
     </>
   )

@@ -193,10 +193,10 @@ export default function SeatEditor({ eventId }: { eventId: string }) {
       {published !== null && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-surface-variant bg-surface p-4">
           {published ? (
-            <a className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary"
+            <a className="inline-flex min-h-11 items-center rounded-xl bg-navy px-4 text-sm font-semibold text-on-primary"
               href={`/boletos/${encodeURIComponent(eventId)}`}>Abrir boletera</a>
           ) : (
-            <button type="button" className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50"
+            <button type="button" className="min-h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-on-primary disabled:opacity-50"
               disabled={busy} onClick={() => void publishEvent()}>
               {usesWix || seats.length ? 'Publicar evento' : 'Publicar sin asientos numerados'}
             </button>
