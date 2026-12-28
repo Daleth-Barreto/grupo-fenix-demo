@@ -35,5 +35,3 @@ USUARIOS_PRUEBA.md
 # vercel
 .vercel/
 supabase/.temp/
-public/seatjs/
-src/generated/seatjs.mjs
