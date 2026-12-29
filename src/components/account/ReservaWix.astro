@@ -1,0 +1,59 @@
+---
+const {title}=Astro.props
+---
+<dialog id="revision-wix" aria-labelledby="titulo-reserva" class="m-auto w-full max-w-lg rounded-3xl bg-surface text-on-surface shadow-xl">
+  <form class="flex flex-col">
+    <header class="flex items-center justify-between gap-3 border-b border-outline-variant px-5 py-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-secondary" data-step></p>
+        <h2 class="text-xl font-bold" id="titulo-reserva">Tu reserva</h2>
+      </div>
+      <button type="button" data-close class="size-11 rounded-full bg-surface-container text-xl" aria-label="Cerrar y conservar el apartado">×</button>
+    </header>
+    <div class="min-h-0 overflow-y-auto px-5 py-4" data-scroll>
+      <p class="font-bold">{title}</p>
+      <p class="my-2 text-sm text-on-surface-variant">Apartado por <strong data-clock class="tabular-nums text-primary"></strong></p>
+      <div data-fields></div>
+      <section data-review>
+        <ul data-items class="divide-y divide-outline-variant"></ul>
+        <div class="border-t border-outline-variant pt-3">
+          <p data-delta class="mb-2 text-sm"></p>
+          <div class="flex flex-wrap justify-between gap-2 font-bold">
+            <span data-caption></span><span data-total></span>
+          </div>
+        </div>
+        <p class="mt-4 text-sm">Para recibir tus entradas en <b>Mis boletos</b>, usa este correo de compra</p>
+        <p class="break-all text-sm font-bold" data-email></p>
+        <fieldset data-buyer hidden disabled class="mt-3">
+          <label class="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked class="size-5" data-same />
+            Usar el nombre del primer asistente para la compra
+          </label>
+          <div data-identity hidden class="grid grid-cols-2 gap-2 text-sm">
+            <label>Nombre del comprador<input data-first required disabled autocomplete="given-name" maxlength="50" class="mt-1 min-h-12 w-full rounded-xl border border-outline-variant bg-surface p-2 text-base" /></label>
+            <label>Apellido del comprador<input data-last required disabled autocomplete="family-name" maxlength="50" class="mt-1 min-h-12 w-full rounded-xl border border-outline-variant bg-surface p-2 text-base" /></label>
+          </div>
+        </fieldset>
+      </section>
+      <p class="mt-4 text-sm text-on-surface-variant" data-hint></p>
+    </div>
+    <footer class="border-t border-outline-variant px-5 py-3">
+      <p role="alert" class="mb-1 text-sm text-error" data-error></p>
+      <div class="flex gap-2">
+        <button type="button" data-back class="min-h-12 px-3 font-semibold text-primary">Atrás</button>
+        <button type="submit" class="min-h-12 flex-1 rounded-2xl bg-primary px-3 font-bold text-on-primary disabled:opacity-50" data-next></button>
+      </div>
+      <button type="button" class="min-h-11 w-full text-sm font-semibold text-primary underline" data-skip>Completar directamente en Wix</button>
+    </footer>
+  </form>
+</dialog>
+<style>
+  dialog::backdrop {background:rgb(5 15 35 / .65)}
+  dialog, form {max-height:90dvh}
+  dialog[open]{overflow:hidden}
+  [data-scroll]{overscroll-behavior:contain}
+  footer {padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
+  @media(max-width:540px){
+    dialog {margin:auto 0 0; max-width:100%;border-radius:1.5rem 1.5rem 0 0}
+  }
+</style>

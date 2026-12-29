@@ -37,10 +37,14 @@ function setup(){
 test('Wix recibe un renglón por asiento y reanudar no vuelve a reservar',async()=>{
  const {opts,result,calls}=setup()
  const r=await wixCheckout(opts)
+ assert.deepEqual(r.items,[
+  {id:'B1',label:'VIP · Fila B · Asiento 1',cents:95000},
+  {id:'A1',label:'Luneta · Fila A · Asiento 1',cents:75000}
+ ])
  assert.equal(r.url,opts.source.wix.sourceUrl+'/ticket-form?reservationId='+result.id)
  opts.source.wix.occupied.push('A1')
  assert.equal((await wixCheckout(opts)).url,r.url)
- assert.equal((await wixCheckout({...opts,selection:undefined})).url,r.url)
+ assert.deepEqual(await wixCheckout({...opts,selection:undefined}),r)
  result.status='CONFIRMED'
  assert.equal((await wixCheckout({...opts,selection:undefined})).confirmed,true)
  assert.deepEqual(calls,['POST','GET','GET','GET'])

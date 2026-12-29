@@ -3,6 +3,7 @@ import { consultarWix, esWix } from '../../../lib/wix-disponibilidad'
 import type { Ocupacion } from '../../../lib/plano-wix'
 import { wixConfig } from '../../../lib/wix-config'
 import { wixCheckout, WixProblem } from '../../../lib/wix-reservas'
+import { reviewWix } from '../../../lib/wix-review'
 import Stripe from 'stripe'
 import { waitUntil } from '@vercel/functions'
 import { reconcile, seatStore, type Order } from '../../../lib/seat-orders'
@@ -136,7 +137,10 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         const source=await consultarWix(design)
         const result=await wixCheckout({config,event:id,buyer:userId,revision,run,source,plano:design.plano,
           blocked:new Set([...design.blocked,...used]),selection:resume?undefined:{seats:body.seats!,cents:body.cents!}}).finally(()=>{if(!resume) consultarWix.invalidate(design)})
-        return Response.json(result,{headers:{'Cache-Control':'private, no-store',Vary:'Authorization'}})
+        const {items,...reservation}=result
+        const review=items && result.url ? await reviewWix(config,design.wix!.eventId!,
+          new URL(result.url).searchParams.get('reservationId')!,email,items) : undefined
+        return Response.json({...reservation,review},{headers:{'Cache-Control':'private, no-store',Vary:'Authorization'}})
       }
       const base={revision,status,usadosArea,receipt,enabled:false}
       try {
