@@ -1,5 +1,10 @@
 import type { APIRoute } from 'astro'
+import { consultarWix, esWix } from '../../../lib/wix-disponibilidad'
+import type { Ocupacion } from '../../../lib/plano-wix'
+import { wixConfig } from '../../../lib/wix-config'
+import { wixCheckout, WixProblem } from '../../../lib/wix-reservas'
 import Stripe from 'stripe'
+import { waitUntil } from '@vercel/functions'
 import { reconcile, seatStore, type Order } from '../../../lib/seat-orders'
 import { requireRole, json } from '../../../lib/admin-auth'
 import { getEnv } from '../../../lib/server-env'
@@ -9,7 +14,7 @@ import { isEventPast } from '../../../utils/format'
 import { esPlano, expandirPlano, nombreAsiento, validarPlano, type Plano } from '../../../lib/plano'
 
 export const prerender = false
-type Design = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: { occupied: string[]; importedAt?: string } }
+type Design = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: Ocupacion }
 
 function amount(design: Pick<Design, 'prices'>, category: string) {
   const cents = Math.round((design.prices[category] ?? 0) * 100)
@@ -24,7 +29,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
   const id = params.id!
   const body = await request.json().catch(() => null) as {
     admin?: boolean; action?: string; design?: Design; revision?: number; seats?: string[]
-    areas?: Record<string, number>; session?: string; cancel?: boolean
+    areas?: Record<string, number>; session?: string; cancel?: boolean; cents?:number
   } | null
   if (!body || !/^[a-f0-9-]{36}$/i.test(id)) return json({ error: 'Solicitud inválida.' }, 400)
   const admin = Boolean(body.admin) || body.action === 'save'
@@ -32,11 +37,14 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
   // El cliente solo ve el plano cuando el congreso lo tiene activado.
   if (!admin && !event?.seatjs_enabled) return json({ error: 'Este congreso no vende lugares con plano.' }, 404)
   let userId = '', email = ''
-  if (admin || body.seats || body.session) {
+  const resume=body.action==='wix_resume'
+  let verified=false
+  if (admin || body.seats || body.session || resume) {
     const auth = await requireRole(request, locals, admin ? ['admin', 'instructor'] : ['student', 'instructor', 'admin'])
     if (!auth.ok) return auth.response
     userId = auth.userId
     email = auth.email
+    verified = auth.emailVerified
   }
   if (!getEnv('SEATJS_SERVER_KEY')) return json({ error: 'Falta configurar el servidor de mapas.' }, 503)
   const run = seatStore(id)
@@ -49,10 +57,20 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
     const usadosArea: Record<string, number> = Object.create(null)
     let receipt
     const used = new Set<string>()
+    // Priorizar al comprador y limitar la espera de terceros en mapas concurridos.
+    if (stripe) {
+      const pending = orders.filter(o=>o.state==='held' && o.session_id)
+      const owner = pending.find(o=>o.buyer===userId && o.session_id===body.session)
+      const sample = pending.filter(o=>o!==owner)
+      const offset = sample.length ? Math.floor(Date.now()/10000)*4 % sample.length : 0
+      const batch = [...sample.slice(offset),...sample.slice(0,offset)].slice(0,4)
+      // Nunca liberar una butaca antes de comprobar el estado del pago.
+      if (batch.length) waitUntil(Promise.allSettled(batch.map(o=>reconcile(stripe,{...o}))))
+      if (owner) await reconcile(stripe,owner,!!body.cancel).catch(()=>console.warn('[plano] conciliación pendiente'))
+    }
     for (const order of orders) {
       const own = Boolean(userId) && order.buyer === userId && body.session === order.session_id
-      // Un pago con problemas en Stripe no debe tumbar el mapa de todos.
-      if (stripe) await reconcile(stripe, order, own && Boolean(body.cancel)).catch((e) => console.error('[plano] conciliación', order.id, e instanceof Error ? e.message : ''))
+
       const seats: string[] = []
       const areas: Record<string, number> = Object.create(null)
       for (const place of order.seats) {
@@ -76,6 +94,9 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       }
       const errores = validarPlano(draft.plano)
       if (errores.length) return json({ error: errores[0] }, 400)
+      if (orders.some(o=>o.state==='paid') && (!design || JSON.stringify(draft.plano)!==JSON.stringify(design.plano))) {
+        return json({error:'Hay ventas. Conserva el plano original y cambia solo precios o bloqueos.'},409)
+      }
       const { seats, areas } = expandirPlano(draft.plano)
       const ids = new Set(seats.map((s) => s.id))
       if (draft.blocked.some((b) => typeof b !== 'string' || !ids.has(b))) return json({ error: 'Hay asientos bloqueados que no existen en el plano.' }, 400)
@@ -91,13 +112,48 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         }
       }
       if (![...seats, ...areas].some((l) => prices[l.category] !== null)) return json({ error: 'Pon precio al menos a una zona.' }, 400)
-      const wix = draft.wix ? { occupied: [...new Set(draft.wix.occupied)], importedAt: typeof draft.wix.importedAt === 'string' ? draft.wix.importedAt : undefined } : undefined
-      return json(await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)], wix } }))
+      if (esWix(draft)) {
+        if (design?.wix?.eventId && design.wix.eventId!==draft.wix?.eventId && orders.length)
+          return json({error:'No puedes reasignar un plano con pedidos.'},409)
+        let source
+        try { source=await consultarWix(draft) } catch(e) {
+          const msg=e instanceof Error ? e.message : ''
+          return json({error:/^(Vuelve a importar|El evento o la distribución)/.test(msg)?msg:'No se pudo validar la disponibilidad en Wix. Intenta de nuevo.'},409)
+        }
+        return json(await run('save',{revision:body.revision,design:{plano:draft.plano,prices:source.prices,blocked:[...new Set(draft.blocked)],wix:source.wix}}))
+      }
+      return json(await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)] } }))
     }
 
-    if (!body.seats) {
-      return json({ revision, design, legacy: Boolean(loaded.design) && !design, status, usadosArea, receipt, enabled: Boolean(stripe) })
+    if (design && esWix(design)) {
+      const config=wixConfig()
+      const direct=!!(config && design.wix?.eventId && config.events[design.wix.eventId]===id && event && !isEventPast(event.date_end))
+      if(body.seats || resume) {
+        if(!direct || !config || admin || body.revision!==revision || (!resume && body.action!=='wix_reserve'))
+          return json({error:'Verifica el evento y actualiza el mapa antes de reservar.'},409)
+        if(!verified || !email) return json({error:'Verifica tu correo antes de reservar en Wix.'},403)
+        if(Object.keys(body.areas??{}).length || (resume && body.seats)) return json({error:'Selección inválida.'},400)
+        const source=await consultarWix(design)
+        const result=await wixCheckout({config,event:id,buyer:userId,revision,run,source,plano:design.plano,
+          blocked:new Set([...design.blocked,...used]),selection:resume?undefined:{seats:body.seats!,cents:body.cents!}}).finally(()=>{if(!resume) consultarWix.invalidate(design)})
+        return Response.json(result,{headers:{'Cache-Control':'private, no-store',Vary:'Authorization'}})
+      }
+      const base={revision,status,usadosArea,receipt,enabled:false}
+      try {
+        const {wix,prices,link}=await consultarWix(design)
+        return json({...base,design:{...design,wix,prices},wixLink:link,wixDirect:direct,enabled:direct})
+      } catch(e) {
+        const msg=e instanceof Error?e.message:''
+        const syncError=admin && /^(Vuelve a importar|El evento o la distribución)/.test(msg)?msg:
+          'No se pudo confirmar la disponibilidad en Wix. Compra pausada.'
+        return json({...base,design:admin?design:null,syncError})
+      }
     }
+    if (resume || body.action==='wix_reserve') return json({error:'Cambió el canal de venta. Recarga el evento.'},409)
+    if (!body.seats) {
+      return json({ revision, design, legacy: Boolean(loaded.design) && !design, status, usadosArea, receipt, enabled: Boolean(stripe) && !event?.wix_event_url })
+    }
+    if (event?.wix_event_url) return json({error:'Este evento tiene venta en Wix. Desactiva ese canal antes de usar el plano.'},409)
     if (!stripe) return json({ error: 'Falta la clave de Stripe de prueba.' }, 503)
     if (!event || isEventPast(event.date_end) || !design || body.revision !== revision) {
       return json({ error: 'El mapa cambió o el evento ya no está disponible. Recarga la página.' }, 409)
@@ -157,7 +213,9 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       return json({ error: err instanceof Stripe.errors.StripeAuthenticationError ? 'Stripe rechazó la clave de prueba.' : 'Stripe no pudo abrir el pago de prueba. Inténtalo de nuevo.' }, 502)
     }
   } catch (error) {
+    if(error instanceof WixProblem) return json({error:error.message},error.status)
     const message = error instanceof Error ? error.message : ''
+    if (message.includes('Plano con ventas')) return json({error:'Ya existen ventas. No se puede sustituir el plano.'},409)
     if (message.includes('apartad')) return json({ error: 'Hay lugares apartados. Actualiza el mapa o termina el pago pendiente.' }, 409)
     if (message.includes('Versión')) return json({ error: 'Otro administrador cambió el plano. Recarga antes de guardar.' }, 409)
     console.error('[plano]', message.slice(0, 200))

@@ -21,19 +21,46 @@ create table if not exists fenix_seats.tickets (
   order_id uuid not null references fenix_seats.orders(id) on delete cascade,
   place text not null, unique(order_id,place)
 );
+alter table fenix_seats.tickets add column if not exists sent_at timestamptz;
+alter table fenix_seats.tickets add column if not exists claimed_at timestamptz;
 insert into fenix_seats.tickets(order_id,place)
 select id,p from fenix_seats.orders cross join lateral unnest(seats) p where state='paid'
 on conflict do nothing;
+
+-- Solo coordinación de reintentos del comprador. Wix conserva el inventario y el pago.
+create table if not exists fenix_seats.wix_pending (
+  event_id uuid references public.events(id) on delete cascade,
+  buyer uuid not null, attempt uuid not null, seats text[] not null,
+  reservation uuid, expires timestamptz not null, primary key(event_id,buyer)
+);
+revoke all on fenix_seats.wix_pending from public,anon,authenticated;
 
 create or replace function public.fenix_seatjs(token text, operation text, eid uuid, args jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   current_map fenix_seats.maps;
+  pending fenix_seats.wix_pending;
   item fenix_seats.orders;
   selected text[];
+  mails jsonb;
 begin
   if not exists (select 1 from fenix_seats.settings where digest=encode(sha256(convert_to(token,'UTF8')),'hex')) then
     raise exception 'Sin permiso';
+  end if;
+  if operation='mail' then
+    with claimed as (
+      update fenix_seats.tickets t set claimed_at=now() from fenix_seats.orders o
+      where t.order_id=o.id and o.event_id=eid and o.id=(args->>'id')::uuid
+        and o.session_id=args->>'session' and o.state='paid'
+        and t.sent_at is null and (t.claimed_at is null or t.claimed_at < now()-interval '2 minutes')
+      returning t.code,coalesce(o.labels->>t.place,t.place) as place
+    ) select coalesce(jsonb_agg(to_jsonb(c)),'[]') into mails from claimed c;
+    return mails;
+  elsif operation='mail_done' then
+    update fenix_seats.tickets t set sent_at=case when (args->>'sent')::boolean then now() end, claimed_at=null
+    from fenix_seats.orders o where o.id=t.order_id and o.event_id=eid and o.id=(args->>'id')::uuid
+      and t.code=(args->>'code')::uuid and t.sent_at is null;
+    return '{}'::jsonb;
   end if;
   if operation='wallet' then
     return jsonb_build_object(
@@ -52,9 +79,37 @@ begin
   select * into current_map from fenix_seats.maps where event_id=eid;
   update fenix_seats.orders set state='released' where event_id=eid and state='held'
     and session_id is null and created_at < now()-interval '5 minutes';
-  if operation='save' then
+  if operation in ('wix_begin','wix_attach','wix_clear','wix_lookup','save') then
+    delete from fenix_seats.wix_pending where event_id=eid and expires<=now();
+  end if;
+  if operation in ('wix_begin','wix_lookup') then
+    if current_map.revision is distinct from (args->>'revision')::int or
+       nullif(current_map.design#>>'{wix,eventId}','') is null then raise exception 'Versión distinta'; end if;
+    select * into pending from fenix_seats.wix_pending where event_id=eid and buyer=(args->>'buyer')::uuid;
+    if found or operation='wix_lookup' then return coalesce(to_jsonb(pending),'{}'::jsonb); end if;
+    insert into fenix_seats.wix_pending(event_id,buyer,attempt,seats,expires)
+      values(eid,(args->>'buyer')::uuid,(args->>'attempt')::uuid,array(select jsonb_array_elements_text(args->'seats')),now()+interval '90 seconds')
+      returning * into pending;
+    return to_jsonb(pending);
+  elsif operation='wix_attach' then
+    update fenix_seats.wix_pending set reservation=(args->>'reservation')::uuid,expires=(args->>'expires')::timestamptz
+      where event_id=eid and buyer=(args->>'buyer')::uuid and attempt=(args->>'attempt')::uuid and reservation is null;
+    if not found then raise exception 'Apartado vencido'; end if;
+    return '{}'::jsonb;
+  elsif operation='wix_clear' then
+    delete from fenix_seats.wix_pending where event_id=eid and buyer=(args->>'buyer')::uuid and attempt=(args->>'attempt')::uuid;
+    return '{}'::jsonb;
+  elsif operation='save' then
+    if exists(select 1 from fenix_seats.wix_pending where event_id=eid) then raise exception 'Hay apartados activos'; end if;
     if coalesce(current_map.revision,0) <> (args->>'revision')::int then raise exception 'Versión distinta'; end if;
     if exists(select 1 from fenix_seats.orders where event_id=eid and state='held') then raise exception 'Hay apartados activos'; end if;
+    -- Las referencias de pedidos pagados pertenecen a esta geometría. No aceptar
+    -- otra identidad para la misma butaca, incluso con dos admins simultáneos.
+    if exists(select 1 from fenix_seats.orders where event_id=eid and state='paid') and
+       (current_map.design->'plano' is distinct from args->'design'->'plano'
+        or current_map.design->'plano' is null) then
+      raise exception 'Plano con ventas: solo puedes cambiar precios y bloqueos';
+    end if;
     insert into fenix_seats.maps(event_id,design) values(eid,args->'design')
     on conflict(event_id) do update set design=excluded.design,revision=fenix_seats.maps.revision+1
     returning * into current_map;
@@ -63,8 +118,15 @@ begin
     return jsonb_build_object('revision',coalesce(current_map.revision,0),'design',current_map.design,
       'orders',coalesce((select jsonb_agg(to_jsonb(o)) from fenix_seats.orders o where event_id=eid and state <> 'released'),'[]'));
   elsif operation='hold' then
+    if jsonb_typeof(current_map.design->'wix')='object' or exists(
+      select 1 from jsonb_array_elements(current_map.design->'plano'->'zonas') z where z->>'clave' like 'wix-%'
+    ) then raise exception 'Reserva exclusiva en Wix'; end if;
     if current_map.revision is distinct from (args->>'revision')::int then raise exception 'Versión distinta'; end if;
     select array_agg(s) into selected from jsonb_array_elements_text(args->'seats') s;
+    if coalesce(cardinality(selected),0) not between 1 and 8
+      or cardinality(selected) <> (select count(distinct s) from unnest(selected) s) then
+      raise exception 'Selección inválida';
+    end if;
     if exists(select 1 from fenix_seats.orders where event_id=eid and state <> 'released' and seats && selected)
       or (select count(*) from fenix_seats.orders where event_id=eid and buyer=(args->>'buyer')::uuid and state='held') >= 2
       then raise exception 'Lugar apartado o límite de apartados'; end if;

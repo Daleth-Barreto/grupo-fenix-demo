@@ -6,13 +6,13 @@ import SeatMap, { loadEventSeats, seatLabel, type Seat } from './SeatMap'
 type Props = { eventId: string; courseId?: undefined; ticketId?: string; isReservation?: boolean } | { courseId: string; eventId?: undefined; ticketId?: undefined; isReservation?: undefined }
 
 // La tarjeta se captura en la página de Stripe: la app nunca recibe esos datos.
-export default function CheckoutForm({ eventId, courseId, ticketId, isReservation }: Props) {
+export default function CheckoutForm({ eventId, courseId, ticketId, isReservation, test }: Props & {test:boolean}) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [seats, setSeats] = useState<Seat[] | null>(null)
   const [seatError, setSeatError] = useState('')
   const [selectedId, setSelectedId] = useState<string>()
-  const hasTicket = Boolean(eventId && ticketId)
+  const hasTicket = Boolean(!test && eventId && ticketId)
   const selected = seats?.find((seat) => seat.id === selectedId && ['disponible', 'propio'].includes(seat.status))
   // Candado inmediato contra el doble clic: el estado de React tarda un render en desactivar el botón.
   const enviando = useRef(false)
@@ -30,7 +30,7 @@ export default function CheckoutForm({ eventId, courseId, ticketId, isReservatio
   }, [])
 
   useEffect(() => {
-    if (!eventId || !ticketId) return
+    if (test || !eventId || !ticketId) return
     let active = true
     async function refresh() {
       try {
@@ -49,7 +49,7 @@ export default function CheckoutForm({ eventId, courseId, ticketId, isReservatio
       active = false
       window.clearInterval(interval)
     }
-  }, [eventId, ticketId])
+  }, [eventId, ticketId, test])
 
   const needsSeat = Boolean(seats?.length)
   const cannotPay = loading || (hasTicket && (!seats || Boolean(seatError))) || (needsSeat && !selected)
@@ -96,7 +96,7 @@ export default function CheckoutForm({ eventId, courseId, ticketId, isReservatio
       <div className="bg-surface rounded-3xl p-5 shadow-sm border border-surface-variant/70 flex gap-3">
         <span className="material-symbols-outlined text-secondary text-[22px]">lock</span>
         <p className="text-sm text-on-surface-variant leading-relaxed">
-          Te llevaremos a la página segura de Stripe para completar tu pago. {isReservation ? 'Este es tu primer pago: después te contactamos para completar tu inscripción.' : 'Tu inscripción se confirma cuando el pago se acredita.'}
+          {test ? 'Stripe en modo de prueba. Usa una tarjeta de prueba. No habrá cargos, reservas ni accesos reales.' : isReservation ? 'Este es tu primer pago: después te contactamos para completar tu inscripción.' : 'Tu inscripción se confirma cuando el pago se acredita.'}
         </p>
       </div>
 
@@ -104,7 +104,7 @@ export default function CheckoutForm({ eventId, courseId, ticketId, isReservatio
 
       <button type="submit" disabled={cannotPay}
         className="w-full bg-secondary hover:bg-secondary-deep text-on-secondary font-semibold text-[15px] py-4 rounded-2xl min-h-[52px] shadow-card transition-all active:scale-[0.98] disabled:opacity-60">
-        {loading ? 'Conectando con Stripe…' : 'Continuar al pago'}
+        {loading ? 'Conectando con Stripe…' : test ? 'Probar pago en Stripe' : 'Continuar al pago'}
       </button>
     </form>
   )

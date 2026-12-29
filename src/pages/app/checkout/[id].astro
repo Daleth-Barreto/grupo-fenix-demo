@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import { checkoutTest } from '../../../lib/stripe-server'
 import CheckoutForm from '../../../components/checkout/CheckoutForm'
 import { getEvent, listTickets } from '../../../lib/catalog'
 import { formatPrice } from '../../../utils/format'
@@ -39,7 +40,7 @@ if (tickets.length > 0 && !ticket) return Astro.redirect(`/app/congresos/${event
       </section>
 
       <div data-if-upcoming>
-        <CheckoutForm client:load eventId={event.id} ticketId={ticket?.id} isReservation={ticket?.kind === 'reservacion'} />
+        <CheckoutForm test={checkoutTest()} client:load eventId={event.id} ticketId={ticket?.id} isReservation={ticket?.kind === 'reservacion'} />
       </div>
       <p data-if-past style="display:none" class="text-sm font-semibold text-on-surface-variant text-center">Este evento ya finalizó.</p>
     </main>
