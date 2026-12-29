@@ -15,6 +15,7 @@ const COPY: Record<State, { icon: string; title: string; text: string }> = {
 
 // Muestra lo que Stripe confirma para esta sesión, no lo que dice la URL.
 export default function CheckoutResult() {
+  const [test,setTest]=useState(false)
   const [state, setState] = useState<State>('checking')
   const [event, setEvent] = useState<PaidEvent | null>(null)
 
@@ -27,14 +28,15 @@ export default function CheckoutResult() {
     adminFetch(`/api/checkout/status?session_id=${encodeURIComponent(sessionId)}`)
       .then(async (res) => {
         if (!res.ok) return setState('unknown')
-        const body = (await res.json()) as { paid: boolean; event?: PaidEvent | null }
+        const body = (await res.json()) as { test?:boolean; paid: boolean; event?: PaidEvent | null }
+        setTest(!!body.test)
         setState(body.paid ? 'paid' : 'unpaid')
         if (body.paid && body.event) setEvent(body.event)
       })
       .catch(() => setState('unknown'))
   }, [])
 
-  const copy = COPY[state]
+  const copy = test ? {icon:state==='paid'?'check_circle':'schedule',title:state==='paid'?'Pago de prueba confirmado':'Prueba pendiente',text:'Simulación de Stripe. No hubo cargo real, inscripción ni emisión de entrada válida.'} : COPY[state]
   return (
     <>
       <div className="w-24 h-24 rounded-full bg-surface-container flex items-center justify-center mb-6">

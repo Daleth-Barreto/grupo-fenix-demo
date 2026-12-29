@@ -49,7 +49,7 @@ export async function readWixPlan(value: string) {
           const amount = Number(price?.amount)
           prices['wix-' + category.id] = price?.currency === 'MXN' && Number.isFinite(amount) && amount >= 10 ? amount : null
         }
-        return {plan:result.plan, places:result.places, prices, importedAt:new Date().toISOString()}
+        return {sourceUrl:url,plan:result.plan, places:result.places, prices, importedAt:new Date().toISOString()}
       }
       if (await button.isVisible() && !await page.locator('[role="dialog"]').count() &&
         /^seleccionar entradas$/i.test((await button.innerText()).trim())) {

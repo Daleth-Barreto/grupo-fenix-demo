@@ -8,9 +8,9 @@ type WixElemento = {
   uiProperties?: { x?: number; y?: number; width?: number; height?: number; rotationAngle?: number; shapeType?: string; text?: string; fontSize?: number }
   multiRowProperties?: { curved?: boolean; curveRadius?: number; curveAngleFrom?: number; curveAngleTo?: number; rows?: { title?: string; capacity?: number }[] }
 }
-type WixPlan = { title?: string; totalCapacity?: number; categories?: { id: number; title?: string; config?: { color?: string } }[]; sections?: { title?: string | null; elements?: WixElemento[] }[] }
-export type ImportacionWix = { plan: WixPlan; places?: { placeId: string; occupied: number }[]; prices?: Record<string, number | null>; importedAt?: string }
-export type Ocupacion = { occupied: string[]; importedAt?: string }
+type WixPlan = { externalId?: string; title?: string; totalCapacity?: number; categories?: { id: number; externalId?: string; title?: string; config?: { color?: string } }[]; sections?: { title?: string | null; elements?: WixElemento[] }[] }
+export type ImportacionWix = { sourceUrl?: string; plan: WixPlan; places?: { placeId: string; occupied: number }[]; prices?: Record<string, number | null>; importedAt?: string }
+export type Ocupacion = { sourceUrl?: string; eventId?: string; occupied: string[]; importedAt?: string }
 
 const PALETA = ['#f59e0b', '#10b981', '#0ea5e9', '#a855f7', '#ef4444', '#64748b', '#ec4899', '#84cc16']
 const redondear = (n: number) => Math.round(n * 10) / 10
@@ -115,7 +115,7 @@ export function planoDesdeWix(datos: ImportacionWix): { plano: Plano; precios: R
     if (estado.size !== ids.size || [...ids].some((id) => ![0, 1].includes(estado.get(id) as number))) {
       throw Error('La disponibilidad de Wix no coincide con el plano. Vuelve a importar.')
     }
-    wix = { occupied: [...ids].filter((id) => estado.get(id) === 1), importedAt: datos.importedAt }
+    wix = { ...(datos.sourceUrl ? {sourceUrl:datos.sourceUrl,eventId:plan.externalId?.split(':').pop()} : {}), occupied: [...ids].filter((id) => estado.get(id) === 1), importedAt: datos.importedAt }
   }
   return { plano, precios, wix }
 }

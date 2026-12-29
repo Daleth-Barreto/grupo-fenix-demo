@@ -20,19 +20,21 @@ export function seatStore(eid: string | null) {
 export async function reconcile(stripe: Stripe, order: Order, cancel = false) {
   if (!order.session_id || order.state !== 'held') return
   let session = await stripe.checkout.sessions.retrieve(order.session_id)
-  if (session.livemode || !session.id.startsWith('cs_test_') || session.metadata?.seatjs_order !== order.id ||
+  if (session.id !== order.session_id || session.metadata?.seatjs_event !== order.event_id || session.livemode || !session.id.startsWith('cs_test_') || session.metadata?.seatjs_order !== order.id ||
       session.amount_total !== order.total || session.currency !== 'mxn') throw Error('Sesión incorrecta')
   if (cancel && session.status === 'open') session = await stripe.checkout.sessions.expire(session.id)
-  if (session.status === 'complete' && session.payment_status === 'paid') order.state = 'paid'
-  else if (session.status === 'expired') order.state = 'released'
-  if (order.state !== 'held') await seatStore(order.event_id)(order.state,{id:order.id,session:session.id})
+  const state=session.status==='complete' && session.payment_status==='paid' ? 'paid' : session.status==='expired' ? 'released' : null
+  if (state) {
+    await seatStore(order.event_id)(state,{id:order.id,session:session.id})
+    order.state=state
+  }
 }
 
-type Boleto = { code: string; place: string; title: string; date: string; location: string | null }
+type Boleto = { code: string; place: string }
 
 /**
  * Manda por correo un boleto con QR por cada lugar pagado de la orden.
- * Los boletos se buscan en la cartera del comprador y se filtran por evento y por los lugares de esta orden.
+ * Se reclaman por orden y sesión para no repetirlos al recibir de nuevo el webhook.
  */
 export async function enviarBoletosAsiento(session: Stripe.Checkout.Session, order: Order, origin: string): Promise<number> {
   const to = session.customer_details?.email ?? session.customer_email
@@ -42,9 +44,8 @@ export async function enviarBoletosAsiento(session: Stripe.Checkout.Session, ord
   ])
   const event = await getEvent(order.event_id)
   if (!event) return 0
-  const wallet = await seatStore(null)('wallet', { buyer: order.buyer }) as { tickets: Boleto[] }
-  const lugares = new Set(order.seats.map((s) => order.labels?.[s] ?? s))
-  const boletos = wallet.tickets.filter((t) => t.title === event.title && lugares.has(t.place))
+  const store = seatStore(order.event_id)
+  const boletos = await store('mail',{id:order.id,session:session.id}) as Boleto[]
   let enviados = 0
   for (const b of boletos) {
     const html = ticketEmailHtml({
@@ -60,7 +61,10 @@ export async function enviarBoletosAsiento(session: Stripe.Checkout.Session, ord
       ticketCode: b.code,
       coverImage: event.image_url,
     })
-    if (await sendHtmlEmail(to, `Tu boleto de prueba: ${event.title} · ${b.place}`, html)) enviados++
+    const sent = await sendHtmlEmail(to, `Tu boleto de prueba: ${event.title} · ${b.place}`, html, 'seat-'+b.code)
+    await store('mail_done',{id:order.id,code:b.code,sent})
+    if (sent) enviados++
   }
+  if (enviados!==boletos.length) throw Error('Entrega pendiente')
   return enviados
 }

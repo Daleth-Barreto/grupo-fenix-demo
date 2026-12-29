@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-fetch'
 import { wixTicketsUrl } from '../../lib/wix-event'
 
-type Evento = { title?: string; wix_event_url?: string | null; seatjs_enabled?: boolean }
+type Evento = { title?: string; wix_event_url?: string | null; seatjs_enabled?: boolean; published?: boolean }
 
-// Paso 3 del evento: solo lleva al plano de asientos propio (la boletera de cuadrícula anterior ya no se usa).
+const caja = 'flex flex-col gap-3 rounded-2xl border border-surface-variant bg-surface p-5'
+const boton = 'inline-flex min-h-12 items-center justify-center rounded-xl bg-navy px-5 text-sm font-semibold text-on-primary'
+const liga = 'inline-flex min-h-11 items-center text-sm font-semibold text-primary underline'
+
+// Paso 3 del evento: muestra cómo se vende y, si sigue en borrador, permite publicarlo.
 export default function PasoAsientos({ eventId }: { eventId: string }) {
   const id = encodeURIComponent(eventId)
   const [evento, setEvento] = useState<Evento | null>(null)
@@ -22,17 +26,22 @@ export default function PasoAsientos({ eventId }: { eventId: string }) {
     return () => controller.abort()
   }, [id])
 
-  const caja = 'flex flex-col gap-3 rounded-2xl border border-surface-variant bg-surface p-5'
-  const boton = 'inline-flex min-h-12 items-center justify-center rounded-xl bg-navy px-5 text-sm font-semibold text-on-primary'
-  const liga = 'inline-flex min-h-11 items-center text-sm font-semibold text-primary underline'
-
   if (error) return <p role="alert" className="text-sm text-error">{error}</p>
   if (!evento) return <p className="text-sm text-on-surface-variant">Cargando…</p>
 
+  return (
+    <div className="flex flex-col gap-4">
+      <FormaDeVenta id={id} evento={evento} />
+      <Publicar id={id} publicado={evento.published === true} onPublicado={() => setEvento({ ...evento, published: true })} />
+    </div>
+  )
+}
+
+function FormaDeVenta({ id, evento }: { id: string; evento: Evento }) {
   if (evento.seatjs_enabled) return (
     <section className={caja}>
       <h2 className="font-bold text-primary">Plano de asientos</h2>
-      <p className="text-sm text-on-surface-variant">Aquí importas el auditorio desde Wix, pones el precio de cada zona y bloqueas los lugares que no se venden (cortesías, cámaras). Los cambios se ven en la app en cuanto guardas.</p>
+      <p className="text-sm text-on-surface-variant">Crea filas a mano, sube una foto del plano o importa desde Wix. Revisa precios, numeración y bloqueos. Tras la primera venta solo podrás cambiar precios y bloqueos.</p>
       <div className="flex flex-wrap items-center gap-3">
         <a href={`/app/boletera/${id}?modo=admin`} className={boton}>Abrir plano de asientos</a>
         <a href={`/app/boletera/${id}`} target="_blank" rel="noopener noreferrer" className={liga}>Ver como cliente</a>
@@ -59,6 +68,55 @@ export default function PasoAsientos({ eventId }: { eventId: string }) {
         <a href="/admin/eventos" className={boton}>Terminar</a>
         <a href={`/admin/eventos/entradas?id=${id}`} className={liga}>Cambiar forma de venta</a>
       </div>
+    </section>
+  )
+}
+
+// Publicar avisa a todos los usuarios (trigger notify_new_event), por eso pide una confirmación explícita.
+function Publicar({ id, publicado, onPublicado }: { id: string; publicado: boolean; onPublicado: () => void }) {
+  const [confirmado, setConfirmado] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [aviso, setAviso] = useState('')
+
+  async function publicar() {
+    if (!confirmado) return setAviso('Marca la casilla para confirmar que quieres publicarlo.')
+    setOcupado(true)
+    setAviso('')
+    try {
+      const response = await adminFetch(`/api/admin/events/${id}`, { method: 'PUT', body: JSON.stringify({ published: true }) })
+      const body = await response.json().catch(() => null) as { data?: Evento; error?: string } | null
+      if (!response.ok || body?.data?.published !== true) throw new Error(body?.error || 'No se pudo publicar el evento.')
+      onPublicado()
+      setAviso('Evento publicado. Ya aparece en la app.')
+    } catch (err) {
+      setAviso(err instanceof Error ? err.message : 'No se pudo publicar el evento.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  if (publicado) return (
+    <section className={caja}>
+      <h2 className="font-bold text-primary">Evento publicado</h2>
+      <p className="text-sm text-on-surface-variant">Ya está visible en la app.</p>
+      {aviso && <p role="status" className="text-sm text-on-surface-variant">{aviso}</p>}
+    </section>
+  )
+
+  return (
+    <section className={caja}>
+      <h2 className="font-bold text-primary">Publicar evento</h2>
+      <p className="text-sm text-on-surface-variant">Sigue en borrador: nadie lo ve en la app. Al publicarlo aparece en Congresos y <strong>se envía un aviso a todos los usuarios</strong>, así que revisa antes fechas, precios y forma de venta.</p>
+      <label className="flex min-h-11 items-center gap-2 text-sm text-on-surface">
+        <input type="checkbox" className="h-5 w-5" checked={confirmado} onChange={(e) => { setConfirmado(e.currentTarget.checked); setAviso('') }} />
+        Revisé el evento y quiero avisar a todos
+      </label>
+      <div>
+        <button type="button" disabled={ocupado} onClick={() => void publicar()} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-secondary px-5 text-sm font-semibold text-on-secondary disabled:opacity-60">
+          {ocupado ? 'Publicando…' : 'Publicar evento'}
+        </button>
+      </div>
+      {aviso && <p role="status" className="text-sm text-on-surface-variant">{aviso}</p>}
     </section>
   )
 }

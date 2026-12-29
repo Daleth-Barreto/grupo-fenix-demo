@@ -1,0 +1,83 @@
+<div id="herramientas" class="space-y-3">
+  <div class="grid grid-cols-2 gap-2">
+    <button type="button" id="nuevo">Crear desde cero</button>
+    <label class="foto-btn">Usar foto<input type="file" id="foto" class="sr-only" accept="image/png,image/jpeg,image/webp" /></label>
+  </div>
+  <div id="revision-foto" hidden>
+    <p>Usa una foto frontal del plano con butacas separadas. Recorta títulos y bordes. La foto se procesa en tu dispositivo.</p>
+    <canvas id="muestra" class="w-full rounded-xl my-2"></canvas>
+    <label>Contraste mínimo<input type="range" id="contraste" min="12" max="150" value="45"/></label>
+    <label>Agrupar en filas<input type="range" id="tolerancia" min="10" max="200" value="70"/></label>
+    <p id="conteo" role="status"></p>
+    <p>Toca para agregar o quitar marcas. Ajustar el contraste reinicia las marcas. Verifica las filas y el aforo antes de guardar.</p>
+    <button id="usar-foto">Crear borrador</button>
+    <button id="cerrar-foto">Cancelar</button>
+  </div>
+  <p id="herramientas-estado" role="status" class="text-sm font-semibold"></p>
+  <details id="editor-plano" hidden>
+    <summary class="min-h-11 py-3 font-bold cursor-pointer">Editar auditorio</summary>
+    <label>Nombre del auditorio<input id="nombre-plano" maxlength="160" value="Mi auditorio"/></label>
+    <button id="renombrar">Guardar nombre</button>
+    <div class="flex gap-2">
+      <button id="deshacer">Deshacer</button>
+      <button id="ir-mapa">Ver mapa</button>
+    </div>
+    <fieldset>
+      <legend>Zona</legend>
+      <select id="zona-activa" aria-label="Zona activa"></select>
+      <div class="grid grid-cols-[1fr_56px] gap-2">
+        <input id="nombre-zona" maxlength="80" placeholder="Nombre" aria-label="Nombre de zona"/>
+        <input id="color-zona" type="color" value="#219b83" aria-label="Color de zona"/>
+      </div>
+      <div class="flex gap-1"><button id="agregar-zona">Añadir</button><button id="editar-zona">Editar</button><button id="borrar-zona">Quitar</button></div>
+    </fieldset>
+    <fieldset>
+      <legend>Filas y butacas</legend>
+      <label>Fila que quieres editar<select id="fila-activa"></select></label>
+      <div class="grid grid-cols-2 gap-2">
+        <label>Fila inicial<input id="fila" maxlength="20" value="A"/></label>
+        <label>Cuántas filas<input id="filas" type="number" min="1" max="100" value="1"/></label>
+        <label>Butacas por fila<input id="cantidad" type="number" min="1" max="200" value="12"/></label>
+        <label>Primer número<input id="inicio" type="number" min="1" max="9999" value="1"/></label>
+        <label>Separación<input id="paso" type="number" value="36" min="26" max="200"/></label>
+        <label>Curva<input id="curva" type="number" value="0" min="-500" max="500"/></label>
+        <label>Posición X<input id="pos-x" type="number" value="0"/></label>
+        <label>Posición Y<input id="pos-y" type="number" value="0"/></label>
+      </div>
+      <button id="poner-fila">Crear filas</button>
+      <button id="asignar-zona">Pasar fila a la zona activa</button>
+      <button id="quitar-fila">Eliminar fila</button>
+      <p>Mueve toda la fila o toca una butaca en el mapa para mover solo esa butaca.</p>
+      <label class="flex items-center gap-2"><input type="checkbox" id="elegir-asiento"/>Elegir butaca para mover</label>
+      <div class="flex gap-1">
+        {['←','↑','↓','→'].map((s,i)=><button id={'mover-'+i} aria-label={['Izquierda','Arriba','Abajo','Derecha'][i]}>{s}</button>)}
+      </div>
+      <button id="espaciar">Distribuir fila uniformemente</button>
+    </fieldset>
+    <fieldset>
+      <legend>Escenario</legend>
+      <input id="esc-texto" aria-label="Título del escenario" maxlength="60" value="ESCENARIO"/>
+      <div class="grid grid-cols-2 gap-2">
+        <label>Posición X<input id="esc-x" type="number" value="0"/></label>
+        <label>Posición Y<input id="esc-y" type="number" value="-140"/></label>
+        <label>Ancho<input id="esc-ancho" type="number" value="400"/></label>
+        <label>Alto<input id="esc-alto" type="number" value="85"/></label>
+      </div>
+      <button id="escenario">Colocar escenario</button>
+      <button id="borrar-escenario">Quitar escenario</button>
+    </fieldset>
+  </details>
+</div>
+<style>
+#herramientas{min-width:0;max-width:100%;overflow:clip;font-size:14px;color:var(--color-primary)}
+button,.foto-btn,select,input:not([type=checkbox]):not([type=file]){border:1px solid var(--color-outline-variant,#aebdca);background:var(--color-surface);border-radius:12px;min-height:44px;min-width:0;width:100%;padding:6px;font:inherit;color:inherit;margin:3px 0}
+button,.foto-btn{display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;font-weight:600}
+button:disabled{opacity:.48;cursor:default}
+button:enabled:active{background:#fe9511;color:#10273f}
+#nuevo,#poner-fila,#usar-foto{background:#103956;color:white}
+fieldset{border-top:1px solid #879aab66;padding:8px 0;margin-top:16px;min-width:0}
+legend{font-weight:700;padding-right:10px}
+input[type=checkbox]{width:22px;height:22px}
+label{min-width:0}
+p{font-size:13px;margin:6px 0}
+</style>

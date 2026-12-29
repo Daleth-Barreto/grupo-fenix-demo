@@ -1,0 +1,27 @@
+<script>
+(() => {
+  const url = new URL(location.href);
+  if (url.hash !== '#tickets-picker' || !/^\/event-details\/[^/]+\/?$/.test(url.pathname)) return;
+
+  function prepararBoletero() {
+    let intentos = 0;
+    const buscar = setInterval(() => {
+      if (location.href !== url.href || ++intentos > 40) {
+        clearInterval(buscar);
+        return;
+      }
+
+      const boton = document.querySelector('#tickets-picker button[data-hook="reserve-tickets-button"]');
+      if (!boton || boton.disabled || !boton.getClientRects().length) return;
+      if (boton.textContent.trim().toLowerCase() !== 'seleccionar entradas') return;
+
+      clearInterval(buscar);
+      boton.scrollIntoView({ block: 'center', inline: 'center' });
+      boton.click();
+    }, 250);
+  }
+
+  if (document.readyState === 'complete') prepararBoletero();
+  else window.addEventListener('load', prepararBoletero, { once: true });
+})();
+</script>

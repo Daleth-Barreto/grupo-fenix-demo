@@ -174,6 +174,9 @@ on conflict (id) do update set public = excluded.public, file_size_limit = exclu
 drop policy if exists "media: subir staff" on storage.objects;
 create policy "media: subir staff" on storage.objects for insert to authenticated
   with check (bucket_id = 'media' and public.is_admin_or_instructor());
+drop policy if exists "media: leer staff" on storage.objects;
+create policy "media: leer staff" on storage.objects for select to authenticated
+  using (bucket_id = 'media' and public.is_admin_or_instructor());
 drop policy if exists "media: borrar staff" on storage.objects;
 create policy "media: borrar staff" on storage.objects for delete to authenticated
   using (bucket_id = 'media' and public.is_admin_or_instructor());

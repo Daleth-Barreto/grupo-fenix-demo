@@ -119,6 +119,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     return json({ error: 'Firma inválida' }, 400)
   }
 
+  if (!event.livemode) return json({received:true})
   // Las compras con plano de asientos las atiende /api/stripe/webhook-asientos.
   if (event.type.startsWith('checkout.session.') && (event.data.object as Stripe.Checkout.Session).metadata?.seatjs_order) return json({ received: true })
   try {
