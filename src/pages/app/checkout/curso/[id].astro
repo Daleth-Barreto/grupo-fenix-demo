@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../../layouts/BaseLayout.astro'
+import { checkoutTest } from '../../../../lib/stripe-server'
 import CheckoutForm from '../../../../components/checkout/CheckoutForm'
 import { getCourse } from '../../../../lib/catalog'
 import { formatPrice } from '../../../../utils/format'
@@ -24,7 +25,7 @@ if (!course) return Astro.redirect('/app/cursos/catalogo')
         <h1 class="text-sm font-semibold text-primary leading-snug">{course.title}</h1>
         <p class="text-[18px] font-bold text-primary leading-none mt-1">{formatPrice(course.price)}</p>
       </section>
-      <CheckoutForm client:load courseId={course.id} />
+      <CheckoutForm test={checkoutTest()} client:load courseId={course.id} />
     </main>
   </div>
 </BaseLayout>

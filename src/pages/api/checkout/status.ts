@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import { requireRole, json } from '../../../lib/admin-auth'
-import { getStripe } from '../../../lib/stripe-server'
+import { getStripe, checkoutTest, getTestStripe } from '../../../lib/stripe-server'
 import { getEvent } from '../../../lib/catalog'
 
 export const prerender = false
@@ -10,7 +10,8 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
   const auth = await requireRole(request, locals, ['student', 'instructor', 'admin'])
   if (!auth.ok) return auth.response
 
-  const stripe = getStripe()
+  const test=checkoutTest()
+  const stripe = test ? getTestStripe() : getStripe()
   if (!stripe) return json({ error: 'El pago en línea todavía no está disponible.' }, 503)
 
   const sessionId = url.searchParams.get('session_id')
@@ -18,13 +19,13 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
 
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId)
-    if (session.client_reference_id !== auth.userId) return json({ error: 'Pago no encontrado.' }, 404)
+    if (session.client_reference_id !== auth.userId || session.livemode===test || (test && session.metadata?.sandbox!=='fenix')) return json({ error: 'Pago no encontrado.' }, 404)
     const paid = session.payment_status === 'paid'
       || (session.payment_status === 'no_payment_required' && session.amount_total === 0)
     // Ya pagado: datos del evento para ofrecer agregarlo al calendario.
-    const event = paid && session.metadata?.event_id ? await getEvent(session.metadata.event_id) : null
+    const event = !test && paid && session.metadata?.event_id ? await getEvent(session.metadata.event_id) : null
     return json({
-      paid,
+      paid, test,
       title: session.metadata?.event_title ?? '',
       event: event ? { id: event.id, title: event.title, start_date: event.date_start, end_date: event.date_end, location: event.location } : null,
     })

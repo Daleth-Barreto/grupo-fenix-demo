@@ -12,6 +12,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "check": "astro check",
+    "test:sandbox": "node --experimental-strip-types --test sandbox/live-status.test.mjs sandbox/store-billing/verification.test.mjs",
     "astro": "astro",
     "test": "node --experimental-strip-types --test test/*.test.ts"
   },
@@ -26,6 +27,7 @@
     "@sparticuz/chromium": "158.0.1",
     "@stripe/react-stripe-js": "^6.6.0",
     "@stripe/stripe-js": "^9.8.0",
+    "@vercel/functions": "^3.10.5",
     "@supabase/supabase-js": "^2.108.1",
     "@tailwindcss/vite": "^4.3.1",
     "@types/react": "^19.2.17",

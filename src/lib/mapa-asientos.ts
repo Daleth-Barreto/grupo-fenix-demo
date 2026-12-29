@@ -185,7 +185,7 @@ export class MapaAsientos {
       if (cerca.length) { lugares = cerca; v = caja(lugares) }
     }
     // En pantallas chicas se acerca más, hasta que cada asiento mida al menos 16 px.
-    const minima = 8 / RADIO
+    const minima = 14 / RADIO
     if (escala(v) < minima) {
       const cx = v.x + v.ancho / 2, cy = v.y + v.alto / 2
       const ancho = pantalla.width / minima, alto = pantalla.height / minima
@@ -280,7 +280,11 @@ export class MapaAsientos {
     const { asiento, area } = this.lugarEn(e)
     if (!asiento && !area) return
     // Si los asientos se ven muy chicos, el primer toque acerca en lugar de elegir.
-    if (asiento && RADIO * this.escala() < (e.pointerType === 'mouse' ? 3 : 7)) { this.zoom(3, e.clientX, e.clientY); return }
+    if(asiento && RADIO*this.escala() < (e.pointerType==='mouse'?3:11)){
+      const antes=this.escala()
+      this.zoom(15/(RADIO*antes),e.clientX,e.clientY)
+      if(this.escala()>antes*1.02) return
+    }
     if (area) return this.tocarArea(area)
     const s = asiento!
     if (this.o.modo === 'admin') { this.o.alTocarAdmin?.(s); return }
@@ -304,7 +308,7 @@ export class MapaAsientos {
     if (!a) return
     const libres = a.capacity - (this.o.usadosArea?.[a.label] ?? 0)
     const actual = this.cantArea[etiqueta] ?? 0
-    const nuevo = Math.max(0, Math.min(libres, actual + delta))
+    const nuevo = Math.max(0, Math.min(libres, actual + delta, this.o.max!-this.totalElegidos()+actual))
     if (delta > 0 && this.totalElegidos() >= this.o.max!) return this.o.alAviso?.('Puedes elegir hasta ' + this.o.max + ' lugares por compra.')
     if (delta > 0 && nuevo === actual) return this.o.alAviso?.('Ya no quedan lugares en ' + etiqueta + '.')
     if (nuevo) this.cantArea[etiqueta] = nuevo

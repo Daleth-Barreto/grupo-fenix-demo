@@ -32,6 +32,8 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
   try {
     const body = pickFields(await request.json(), EVENT_FIELDS)
     if (body.seatjs_enabled === true) {
+      if (body.wix_event_url) return json({error:'Selecciona un solo canal de venta.'},400)
+      body.wix_event_url=null
       const { data, error } = await auth.db.rpc('fenix_seatjs', {
         token: getEnv('SEATJS_SERVER_KEY'), operation: 'load', eid: params.id,
       })
@@ -42,6 +44,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       const normalized = wixEventUrl(value)
       if (value != null && value !== '' && !normalized) return json({ error: 'Usa el enlace público de un evento de eventosgrupofenix.com.' }, 400)
       body.wix_event_url = normalized ?? null
+      if (normalized) body.seatjs_enabled=false
     }
     const { data, error } = await auth.db
       .from('events')

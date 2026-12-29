@@ -20,7 +20,7 @@ begin
     values(eid,sha256(convert_to(order_ref,'UTF8'))) on conflict do nothing;
   if not found then return; end if;
   insert into public.notifications(user_id,title,body,link,icon)
-    values(recipient,'Compra confirmada','Consulta tus entradas en Mis boletos.','/app/mis-boletos','confirmation_number');
+    values(recipient,'Entrada confirmada','Consulta tus entradas en Mis boletos.','/app/mis-boletos','confirmation_number');
 end $$;
 revoke all on function public.fenix_wix_notice(text,uuid,text,text) from public;
 grant execute on function public.fenix_wix_notice(text,uuid,text,text) to anon;

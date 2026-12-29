@@ -37,11 +37,13 @@ export const POST: APIRoute = async ({ request, url }) => {
     const order = orders.find((o) => o.id === orderId)
     // Si ya no aparece, la orden se liberó antes: no hay nada que hacer.
     if (!order) return json({ received: true })
+    if (!order.session_id) return json({error:'Sesión en proceso de asociación.'},503)
+    if (order.session_id!==session.id) return json({received:true})
     await reconcile(stripe, order)
     const pagado = event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded'
     if (pagado && order.state === 'paid') {
-      // Un fallo del correo no debe hacer que Stripe repita el aviso (mandaría boletos dobles).
-      await enviarBoletosAsiento(session, order, url.origin).catch((e) => console.error('[asientos] correo', e instanceof Error ? e.message : ''))
+      // SQL reclama cada boleto, y Resend reutiliza una clave por código ante reintentos.
+      if (getEnv('RESEND_API_KEY') && getEnv('EMAIL_FROM')) await enviarBoletosAsiento(session, order, url.origin)
     }
     return json({ received: true })
   } catch (err) {

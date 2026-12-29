@@ -39,7 +39,7 @@ export function validarPlano(valor: unknown): string[] {
   const p = valor
   const errores: string[] = []
   if (!texto(p.nombre, 160)) errores.push('Ponle nombre al plano.')
-  if (!Array.isArray(p.zonas) || !p.zonas.length || p.zonas.length > 40) errores.push('El plano necesita de 1 a 40 zonas.')
+  if (!Array.isArray(p.zonas) || !p.zonas.length || p.zonas.length > 40) return [...errores,'El plano necesita de 1 a 40 zonas.']
   if (!Array.isArray(p.filas) || !Array.isArray(p.areas)) return [...errores, 'Faltan las filas o las áreas.']
   const claves = new Set<string>()
   for (const z of p.zonas ?? []) {
@@ -48,6 +48,9 @@ export function validarPlano(valor: unknown): string[] {
     claves.add(z.clave)
   }
   const ids = new Set<string>()
+  const posiciones = new Set<string>()
+  const nombres = new Set<string>()
+  const normalizar = (s?: string) => (s ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
   let total = 0
   for (const f of p.filas) {
     if (!f || !claves.has(f.zona) || !Array.isArray(f.asientos) || !f.asientos.length) { errores.push('Hay una fila sin zona o sin asientos.'); break }
@@ -57,6 +60,12 @@ export function validarPlano(valor: unknown): string[] {
         errores.push('Hay un asiento incompleto.'); break
       }
       if (ids.has(a[0])) { errores.push('Hay dos asientos con el mismo identificador.'); break }
+      const posicion = JSON.stringify([a[2],a[3]])
+      const nombre = JSON.stringify([normalizar(f.seccion || f.zona),normalizar(f.fila),normalizar(a[1])])
+      if (posiciones.has(posicion)) { errores.push('Hay dos asientos en el mismo punto. Mueve una fila.'); break }
+      if (nombres.has(nombre)) { errores.push('Hay dos asientos con el mismo número en la misma fila y sección.'); break }
+      posiciones.add(posicion)
+      nombres.add(nombre)
       ids.add(a[0]); total++
     }
   }

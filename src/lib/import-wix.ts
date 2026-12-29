@@ -2,7 +2,7 @@ import { wixEventUrl } from './wix-event'
 import { adminFetch } from './admin-fetch'
 import type { Plano } from './plano'
 
-export type PlanoImportado = { plano: Plano; precios: Record<string, number | null>; wix?: { occupied: string[]; importedAt?: string } }
+export type PlanoImportado = { plano: Plano; precios: Record<string, number | null>; wix?: import('./plano-wix').Ocupacion }
 
 export async function importWix(value: string): Promise<PlanoImportado> {
   const url = wixEventUrl(value)?.replace(/\/$/,'')

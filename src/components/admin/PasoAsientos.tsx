@@ -32,7 +32,7 @@ export default function PasoAsientos({ eventId }: { eventId: string }) {
   if (evento.seatjs_enabled) return (
     <section className={caja}>
       <h2 className="font-bold text-primary">Plano de asientos</h2>
-      <p className="text-sm text-on-surface-variant">Aquí importas el auditorio desde Wix, pones el precio de cada zona y bloqueas los lugares que no se venden (cortesías, cámaras). Los cambios se ven en la app en cuanto guardas.</p>
+      <p className="text-sm text-on-surface-variant">Crea filas a mano, sube una foto del plano o importa desde Wix. Revisa precios, numeración y bloqueos. Tras la primera venta solo podrás cambiar precios y bloqueos.</p>
       <div className="flex flex-wrap items-center gap-3">
         <a href={`/app/boletera/${id}?modo=admin`} className={boton}>Abrir plano de asientos</a>
         <a href={`/app/boletera/${id}`} target="_blank" rel="noopener noreferrer" className={liga}>Ver como cliente</a>

@@ -33,13 +33,14 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
   }, [endpoint])
 
   async function save() {
+    if (mode==='seatjs' && saved && !confirm('Se quitará el enlace de compra de Wix en la app. Esto no cierra las ventas en Wix. Confirma que no se venderán los mismos lugares por ambos canales.')) return
     setBusy(true)
     setMessage('')
     setError('')
     try {
       const response = await adminFetch(endpoint, {
         method: 'PUT',
-        body: JSON.stringify({ seatjs_enabled: testing, wix_event_url: testing ? saved : mode === 'wix' ? url.trim() : null }),
+        body: JSON.stringify({ seatjs_enabled: testing, wix_event_url: mode === 'wix' ? url.trim() : null }),
       })
       const body = await response.json().catch(() => null) as { data?: { wix_event_url?: string | null; seatjs_enabled?: boolean }; error?: string } | null
       if (!response.ok || !body?.data) throw new Error(body?.error || 'No se pudo guardar la forma de venta.')
@@ -58,7 +59,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
 
   if (saved === undefined) return <p role="status">{error || 'Cargando forma de venta…'}</p>
   const testing = mode === 'seatjs'
-  const dirty = testing ? !seatjs : seatjs || (mode === 'wix' ? url.trim() : '') !== saved || (mode === 'wix') !== Boolean(saved)
+  const dirty = testing ? !seatjs || !!saved : seatjs || (mode === 'wix' ? url.trim() : '') !== saved || (mode === 'wix') !== Boolean(saved)
   const preview = mode === 'wix' ? wixTicketsUrl(url.trim()) : undefined
   return (
     <>
@@ -70,7 +71,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
           <legend className="font-bold text-primary">¿Cómo quieres vender las entradas?</legend>
           <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" className="h-5 w-5 shrink-0 accent-[#fe9511]" checked={mode === 'local'} onChange={() => setMode('local')} /> Entradas simples</label>
           <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" className="h-5 w-5 shrink-0 accent-[#fe9511]" checked={mode === 'wix'} onChange={() => setMode('wix')} /> Wix Events</label>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" className="h-5 w-5 shrink-0 accent-[#fe9511]" checked={testing} onChange={() => setMode('seatjs')} /> Plano de asientos · Pago de prueba</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="ticketing" className="h-5 w-5 shrink-0 accent-[#fe9511]" checked={testing} onChange={() => setMode('seatjs')} /> Plano de asientos</label>
           {mode === 'wix' && <label className="block text-sm font-semibold">
             Enlace público del evento en Wix
             <input type="url" required value={url} onChange={(event) => setUrl(event.target.value)}
@@ -86,11 +87,11 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
                 className="mt-1 min-h-11 w-full rounded-xl border border-surface-variant bg-surface px-3 text-base"
                 placeholder="Pega aquí el enlace del evento" />
             </label>
-            <p className="text-sm">Traemos el plano, los precios por zona y los lugares ya vendidos en Wix. Podrás revisarlo, bloquear asientos y ajustar precios antes de guardarlo.</p>
+            <p className="text-sm">Puedes crear el plano desde cero, subir una foto o importar el mapa y los precios de Wix. Al importar por enlace, la disponibilidad se actualiza automáticamente y la compra real se completa en Wix. Los planos propios usan pago de prueba.</p>
             {source.trim() && !importUrl && <p role="alert">Usa el enlace del evento en eventosgrupofenix.com/event-details/…</p>}
             <div className="flex flex-wrap gap-3">
               {importUrl && <a href={`/app/boletera/${id}?modo=admin#importar=${encodeURIComponent(importUrl)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-navy px-4 text-on-primary">Buscar e importar plano</a>}
-              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Abrir plano de asientos</a>
+              <a href={`/app/boletera/${id}?modo=admin`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-primary underline">Diseñar auditorio o subir foto</a>
             </div>
           </div> : null}
           <button type="submit" disabled={!dirty} className="min-h-11 rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary disabled:opacity-60">

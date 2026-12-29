@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import { requireRole, json } from '../../../lib/admin-auth'
-import { getStripe } from '../../../lib/stripe-server'
+import { getStripe, getTestStripe, checkoutTest } from '../../../lib/stripe-server'
 import { getCourse, getEvent, listTickets, type EventTicket } from '../../../lib/catalog'
 import { isEventPast } from '../../../utils/format'
 
@@ -28,9 +28,10 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   const item = event ?? course
   if (!item) return json({ error: 'No encontramos lo que quieres comprar.' }, 404)
   if (event && isEventPast(event.date_end)) return json({ error: 'Este evento ya finalizó.' }, 409)
-  if (event?.seatjs_enabled) return json({ error: 'Selecciona tus lugares en el plano de prueba.' }, 409)
+  if (event?.seatjs_enabled) return json({ error: 'Selecciona tus lugares en el plano del evento.' }, 409)
   if (event?.wix_event_url) return json({ error: 'Compra la entrada desde la ficha del evento en Wix.' }, 409)
-  const stripe = getStripe()
+  const test = checkoutTest()
+  const stripe = test ? getTestStripe() : getStripe()
   if (!stripe) return json({ error: 'El pago en línea todavía no está disponible.' }, 503)
 
   // El precio sale de la entrada elegida, siempre leída en el servidor.
@@ -57,6 +58,29 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
     .limit(1)
   if (enrolledError) return json({ error: 'No se pudo verificar tu inscripción.' }, 500)
   if (enrolled && enrolled.length > 0) return json({ error: 'Ya estás inscrito.' }, 409)
+
+  // Sandbox aislado: ni órdenes, ni apartados de cupo, ni inscripciones en la base real.
+  if (test) {
+    if (seatId) return json({error:'Para probar butacas numeradas usa Plano de asientos.'},409)
+    const amount=Math.round(price*100)
+    if (!Number.isSafeInteger(amount) || amount<1000) return json({error:'El precio mínimo de prueba es $10 MXN.'},400)
+    const itemRef=ticket?.id ?? item.id
+    try {
+      const session=await stripe.checkout.sessions.create({
+        mode:'payment',locale:'es-419',allowed_payment_method_types:['card'],
+        client_reference_id:auth.userId,
+        metadata:{sandbox:'fenix', [column]:item.id, ticket_id:ticket?.id ?? '', event_title:item.title.slice(0,450)},
+        line_items:[{quantity:1,price_data:{currency:'mxn',unit_amount:amount,
+          product_data:{name:('Prueba · '+[item.title,ticket?.name].filter(Boolean).join(' · ')).slice(0,200)}}}],
+        success_url:url.origin+'/app/checkout/exito?session_id={CHECKOUT_SESSION_ID}',
+        cancel_url:url.origin+(event?'/app/checkout/'+item.id+(ticket?'?entrada='+ticket.id:''):'/app/checkout/curso/'+item.id)
+      },{idempotencyKey:['demo',auth.userId,column,itemRef,amount,Math.floor(Date.now()/60000)].join(':')})
+      if (!session.url || session.livemode || !session.id.startsWith('cs_test_')) throw Error('Modo incorrecto')
+      return json({url:session.url,test:true})
+    } catch {
+      return json({error:'No se pudo abrir Stripe de prueba. Revisa la clave de prueba y la conexión.'},502)
+    }
+  }
 
   // Doble clic, dos pestañas o volver atrás: si ya hay un pago abierto de lo mismo, se reusa
   // en lugar de abrir otro. Así no puede pagar dos veces lo mismo por accidente.

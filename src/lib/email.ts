@@ -31,14 +31,14 @@ export async function sendEmail(to: string | null | undefined, subject: string, 
 }
 
 /** Envía un correo con HTML ya armado (por ejemplo, el boleto con QR). Mismas reglas que sendEmail. */
-export async function sendHtmlEmail(to: string | null | undefined, subject: string, html: string): Promise<boolean> {
+export async function sendHtmlEmail(to: string | null | undefined, subject: string, html: string, idempotencyKey?: string): Promise<boolean> {
   const key = getEnv('RESEND_API_KEY')
   const from = getEnv('EMAIL_FROM')
   if (!key || !from || !to) return false
   try {
     const res = await fetch(getEnv('RESEND_API_URL') || 'https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      headers: { ...(idempotencyKey ? { 'Idempotency-Key':idempotencyKey } : {}), Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from, to: [to], subject, html }),
     })
     if (!res.ok) console.error('[correo] Resend respondió', res.status)

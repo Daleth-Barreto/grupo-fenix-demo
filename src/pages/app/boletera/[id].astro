@@ -1,6 +1,7 @@
 ---
 // Boletera con plano de asientos propio. Cliente: elige lugares y paga (Stripe de prueba).
 // Admin (?modo=admin): importa el plano de Wix, pone precios, bloquea asientos y guarda.
+import PlanoTools from '../../../components/admin/PlanoTools.astro'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import { getEvent } from '../../../lib/catalog'
 import { estilosMapa } from '../../../lib/mapa-asientos'
@@ -14,21 +15,38 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
 ---
 <BaseLayout title={`${event?.title ?? 'Congreso'} · ${titulo}`}>
   <style is:global set:html={estilosMapa}></style>
+  <style is:global>
+    .boletera[data-admin=true]:not(.con-plano) :is(#mapa,#zonas,#leyenda,#guardar,.solo-plano){display:none}
+    .boletera[data-admin=true]:not(.con-plano) #contenido-plano{grid-template-columns:1fr;max-width:640px}
+    .boletera[data-admin=true] input:not([type=checkbox]),.boletera select{font-size:16px}
+    .boletera #panel-admin{min-width:0;overflow:clip}
+    .boletera #panel-admin>div{min-width:0}
+    .boletera #panel-admin :is(input,select){max-width:100%;min-width:0}
+    .boletera #contenido-plano{grid-template-columns:minmax(0,1fr)}
+    @media(min-width:1024px){.boletera.con-plano #contenido-plano{grid-template-columns:minmax(0,1fr) 360px}}
+    @media(max-width:1023px){
+      .boletera[data-admin=false] #mapa{height:clamp(215px,calc(100dvh - 342px),68dvh);min-height:0}
+      .boletera[data-admin=false]:has(#lista.flex) #mapa{height:max(164px,calc(100dvh - 425px))}
+      .boletera #lista{max-height:16dvh}
+      .boletera #carrito{max-height:45dvh;overflow:auto}
+      .boletera[data-admin=true] #mapa{height:45dvh;min-height:220px}
+    }
+  </style>
   <div class="boletera min-h-dvh bg-surface text-on-surface" data-admin={String(admin)} data-event={id}>
     <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-outline-variant bg-surface px-4 py-2">
       <a href={back} class="flex min-h-11 items-center pr-2 text-sm font-semibold text-primary">← Volver</a>
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm font-bold text-primary">{event?.title ?? 'Congreso'}</p>
-        <p class="text-xs text-on-surface-variant">{titulo} · <span class="font-semibold text-secondary">Pago de prueba</span></p>
+        <p class="text-xs text-on-surface-variant">{titulo} · <span id="canal" class="font-semibold text-secondary">Disponibilidad</span></p>
       </div>
     </header>
 
-    <div class="mx-auto grid max-w-7xl gap-3 p-3 lg:grid-cols-[1fr_340px] lg:p-4">
-      <section class="flex min-w-0 flex-col gap-2">
+    <div id="contenido-plano" class="mx-auto grid max-w-7xl gap-3 p-3 lg:grid-cols-[1fr_340px] lg:p-4">
+      <section class="flex min-w-0 flex-col gap-2 lg:sticky lg:top-16 lg:self-start">
         <p id="aviso" role="status" aria-live="polite" class="min-h-6 text-sm text-on-surface-variant">Cargando plano…</p>
         <div id="zonas" class="flex gap-2 overflow-x-auto pb-1" aria-label="Zonas y precios"></div>
         <div id="mapa" class="h-[58dvh] min-h-[360px] lg:h-[calc(100dvh-190px)]"></div>
-        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-on-surface-variant" aria-label="Simbología">
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-on-surface-variant" id="leyenda" aria-label="Simbología">
           <li class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full bg-secondary"></span>Disponible (color de la zona)</li>
           <li class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full border-[3px] border-[#ff9500] bg-white"></span>Tu selección</li>
           <li class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full border border-[#64748b] bg-[#2b3a52]"></span>Vendido, apartado o sin venta</li>
@@ -39,7 +57,8 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
       {admin ? (
         <aside id="panel-admin" class="flex flex-col gap-4 rounded-2xl bg-surface-container-low p-4">
           <div class="flex flex-col gap-2">
-            <h2 class="text-base font-bold text-primary">1. Traer el plano</h2>
+            <h2 class="text-base font-bold text-primary">1. Diseña tu auditorio</h2>
+            <PlanoTools />
             <label class="text-sm font-semibold" for="wix-url">Enlace del evento en Wix</label>
             <input id="wix-url" type="url" inputmode="url" placeholder="https://www.eventosgrupofenix.com/event-details/…" class="min-h-11 rounded-xl border border-outline-variant bg-surface px-3 text-sm" />
             <button id="wix-importar" type="button" class="min-h-11 rounded-xl bg-navy px-4 text-sm font-semibold text-on-primary">Importar de Wix</button>
@@ -49,15 +68,16 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
             <button id="descargar" type="button" class="min-h-11 rounded-xl px-4 text-sm font-semibold text-primary underline" hidden>Descargar copia del plano</button>
             <p id="wix-info" class="text-xs text-on-surface-variant"></p>
           </div>
-          <div class="flex flex-col gap-2">
+          <div class="solo-plano flex flex-col gap-2">
             <h2 class="text-base font-bold text-primary">2. Precios por zona (MXN)</h2>
             <p class="text-xs text-on-surface-variant">Deja vacío para no vender esa zona.</p>
             <div id="precios" class="flex flex-col gap-2"></div>
           </div>
-          <div class="flex flex-col gap-2">
+          <div class="solo-plano flex flex-col gap-2">
             <h2 class="text-base font-bold text-primary">3. Bloquear asientos</h2>
             <p class="text-xs text-on-surface-variant">Toca un asiento para bloquearlo o liberarlo (cortesías, cámaras, invitados). <span id="bloqueados">0</span> bloqueados.</p>
           </div>
+          <p id="resultado-guardar" role="status" class="text-sm font-semibold text-primary"></p>
           <button id="guardar" type="button" class="min-h-12 rounded-xl bg-secondary px-4 text-sm font-bold text-on-secondary disabled:opacity-50" disabled>Guardar plano</button>
         </aside>
       ) : (
@@ -67,15 +87,18 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
               <p id="resumen" class="text-sm font-semibold text-primary">Toca los asientos que quieras</p>
               <p id="total" class="text-lg font-bold text-primary">$0 MXN</p>
             </div>
+            <a id="compra-wix" hidden target="_blank" rel="noopener noreferrer" class="min-h-12 rounded-xl bg-secondary px-3 py-3 text-center text-sm font-bold text-on-secondary">Comprar en Wix ↗</a>
             <button id="pagar" type="button" class="min-h-12 rounded-xl bg-secondary px-5 text-sm font-bold text-on-secondary disabled:opacity-50" disabled>Pagar · Prueba</button>
           </div>
+          <button id="retomar" type="button" hidden class="min-h-11 w-full rounded-xl bg-navy px-3 text-sm font-bold text-on-primary">Retomar mi reserva</button>
+          <p id="conflicto" role="alert" class="text-sm font-semibold text-error"></p>
           <ul id="lista" class="mt-2 hidden max-h-[28dvh] flex-col gap-1 overflow-y-auto text-sm lg:flex lg:max-h-none"></ul>
           <button id="ver-lista" type="button" class="mt-1 min-h-9 w-full text-xs font-semibold text-primary underline lg:hidden" hidden>Ver mis lugares</button>
-          <p class="mt-2 hidden text-xs text-on-surface-variant lg:block">Hasta 8 lugares por compra. Es un pago de prueba: no se cobra dinero real y los boletos todavía no son válidos.</p>
+          <p id="nota-pago" class="mt-2 hidden text-xs text-on-surface-variant lg:block"></p>
         </aside>
       )}
     </div>
-    {!admin && <div class="h-28 lg:hidden" aria-hidden="true"></div>}
+    {!admin && <div class="h-48 lg:hidden" aria-hidden="true"></div>}
   </div>
 
   <script>
@@ -85,9 +108,9 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
     import { adminFetch } from '../../../lib/admin-fetch'
     import { importWix } from '../../../lib/import-wix'
 
-    type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: { occupied: string[]; importedAt?: string } }
+    type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: import('../../../lib/plano-wix').Ocupacion }
     type Recibo = { id: string; seats: string[]; areas: Record<string, number>; total: number; state: 'paid' | 'open' | 'expired' }
-    type Respuesta = { revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string }
+    type Respuesta = { wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string }
 
     const raiz = document.querySelector<HTMLElement>('.boletera')!
     const id = raiz.dataset.event!
@@ -110,7 +133,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         throw Error('Inicia sesión para continuar.')
       }
       const data = await res.json().catch(() => ({})) as Respuesta & { error?: string }
-      if (!res.ok) throw Error(data.error ?? 'No se pudo abrir el mapa.')
+      if (!res.ok) throw Object.assign(Error(data.error ?? 'No se pudo abrir el mapa.'),{status:res.status})
       return data
     }
 
@@ -146,14 +169,21 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       }
     }
 
+    let editor: ReturnType<typeof import('../../../lib/editor-plano').editorPlano> | undefined
     function montar() {
-      if (!diseno) return
       mapa?.destruir()
+      mapa=null
+      raiz.classList.toggle('con-plano',!!diseno)
+      zonas()
+      if (!diseno || !(diseno.plano.filas.length || diseno.plano.areas.length)) {
+        $('mapa').hidden=true
+        return
+      }
+      $('mapa').hidden=false
       mapa = new MapaAsientos($('mapa'), {
         plano: diseno.plano, precios: diseno.prices, estado: estados(), usadosArea: servidor?.usadosArea, modo: admin ? 'admin' : 'cliente',
         alCambiar: pintarCarrito, alAviso: aviso, alTocarAdmin: bloquear,
       })
-      zonas()
     }
 
     // ---------- Cliente ----------
@@ -162,7 +192,13 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       const n = sel.asientos.length + Object.values(sel.areas).reduce((a, b) => a + b, 0)
       $('resumen').textContent = n ? n + (n === 1 ? ' lugar' : ' lugares') : 'Toca los asientos que quieras'
       $('total').textContent = pesos(sel.total)
-      $<HTMLButtonElement>('pagar').disabled = !n || !servidor?.enabled
+      $<HTMLButtonElement>('pagar').disabled = pagando || !n || !servidor?.enabled
+      if(!n) {
+        $('lista').classList.add('hidden')
+        $('lista').classList.remove('flex')
+        $('ver-lista').textContent='Ver mis lugares'
+        $('ver-lista').setAttribute('aria-expanded','false')
+      }
       const lista = $('lista')
       lista.replaceChildren()
       for (const s of sel.asientos) {
@@ -183,25 +219,95 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       for (const [etiqueta, cantidad] of Object.entries(sel.areas)) {
         const li = document.createElement('li')
         li.textContent = etiqueta + ' × ' + cantidad
+        const menos=document.createElement('button')
+        menos.className='min-h-11 min-w-11'
+        menos.textContent='−'
+        menos.setAttribute('aria-label','Quitar un lugar de '+etiqueta)
+        menos.onclick=()=>mapa?.cambiarArea(etiqueta,-1)
+        li.appendChild(menos)
         poner(lista, li)
       }
       $('ver-lista').hidden = !n
     }
 
     let pagando = false
+    let refrescarWix: (()=>Promise<void>) | undefined
+    const reservaKey='fenix:wix:'+id
+    function recordar(r:Respuesta){
+      const until=r.expires?Date.parse(r.expires):0
+      $('retomar').hidden=!r.url || until<=Date.now()
+      if(!$('retomar').hidden){
+        $('retomar').textContent='Retomar pago · hasta '+new Date(until).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})
+      }
+      try{
+        if(until)sessionStorage.setItem(reservaKey,String(until))
+        else sessionStorage.removeItem(reservaKey)
+      }catch{}
+    }
+    async function reservarWix(resume=false){
+      if(pagando || !servidor?.wixDirect || !mapa)return
+      const sel=mapa.seleccion()
+      if(!resume && !sel.asientos.length)return
+      pagando=true
+      $('mapa').inert=$('lista').inert=true
+      $<HTMLButtonElement>('retomar').disabled=true
+      $('conflicto').textContent=''
+      pintarCarrito(sel)
+      aviso(resume?'Comprobando tu reserva…':'Apartando tus lugares en Wix…')
+      try{
+        const r=await api(resume?{action:'wix_resume',revision}:{
+          action:'wix_reserve',revision,seats:sel.asientos.map(s=>s.id),cents:Math.round(sel.total*100)
+        })
+        recordar(r)
+        if(!r.url){
+          aviso(r.confirmed?'Reserva confirmada. Revisa Mis boletos.':'El apartado ya no está vigente. Actualiza tus lugares.')
+          return
+        }
+        const {openWixPayment}=await import('../../../lib/mobile-wix')
+        aviso('Completa el pago en Wix con tu correo verificado. Al volver, revisa Mis boletos.')
+        await openWixPayment(r.url)
+      }catch(e){
+        $('conflicto').textContent=(e as Error).message
+        if((e as {status?:number}).status===409) {
+          $('retomar').hidden=!(e as Error).message.includes('reserva activa')
+          await refrescarWix?.()
+        }
+      }finally{
+        pagando=false
+        $('mapa').inert=$('lista').inert=false
+        $<HTMLButtonElement>('retomar').disabled=false
+        if(mapa)pintarCarrito(mapa.seleccion())
+      }
+    }
     async function pagar() {
       if (pagando || !mapa) return
       const sel = mapa.seleccion()
       pagando = true
+      $('conflicto').textContent=''
       $<HTMLButtonElement>('pagar').disabled = true
       aviso('Apartando tus lugares y abriendo el pago de prueba…')
       try {
         const r = await api({ seats: sel.asientos.map((s) => s.id), areas: sel.areas, revision })
         location.assign(r.url!)
       } catch (e) {
-        aviso((e as Error).message)
-        pagando = false
-        $<HTMLButtonElement>('pagar').disabled = false
+        let mensaje=(e as Error).message
+        if((e as {status?:number}).status===409){
+          try{
+            const latest=await api({})
+            const same=latest.revision===revision
+            servidor=latest;revision=latest.revision;diseno=latest.design
+            montar()
+            if(same)mapa?.seleccionar(sel.asientos.map(s=>s.id),sel.areas)
+            mensaje=same?'Disponibilidad actualizada. '+mensaje:'Cambió el plano. Vuelve a elegir tus lugares.'
+          }catch{
+            if(servidor)servidor.enabled=false
+            mensaje='No se pudo actualizar la disponibilidad. Recarga el mapa.'
+          }
+        }
+        $('conflicto').textContent=mensaje
+        aviso(mensaje)
+        pagando=false
+        pintarCarrito(mapa?.seleccion()??{asientos:[],areas:{},total:0})
       }
     }
 
@@ -234,15 +340,17 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
     let cambios = false
     function marcar() {
       cambios = true
+      $('resultado-guardar').textContent=''
       const b = $<HTMLButtonElement>('guardar')
       b.disabled = false
       b.textContent = 'Guardar cambios'
     }
     function bloquear(s: { id: string }) {
       if (!diseno) return
+      if(editor?.pick(s.id))return
       const st = servidor?.status?.[s.id]
       if (st === 'ocupado' || st === 'apartado') return aviso('Ese asiento ya está vendido o apartado en la app.')
-      if (diseno.wix?.occupied.includes(s.id)) return aviso('Ese asiento ya está vendido en Wix.')
+      if (diseno.wix?.occupied.includes(s.id)) return aviso('Ese asiento está ocupado en Wix.')
       const set = new Set(diseno.blocked)
       if (!set.delete(s.id)) set.add(s.id)
       diseno.blocked = [...set]
@@ -264,6 +372,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         nombre.textContent = z.nombre
         const input = document.createElement('input')
         input.type = 'number'
+        input.disabled = !!diseno?.wix?.sourceUrl
         input.min = '10'
         input.max = '100000'
         input.step = '0.01'
@@ -286,23 +395,25 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
     function infoWix() {
       const w = diseno?.wix
       $('wix-info').textContent = w
-        ? 'Vendidos en Wix: ' + w.occupied.length + ' (copiado el ' + (w.importedAt ? new Date(w.importedAt).toLocaleString('es-MX') : 'archivo') + '). Si se vende algo más en Wix, vuelve a importar antes de abrir la venta.'
+        ? 'Ocupados en Wix: ' + w.occupied.length + '. ' + (w.sourceUrl ? 'Al guardar se sincronizan disponibilidad y precios. La venta es real en Wix. Los bloqueos locales solo afectan a esta vista.' : 'Para sincronizar, importa el enlace del evento antes de guardar.')
         : ''
       $('bloqueados').textContent = String(diseno?.blocked.length ?? 0)
       $('descargar').hidden = !diseno
     }
-    function reemplazar(nuevo: { plano: Plano; precios: Record<string, number | null>; wix?: Diseno['wix'] }) {
+    function reemplazar(nuevo: { plano: Plano; precios: Record<string, number | null>; wix?: Diseno['wix']; blocked?: string[] }) {
       const errores = validarPlano(nuevo.plano)
       if (errores.length) throw Error(errores[0])
       // Se conservan los bloqueos de asientos que sigan existiendo.
       const ids = new Set(expandirPlano(nuevo.plano).seats.map((s) => s.id))
-      diseno = { plano: nuevo.plano, prices: { ...nuevo.precios }, blocked: (diseno?.blocked ?? []).filter((b) => ids.has(b)), wix: nuevo.wix }
+      if(nuevo.blocked && (!Array.isArray(nuevo.blocked)||nuevo.blocked.some(id=>!ids.has(id)))) throw Error('Los bloqueos no coinciden con el plano.')
+      diseno = { plano: nuevo.plano, prices: { ...nuevo.precios }, blocked: [...new Set(nuevo.blocked ?? diseno?.blocked ?? [])].filter((b) => ids.has(b)), wix: nuevo.wix }
+      editor?.sync()
       montar()
       precios()
       infoWix()
       marcar()
       const sinPrecio = nuevo.plano.zonas.filter((z) => nuevo.precios[z.clave] == null).map((z) => z.nombre)
-      aviso(nuevo.plano.nombre + ' · ' + ids.size + ' asientos' + (nuevo.wix ? ' · ' + nuevo.wix.occupied.length + ' ya vendidos en Wix' : '') + '.' +
+      aviso(nuevo.plano.nombre + ' · ' + ids.size + ' asientos' + (nuevo.wix ? ' · ' + nuevo.wix.occupied.length + ' ocupados en Wix' : '') + '.' +
         (sinPrecio.length ? ' Sin precio: ' + sinPrecio.join(', ') + '.' : '') + ' Revisa y guarda.')
     }
     function iniciarAdmin() {
@@ -323,7 +434,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         if (!archivo) return
         try {
           const datos = JSON.parse(await archivo.text())
-          if (datos?.plano && esPlano(datos.plano)) reemplazar({ plano: datos.plano, precios: datos.prices ?? datos.precios ?? {}, wix: datos.wix })
+          if (datos?.plano && esPlano(datos.plano)) reemplazar({ plano: datos.plano, precios: datos.prices ?? datos.precios ?? {}, wix: datos.wix, blocked:datos.blocked })
           else if (datos?.plan) reemplazar(planoDesdeWix(datos as ImportacionWix))
           else throw Error('El archivo no es un plano de Wix ni de Grupo Fénix.')
         } catch (e) { aviso(e instanceof SyntaxError ? 'El archivo no es un JSON válido.' : (e as Error).message) }
@@ -337,6 +448,11 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       }
       $<HTMLButtonElement>('guardar').onclick = async () => {
         if (!diseno) return
+        const errores=validarPlano(diseno.plano)
+        if(errores.length){$('resultado-guardar').textContent=errores[0];return}
+        if(!Object.values(diseno.prices).some(p=>p!==null&&p>=10)){$('resultado-guardar').textContent='Pon precio a una zona antes de guardar.';return}
+        if(diseno.wix?.sourceUrl && diseno.wix.sourceUrl!==servidor?.design?.wix?.sourceUrl &&
+          !confirm('Este plano usará la disponibilidad y los precios de Wix. El enlace de compra lleva a pagos reales en Wix. ¿Vincular este evento?')) return
         const b = $<HTMLButtonElement>('guardar')
         b.disabled = true
         b.textContent = 'Guardando…'
@@ -345,9 +461,11 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
           revision = r.revision
           cambios = false
           b.textContent = 'Guardado'
+          $('resultado-guardar').textContent='Plano guardado.'
           aviso('Plano guardado. En Entradas elige «Plano de asientos» para que el cliente lo vea.')
         } catch (e) {
           aviso((e as Error).message)
+          $('resultado-guardar').textContent=(e as Error).message
           b.disabled = false
           b.textContent = 'Guardar cambios'
         }
@@ -368,22 +486,37 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       diseno = servidor.design
       if (admin) {
         if (servidor.legacy) aviso('Este plano se guardó con la versión anterior. Vuelve a importarlo de Wix para actualizarlo.')
-        else if (!diseno) aviso('Pega el enlace del evento en Wix o sube el archivo del plano.')
+        else if (!diseno) aviso('Crea filas, sube una foto del plano o importa tu evento de Wix.')
         else {
-          aviso('Plano guardado · ' + expandirPlano(diseno.plano).seats.length + ' asientos.')
+          aviso(servidor.syncError || 'Plano guardado · ' + expandirPlano(diseno.plano).seats.length + ' asientos.')
           montar()
           precios()
           infoWix()
         }
         // Al final: si se llegó con un enlace de importar, la importación ya no la pisa el plano guardado.
+        const {editorPlano}=await import('../../../lib/editor-plano')
+        editor=editorPlano(()=>diseno,d=>{
+          diseno=d
+          montar();precios();infoWix();marcar()
+          aviso(d?.plano.filas.length?'Toca para bloquear o desbloquear. Revisa tu plano antes de guardar.':'Agrega una zona y sus filas para ver el plano.')
+        })
         iniciarAdmin()
         return
       }
+      if(servidor.syncError || servidor.wixLink) {
+        if(diseno) montar()
+        seguirWix()
+        if(servidor.receipt) recibo(servidor.receipt)
+      } else {
+      $('canal').textContent='Pago de prueba'
+      $('nota-pago').textContent='Hasta 8 lugares por compra. Los boletos de prueba no son válidos para entrar.'
       if (!diseno) return aviso('El plano de este congreso todavía no está listo.')
       montar()
       aviso(servidor.enabled ? 'Toca una zona para acercarte y luego elige tus asientos.' : 'El pago de prueba no está configurado todavía.')
       if (servidor.receipt) recibo(servidor.receipt)
-      else {
+      $('pagar').onclick = pagar
+      }
+      if(!servidor.receipt && mapa){
         try {
           const pendiente = JSON.parse(sessionStorage.getItem(claveSeleccion) || 'null')
           sessionStorage.removeItem(claveSeleccion)
@@ -393,8 +526,71 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
           }
         } catch { /* sin almacenamiento */ }
       }
-      $('pagar').onclick = pagar
-      $('ver-lista').onclick = () => { const l = $('lista'); l.classList.toggle('hidden'); l.classList.toggle('flex') }
+      $('ver-lista').onclick = () => {
+        const l=$('lista')
+        const open=l.classList.toggle('flex')
+        l.classList.toggle('hidden',!open)
+        $('ver-lista').textContent=open?'Ocultar lugares':'Ver mis lugares'
+        $('ver-lista').setAttribute('aria-expanded',String(open))
+      }
+    }
+    function seguirWix(){
+      const link=$<HTMLAnchorElement>('compra-wix')
+      $('pagar').hidden=true
+      $('canal').textContent='Pago real en Wix'
+      $('nota-pago').textContent='Wix confirma el precio y la disponibilidad al reservar. El pago en Wix es real.'
+      let busy=false
+      function pausar(msg:string){
+        link.hidden=true
+        link.removeAttribute('href')
+        $('mapa').hidden=$('zonas').hidden=$('carrito').hidden=true
+        aviso(msg)
+      }
+      function mostrar(r:Respuesta){
+        if(!r.design || !r.wixLink || r.syncError) return pausar(r.syncError || 'El evento cambió. Recarga el mapa.')
+        const prev=mapa?.seleccion().asientos.length??0
+        const reset=!mapa || revision!==r.revision
+        servidor=r
+        diseno=r.design
+        revision=r.revision
+        $('mapa').hidden=$('zonas').hidden=$('carrito').hidden=false
+        if(reset) montar()
+        else {mapa?.actualizar({estado:estados(),precios:diseno.prices});zonas()}
+        const sel=mapa!.seleccion()
+        pintarCarrito(sel)
+        link.href=r.wixLink
+        link.hidden=!!r.wixDirect
+        $('pagar').hidden=!r.wixDirect
+        $('pagar').textContent='Pagar en Wix'
+        $('pagar').onclick=()=>reservarWix()
+        $('retomar').onclick=()=>reservarWix(true)
+        try{
+          const until=Number(sessionStorage.getItem(reservaKey))
+          if(until>Date.now() && r.wixDirect)recordar({...r,url:r.wixLink,expires:new Date(until).toISOString()})
+          else if(until || !r.wixDirect) recordar(r)
+        }catch{}
+        const time=diseno.wix?.importedAt
+        $('canal').textContent='Pago real en Wix'+(time?' · '+new Date(time).toLocaleTimeString('es-MX'):'')
+        aviso((prev>sel.asientos.length?'Cambió la disponibilidad. Revisa tus lugares. ':'')+
+          (r.wixDirect?'Elige tus lugares aquí. Paga en Wix con tu correo verificado para ver el QR en Mis boletos.':'Reserva directa sin configurar. La selección se hace en Wix.'))
+      }
+      async function refresh(force=false){
+        if(busy || document.hidden || !raiz.isConnected || (pagando && !force)) return
+        busy=true
+        try{const next=await api({});if(!pagando||force)mostrar(next)}catch{pausar('No se pudo actualizar Wix. Reintentaremos automáticamente.')}
+        finally{busy=false}
+      }
+      refrescarWix=()=>refresh(true)
+      mostrar(servidor!)
+      const update=()=>refresh()
+      const timer=setInterval(update,30000)
+      document.addEventListener('visibilitychange',update)
+      window.addEventListener('pageshow',update)
+      document.addEventListener('astro:before-swap',()=>{
+        clearInterval(timer)
+        document.removeEventListener('visibilitychange',update)
+        window.removeEventListener('pageshow',update)
+      },{once:true})
     }
     iniciar().catch((e) => aviso((e as Error).message))
   </script>
