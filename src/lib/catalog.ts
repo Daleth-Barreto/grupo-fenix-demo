@@ -90,9 +90,10 @@ export async function listEvents(): Promise<EventList> {
   return { events: ((data ?? []) as EventRow[]).filter((row) => row.start_date).map(toEvent), failed: false }
 }
 
-export async function getEvent(id: string): Promise<Event | null> {
+/** `client` permite que el panel lea borradores con la sesión del admin; sin él, solo lo público. */
+export async function getEvent(id: string, client?: SupabaseClient): Promise<Event | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null
-  const db = publicClient()
+  const db = client ?? publicClient()
   if (!db) return null
   const { data, error } = await db.from('events').select('*').eq('id', id).maybeSingle()
   if (error || !data || !(data as EventRow).start_date) return null
@@ -175,8 +176,8 @@ export interface EventTicket {
 }
 
 // Si la tabla aún no existe, el evento sigue vendiéndose con su precio general.
-export async function listTickets(eventId: string, requireInventory = false): Promise<EventTicket[]> {
-  const db = publicClient()
+export async function listTickets(eventId: string, requireInventory = false, client?: SupabaseClient): Promise<EventTicket[]> {
+  const db = client ?? publicClient()
   if (!db || !/^[0-9a-f-]{36}$/i.test(eventId)) {
     if (requireInventory) throw new Error('No se pudo consultar el inventario.')
     return []

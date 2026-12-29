@@ -56,6 +56,19 @@ async function send(url: string, method: string, body?: Row): Promise<any> {
   return json
 }
 
+// El reproductor solo abre archivos de video (.mp4, .webm…) o .m3u8; YouTube o Vimeo no cargan.
+const PAGINAS_DE_VIDEO = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com|facebook\.com|drive\.google\.com)$/i
+function validarVideo(values: Row): string | null {
+  const url = typeof values.video_url === 'string' ? values.video_url.trim() : ''
+  if (!url) return null
+  try {
+    if (PAGINAS_DE_VIDEO.test(new URL(url).hostname)) return 'Ese enlace es de una página de video y no se puede reproducir aquí. Usa la dirección directa del archivo (.mp4 o .m3u8) o súbelo.'
+  } catch {
+    return 'La dirección del video no es válida.'
+  }
+  return null
+}
+
 /** Módulos, lecciones, recursos y actividades de un curso. El curso se indica con ?id=... */
 export default function CourseContent() {
   const courseId = new URLSearchParams(window.location.search).get('id') ?? ''
@@ -114,6 +127,7 @@ export default function CourseContent() {
         fields={config.fields}
         initial={editing.row ?? editing.defaults}
         onCancel={() => setEditing(null)}
+        validate={editing.kind === 'lessons' ? validarVideo : undefined}
         onSubmit={async (values) => {
           const body = { ...values, ...editing.extra, position: values.position ?? 0 }
           await send(editing.row ? `/api/admin/${editing.kind}/${editing.row.id}` : `/api/admin/${editing.kind}`, editing.row ? 'PUT' : 'POST', body)
