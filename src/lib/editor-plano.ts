@@ -12,6 +12,7 @@ const number=(id:string,min=-100000,max=100000)=>{
  return n
 }
 function letter(n:number):string{return (n>=26?letter(Math.floor(n/26)-1):'')+String.fromCharCode(65+n%26)}
+const COLORES_ZONA=['#1ba583','#e8833a','#3a7bd5','#c2185b','#8e44ad','#f1c40f','#16a085','#d35400','#2c3e50','#7f8c8d']
 const empty=():Draft=>({plano:{formato:'fenix-plano/1',nombre:'Mi auditorio',zonas:[{clave:'central',nombre:'Central',color:'#1ba583'}],filas:[],areas:[]},prices:{central:null},blocked:[]})
 
 export function editorPlano(read:()=>Draft|null,write:(draft:Draft|null)=>void) {
@@ -100,7 +101,11 @@ export function editorPlano(read:()=>Draft|null,write:(draft:Draft|null)=>void) 
   if(!nombre||p.zonas.some(z=>(add||z.clave!==zone())&&z.nombre.toLowerCase()===nombre.toLowerCase()))throw Error('Escribe un nombre de zona diferente.')
   if(add){
    const clave=uid()
-   p.zonas.push({clave,nombre,color});d.prices[clave]=null
+   // Si dejaron el color de otra zona, se toma uno libre para que se distingan en el mapa.
+   const usados=new Set(p.zonas.map(z=>z.color.toLowerCase()))
+   const libre=usados.has(color.toLowerCase())?COLORES_ZONA.find(c=>!usados.has(c))??color:color
+   p.zonas.push({clave,nombre,color:libre});d.prices[clave]=null
+   input('color-zona').value=libre
   }else Object.assign(p.zonas.find(z=>z.clave===zone())!,{nombre,color})
  })
  change('borrar-zona',(p,d)=>{
