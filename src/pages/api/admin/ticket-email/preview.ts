@@ -11,9 +11,10 @@ export const prerender = false
 export const GET: APIRoute = async ({ request, locals, url }) => {
   const auth = await requireRole(request, locals, ['admin', 'instructor'])
   if (!auth.ok) return auth.response
-  const event = await getEvent(url.searchParams.get('event_id') ?? '')
+  // Con la sesión del admin, para que también funcione en borradores.
+  const event = await getEvent(url.searchParams.get('event_id') ?? '', auth.db)
   if (!event) return json({ error: 'Evento no encontrado.' }, 404)
-  const [ticket] = await listTickets(event.id)
+  const [ticket] = await listTickets(event.id, false, auth.db)
   const html = ticketEmailHtml({
     siteUrl: appUrl('', url.origin),
     attendee: 'Nombre del asistente',
