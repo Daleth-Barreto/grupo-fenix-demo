@@ -190,7 +190,8 @@ export const SECTIONS = {
     empty: 'Todavía no hay cursos. Crea el primero y luego agrégale módulos y lecciones.',
     canCreate: true,
     canDelete: true,
-    defaults: () => ({ published: true, requires_enrollment: true, category: 'curso' }),
+    // Nace en borrador: publicar avisa a todos los usuarios (trigger notify_new_course).
+    defaults: () => ({ published: false, requires_enrollment: true, category: 'curso' }),
     links: (r) => [
       { href: `/admin/cursos/contenido?id=${encodeURIComponent(r.id)}`, label: 'Contenido' },
       { href: `/admin/cursos/avance?id=${encodeURIComponent(r.id)}`, label: 'Avance de alumnos' },
