@@ -17,6 +17,25 @@ import { getEnv } from './server-env'
 
 export type AppRole = 'student' | 'instructor' | 'admin'
 
+/**
+ * Respuesta de error de base de datos para el panel: guarda el detalle técnico en el log
+ * y al admin le da un mensaje entendible, sin nombres de tablas ni códigos.
+ */
+export function errorBase(error: { code?: string; message?: string }, status = 500): Response {
+  console.error('[base de datos]', error.code ?? '', error.message ?? '')
+  const mensajes: Record<string, [string, number]> = {
+    '23505': ['Ya existe un registro con esos datos.', 409],
+    '23503': ['Está ligado a otros datos (inscripciones, pagos o contenido) y no se puede borrar o cambiar así.', 409],
+    '23502': ['Falta un dato obligatorio.', 400],
+    '23514': ['Algún dato no es válido.', 400],
+    '22P02': ['Algún dato no tiene el formato correcto.', 400],
+    '22001': ['Algún texto es demasiado largo.', 400],
+    '42501': ['No tienes permiso para hacer esto.', 403],
+  }
+  const [mensaje, codigo] = mensajes[error.code ?? ''] ?? ['No se pudo completar. Intenta de nuevo y, si sigue fallando, avísanos.', status]
+  return json({ error: mensaje }, codigo)
+}
+
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,

@@ -9,7 +9,7 @@ export async function readWixPlan(value: string) {
     args: runtime.args,
     executablePath: await runtime.executablePath(),
     headless: true,
-  } : { channel: process.platform === 'win32' ? 'msedge' : 'chrome', headless:true })
+  } : { channel: process.env.WIX_NAVEGADOR || (process.platform === 'win32' ? 'msedge' : 'chrome'), headless:true })
   try {
     const page = await browser.newPage({ serviceWorkers:'block', acceptDownloads:false })
     await page.route('**/*', route => {

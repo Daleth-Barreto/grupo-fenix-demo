@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro'
 import { json, requireRole } from '../../../lib/admin-auth'
 import { wixEventUrl } from '../../../lib/wix-event'
+import { planoDesdeWix } from '../../../lib/plano-wix'
 
 export const prerender = false
 let busy = false
@@ -14,11 +15,15 @@ export const POST: APIRoute = async ({request,locals}) => {
   busy = true
   try {
     const {readWixPlan} = await import('../../../lib/wix-plan')
-    const response = json(await readWixPlan(url))
+    // Se entrega ya convertido al formato propio: plano, precios por zona y lugares vendidos en Wix.
+    const response = json(planoDesdeWix(await readWixPlan(url)))
     response.headers.set('Cache-Control','private, no-store')
     return response
   } catch (error) {
-    console.error('Importación de plano Wix',error instanceof Error ? error.message.slice(0,220) : 'Error')
+    const message = error instanceof Error ? error.message : ''
+    console.error('Importación de plano Wix',message.slice(0,220) || 'Error')
+    // Los errores del convertidor ya están escritos para el admin.
+    if (/plano de Wix|Wix no|Revisa|aforo|disponibilidad|fila de Wix/i.test(message)) return json({error:message},422)
     return json({error:'Wix no entregó el plano. Comprueba que «Seleccionar entradas» abra el mapa y vuelve a intentar.'},502)
   } finally { busy = false }
 }

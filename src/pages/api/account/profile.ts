@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 
 export const prerender = false
-import { requireRole, json, pickFields } from '../../../lib/admin-auth'
+import { requireRole, json, errorBase, pickFields } from '../../../lib/admin-auth'
 import { getEnv } from '../../../lib/server-env'
 
 const ROLES = ['student', 'instructor', 'admin'] as const
@@ -27,7 +27,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     .eq('id', auth.userId)
     .maybeSingle()
 
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
   return json({ data: data ?? { full_name: null, phone: null, avatar_url: null } })
 }
 

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { requireRole, json, getServiceClient } from '../../../../lib/admin-auth'
+import { requireRole, json, errorBase, getServiceClient } from '../../../../lib/admin-auth'
 import { enrollFromOrder, expireFromOrder } from '../../../../lib/enrollment'
 import { appUrl, sendEmail } from '../../../../lib/email'
 
@@ -37,7 +37,7 @@ export const PUT: APIRoute = async ({ params, request, locals, url }) => {
   }
 
   const { data, error } = await auth.db.from('orders').update({ status: body.status }).eq('id', orderId).select('id, status').maybeSingle()
-  if (error) return json({ error: error.message }, 500)
+  if (error) return errorBase(error)
   if (!data) return json({ error: 'No se pudo guardar: no tienes permiso.' }, 404)
 
   // El correo del comprador solo se puede leer con la llave de servicio.

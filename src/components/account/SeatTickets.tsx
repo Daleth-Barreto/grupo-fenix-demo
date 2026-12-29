@@ -8,8 +8,11 @@ type Ticket = {code:string; title:string; date:string; location:string; place:st
 export default function SeatTickets() {
   const [tickets,setTickets] = useState<(Ticket & {qr:string})[]>([])
   const [status,setStatus] = useState('Consultando tus boletos…')
+  const [fallo,setFallo] = useState(false)
+  const [intento,setIntento] = useState(0)
   useEffect(() => {
     let active = true
+    setFallo(false)
     async function load() {
       const response = await adminFetch('/api/account/seat-tickets')
       if (response.status === 401) {
@@ -24,15 +27,15 @@ export default function SeatTickets() {
       if (!active) return
       setTickets(cards)
       setStatus(pending ? 'Hay pagos sin confirmar. Si ya pagaste, actualiza en unos segundos.' :
-        cards.length ? '' : 'No tienes boletos de prueba.')
+        cards.length ? '' : 'No tienes boletos de prueba. Consulta tus entradas sin asiento en Mis eventos.')
     }
-    load().catch(()=>setStatus('No pudimos cargar tus boletos. Intenta actualizar.'))
+    load().catch(()=>{ if (!active) return; setFallo(true); setStatus('No pudimos consultar tus boletos con asiento en este momento. Tus demás boletos siguen en Mis eventos.') })
     return () => { active = false }
-  },[])
+  },[intento])
   return <>
-    {status && <div role="status" className="text-center text-sm text-on-surface-variant">
+    {status && <div role="status" className="flex flex-col items-center gap-2 rounded-2xl bg-surface-container-low p-5 text-center text-sm text-on-surface-variant">
       <p>{status}</p>
-      <button className="text-primary font-bold py-3" onClick={()=>location.reload()}>Actualizar</button>
+      {(fallo || status.startsWith('Hay pagos')) && <button type="button" className="min-h-11 px-4 text-primary font-bold" onClick={()=>{ setStatus('Consultando tus boletos…'); setIntento(n=>n+1) }}>Intentar de nuevo</button>}
     </div>}
     {tickets.map((t,i) => <article key={t.code} className="bg-surface shadow-card rounded-3xl overflow-hidden">
       <header className="bg-navy-gradient text-white p-5">
