@@ -2,6 +2,7 @@
 // Boletera con plano de asientos propio. Cliente: elige lugares y paga (Stripe de prueba).
 // Admin (?modo=admin): importa el plano de Wix, pone precios, bloquea asientos y guarda.
 import PlanoTools from '../../../components/admin/PlanoTools.astro'
+import ReservaWix from '../../../components/account/ReservaWix.astro'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import { getEvent } from '../../../lib/catalog'
 import { estilosMapa } from '../../../lib/mapa-asientos'
@@ -101,6 +102,7 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
     {!admin && <div class="h-48 lg:hidden" aria-hidden="true"></div>}
   </div>
 
+  {!admin && <ReservaWix title={event?.title} />}
   <script>
     import { MapaAsientos, type EstadoLugar, type Seleccion } from '../../../lib/mapa-asientos'
     import { esPlano, expandirPlano, nombreAsiento, validarPlano, type Plano } from '../../../lib/plano'
@@ -110,7 +112,7 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
 
     type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: import('../../../lib/plano-wix').Ocupacion }
     type Recibo = { id: string; seats: string[]; areas: Record<string, number>; total: number; state: 'paid' | 'open' | 'expired' }
-    type Respuesta = { wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string }
+    type Respuesta = { review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string }
 
     const raiz = document.querySelector<HTMLElement>('.boletera')!
     const id = raiz.dataset.event!
@@ -263,9 +265,11 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
           aviso(r.confirmed?'Reserva confirmada. Revisa Mis boletos.':'El apartado ya no está vigente. Actualiza tus lugares.')
           return
         }
-        const {openWixPayment}=await import('../../../lib/mobile-wix')
-        aviso('Completa el pago en Wix con tu correo verificado. Al volver, revisa Mis boletos.')
-        await openWixPayment(r.url)
+        if(!r.review || !r.expires)throw Error('No pudimos cargar el resumen. Retoma el apartado.')
+        const {reviewReservation}=await import('../../../lib/wix-review-ui')
+        await reviewReservation(r.review,r.url,r.expires)
+        aviso('Si ya pagaste, revisa Mis boletos. Puedes retomar el apartado mientras siga vigente.')
+        await refrescarWix?.()
       }catch(e){
         $('conflicto').textContent=(e as Error).message
         if((e as {status?:number}).status===409) {
@@ -561,7 +565,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         link.href=r.wixLink
         link.hidden=!!r.wixDirect
         $('pagar').hidden=!r.wixDirect
-        $('pagar').textContent='Pagar en Wix'
+        $('pagar').textContent='Apartar y continuar'
         $('pagar').onclick=()=>reservarWix()
         $('retomar').onclick=()=>reservarWix(true)
         try{
