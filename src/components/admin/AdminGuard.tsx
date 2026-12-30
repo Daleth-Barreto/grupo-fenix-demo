@@ -13,7 +13,7 @@ export default function AdminGuard({ children }: { children: React.ReactNode }) 
     const check = async () => {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session?.user) {
-        window.location.href = '/app/login'
+        window.location.replace('/app/login')
         return
       }
 
@@ -21,12 +21,12 @@ export default function AdminGuard({ children }: { children: React.ReactNode }) 
         headers: { Authorization: `Bearer ${session.access_token}` },
       })
       if (!res.ok) {
-        window.location.href = '/app/inicio'
+        window.location.replace('/app/inicio')
         return
       }
       const { role } = (await res.json()) as { role: string }
       if (role !== 'admin' && role !== 'instructor') {
-        window.location.href = '/app/inicio'
+        window.location.replace('/app/inicio')
         return
       }
 
