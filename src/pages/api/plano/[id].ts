@@ -30,7 +30,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
   const id = params.id!
   const body = await request.json().catch(() => null) as {
     admin?: boolean; action?: string; design?: Design; revision?: number; seats?: string[]
-    areas?: Record<string, number>; session?: string; cancel?: boolean; cents?:number
+    areas?: Record<string, number>; session?: string; cancel?: boolean; cents?:number; preview?: boolean
   } | null
   if (!body || !/^[a-f0-9-]{36}$/i.test(id)) return json({ error: 'Solicitud inválida.' }, 400)
   const admin = Boolean(body.admin) || body.action === 'save'
@@ -143,6 +143,9 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         return Response.json({...reservation,review},{headers:{'Cache-Control':'private, no-store',Vary:'Authorization'}})
       }
       const base={revision,status,usadosArea,receipt,enabled:false}
+      // Vista previa: el plano guardado se pinta al instante mientras se consulta Wix (tarda varios segundos).
+      // Nunca habilita la compra: eso solo pasa con la respuesta completa y datos frescos de Wix.
+      if(body.preview && !admin) return json({...base,design,preliminar:true})
       try {
         const {wix,prices,link}=await consultarWix(design)
         return json({...base,design:{...design,wix,prices},wixLink:link,wixDirect:direct,enabled:direct})

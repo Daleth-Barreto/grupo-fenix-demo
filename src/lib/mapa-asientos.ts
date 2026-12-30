@@ -280,9 +280,11 @@ export class MapaAsientos {
     const { asiento, area } = this.lugarEn(e)
     if (!asiento && !area) return
     // Si los asientos se ven muy chicos, el primer toque acerca en lugar de elegir.
-    if(asiento && RADIO*this.escala() < (e.pointerType==='mouse'?3:11)){
+    // Acerca lo justo para tocar cómodo (asientos de ~12 px con mouse, ~18 px en táctil), no más.
+    const raton=e.pointerType==='mouse'
+    if(asiento && RADIO*this.escala() < (raton?3:6)){
       const antes=this.escala()
-      this.zoom(15/(RADIO*antes),e.clientX,e.clientY)
+      this.zoom((raton?6:9)/(RADIO*antes),e.clientX,e.clientY)
       if(this.escala()>antes*1.02) return
     }
     if (area) return this.tocarArea(area)

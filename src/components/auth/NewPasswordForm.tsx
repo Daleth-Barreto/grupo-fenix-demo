@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { mensajeAuth } from '../../lib/mensaje-auth'
 import { supabase } from '../../lib/supabase'
 
 type Estado = 'verificando' | 'listo' | 'invalido' | 'guardado'
@@ -31,7 +32,7 @@ export default function NewPasswordForm() {
     setLoading(true)
     const { error: err } = await supabase.auth.updateUser({ password })
     setLoading(false)
-    if (err) return setError(err.message)
+    if (err) return setError(mensajeAuth(err.message))
     await supabase.auth.signOut()
     setEstado('guardado')
   }
@@ -68,7 +69,7 @@ export default function NewPasswordForm() {
   const inputClass = 'w-full bg-surface-soft rounded-2xl py-4 px-4 text-base text-primary placeholder:text-outline border border-transparent focus:border-secondary focus:ring-4 focus:ring-secondary/10 outline-none transition-all min-h-[52px]'
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <label htmlFor="new-pw" className="text-[13px] font-semibold text-primary ml-1">Nueva contraseña</label>
         <input id="new-pw" type="password" autoComplete="new-password" required placeholder="Mínimo 8 caracteres"

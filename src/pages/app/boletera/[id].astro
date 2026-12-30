@@ -112,7 +112,7 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
 
     type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: import('../../../lib/plano-wix').Ocupacion }
     type Recibo = { id: string; seats: string[]; areas: Record<string, number>; total: number; state: 'paid' | 'open' | 'expired' }
-    type Respuesta = { review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string }
+    type Respuesta = { review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string; preliminar?: boolean }
 
     const raiz = document.querySelector<HTMLElement>('.boletera')!
     const id = raiz.dataset.event!
@@ -485,6 +485,16 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
 
     // ---------- Arranque ----------
     async function iniciar() {
+      // En eventos de Wix la consulta completa tarda; mientras, se pinta el plano guardado sin poder pagar.
+      if (!admin && !params.get('session') && !params.has('cancel')) {
+        api({ preview: true }).then((r) => {
+          if (servidor || !r.preliminar || !r.design || mapa) return
+          diseno = r.design
+          revision = r.revision
+          montar()
+          aviso('Confirmando disponibilidad con Wix…')
+        }).catch(() => {})
+      }
       servidor = await api({ session: params.get('session') ?? undefined, cancel: params.has('cancel') || undefined })
       revision = servidor.revision
       diseno = servidor.design
@@ -508,7 +518,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         return
       }
       if(servidor.syncError || servidor.wixLink) {
-        if(diseno) montar()
+        if(diseno && !mapa) montar()
         seguirWix()
         if(servidor.receipt) recibo(servidor.receipt)
       } else {
@@ -542,7 +552,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       const link=$<HTMLAnchorElement>('compra-wix')
       $('pagar').hidden=true
       $('canal').textContent='Pago real en Wix'
-      $('nota-pago').textContent='Wix confirma el precio y la disponibilidad al reservar. El pago en Wix es real.'
+      $('nota-pago').textContent='El total no incluye el cargo por servicio de Wix: lo verás en Wix antes de pagar. Wix confirma el precio y la disponibilidad al reservar. El pago en Wix es real.'
       let busy=false
       function pausar(msg:string){
         link.hidden=true

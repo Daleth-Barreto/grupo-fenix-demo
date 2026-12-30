@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { mensajeAuth } from '../../lib/mensaje-auth'
 import { siteUrl } from '../../lib/site-url'
 
 export default function ResetPasswordForm() {
@@ -11,14 +12,16 @@ export default function ResetPasswordForm() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    const correo = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return setError(correo ? 'Ese correo no es válido.' : 'Ingresa tu correo electrónico.')
     setLoading(true)
     
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    const { error: err } = await supabase.auth.resetPasswordForEmail(correo, {
       redirectTo: siteUrl('/app/reset-password'),
     })
     
     setLoading(false)
-    if (err) setError(err.message)
+    if (err) setError(mensajeAuth(err.message))
     else setSent(true)
   }
 
@@ -51,7 +54,7 @@ export default function ResetPasswordForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <label htmlFor="email" className="text-[13px] font-semibold text-primary ml-1">Correo electrónico</label>
           <div className="relative">
