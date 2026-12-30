@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { expandirPlano, type Plano } from './plano.ts'
+import { expandirPlano, nombreAsiento, type Plano } from './plano.ts'
 import { wixEventUrl } from './wix-event.ts'
 import type { consultarWix } from './wix-disponibilidad.ts'
 import type { WixConfig } from './wix-orders.ts'
@@ -93,5 +93,10 @@ export async function wixCheckout(opts:{
       Math.round(Number(t.price.value)*100)===lines.amounts.get(line.ticketInfo.seatId)))
   if(!valid)throw new WixProblem('Wix devolvió lugares o precios diferentes. No se abrió el pago.')
   if(own)await run('wix_attach',{buyer,attempt,reservation:r.id,expires:r.expirationDate})
-  return {url:url+'/ticket-form?reservationId='+r.id,expires:r.expirationDate}
+  const seats=new Map(expandirPlano(plano).seats.map(s=>[s.id,s]))
+  const items=r.tickets.map(t=>{
+    const id=t.ticketInfo.seatId
+    return {id,label:nombreAsiento(plano,seats.get(id)!),cents:lines.amounts.get(id)!}
+  })
+  return {url:url+'/ticket-form?reservationId='+r.id,expires:r.expirationDate,items}
 }
