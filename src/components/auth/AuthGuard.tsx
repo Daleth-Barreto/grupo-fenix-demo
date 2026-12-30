@@ -28,7 +28,9 @@ export default function AuthGuard({ children, redirectTo = '/app/login' }: AuthG
       } else {
         setUser(null)
         if (typeof window !== 'undefined') {
-          window.location.href = `${redirectTo}?next=${encodeURIComponent(window.location.pathname)}`
+          // replace y no href: si la página protegida queda en el historial, «atrás» vuelve a ella,
+          // redirige otra vez al login y en la app de Android nunca se puede salir.
+          window.location.replace(`${redirectTo}?next=${encodeURIComponent(window.location.pathname)}`)
         }
       }
       setLoading(false)
@@ -49,7 +51,7 @@ export default function AuthGuard({ children, redirectTo = '/app/login' }: AuthG
       } else {
         setUser(null)
         if (typeof window !== 'undefined' && event === 'SIGNED_OUT') {
-          window.location.href = redirectTo
+          window.location.replace(redirectTo)
         }
       }
     })
