@@ -10,6 +10,7 @@ const config: CapacitorConfig = {
   appId: 'com.eventosgrupofenix.app',
   appName: 'Grupo Fénix',
   webDir: 'mobile/dist',
-  server: origin ? { url: origin.origin, cleartext: false } : undefined,
+  // errorPath: página local «Sin conexión» en vez del error genérico del WebView.
+  server: origin ? { url: origin.origin, cleartext: false, errorPath: 'sin-conexion.html' } : undefined,
 }
 export default config
