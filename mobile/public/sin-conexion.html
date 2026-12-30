@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sin conexión · Grupo Fénix</title>
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #102b48; color: #fff; font: 17px/1.5 system-ui, sans-serif; text-align: center; }
+  main { max-width: 22rem; padding: max(40px, env(safe-area-inset-top)) 24px 40px; }
+  h1 { font-size: 24px; margin: 16px 0 8px; }
+  p { margin: 0 0 28px; opacity: .85; }
+  button { width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #ffab42; color: #102b48; font: 700 17px system-ui, sans-serif; }
+  svg { width: 56px; height: 56px; }
+</style>
+<main>
+  <svg viewBox="0 0 24 24" fill="none" stroke="#ffab42" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.3a5 5 0 0 1 7 0M12 20h.01"/><path d="M3 3l18 18"/></svg>
+  <h1>Sin conexión</h1>
+  <p>No pudimos cargar Grupo Fénix. Revisa tu internet e inténtalo de nuevo.</p>
+  <button type="button" id="reintentar">Reintentar</button>
+</main>
+<script>
+  // Capacitor muestra esta página local cuando no carga el servidor (server.errorPath).
+  // Al reintentar se vuelve a la página que falló; si no hay historial, al inicio de la app.
+  document.getElementById('reintentar').onclick = function () {
+    if (!navigator.onLine) { this.textContent = 'Sigues sin internet'; setTimeout(() => { this.textContent = 'Reintentar' }, 2000); return }
+    if (history.length > 1) history.back(); else location.replace('/app/inicio')
+  }
+</script>
+</html>

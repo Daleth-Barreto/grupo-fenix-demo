@@ -1,3 +1,6 @@
 ---
+// Sin prerender: así responde un 302 real. Estática, Astro genera una página que espera 2 s
+// mostrando «Redirecting…» (se veía al abrir la app y el dominio).
+export const prerender = false
 return Astro.redirect('/app/inicio')
 ---
