@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { adminFetch } from '../../lib/admin-fetch'
+import { mensajeAuth } from '../../lib/mensaje-auth'
 
 export default function LoginForm() {
   const [email, setEmail] = useState('')
@@ -12,11 +13,16 @@ export default function LoginForm() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    // Validación propia: la del navegador sale en el idioma del teléfono (en inglés en muchos equipos).
+    const correo = email.trim()
+    if (!correo) return setError('Ingresa tu correo electrónico.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return setError('Ese correo no es válido.')
+    if (!password) return setError('Ingresa tu contraseña.')
     setLoading(true)
-    const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { error: err } = await supabase.auth.signInWithPassword({ email: correo, password })
     if (err) {
       setLoading(false)
-      setError(err.message)
+      setError(mensajeAuth(err.message))
       return
     }
     // Solo rutas internas: un enlace ?next= no debe poder sacar al usuario del sitio.
@@ -49,7 +55,7 @@ export default function LoginForm() {
         <p className="text-sm text-on-surface-variant mt-1">Ingresa para continuar tu formación.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <label htmlFor="email" className="text-[13px] font-semibold text-primary ml-1">Correo electrónico</label>
           <div className="relative">
