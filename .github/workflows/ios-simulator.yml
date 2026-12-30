@@ -1,0 +1,115 @@
+name: iOS · Capturas de visitante
+on:
+  push:
+    branches: [qa/ios-simulator]
+    paths: ['.github/workflows/ios-simulator.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capturas:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      FENIX_MOBILE_URL: https://grupo-fenix-demo.vercel.app
+      EVENTO: 8ac7910e-5502-434f-a126-ee78cc697cda
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Iniciar un iPhone del runtime más reciente
+        run: |
+          xcodebuild -version
+          mkdir -p capturas
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/phones.json"
+          phone=$(python3 - "$RUNNER_TEMP/phones.json" <<'PY'
+          import json,sys
+          devices=json.load(open(sys.argv[1]))['devices']
+          for runtime in sorted((k for k in devices if '.iOS-' in k),reverse=True):
+              phones=[x for x in devices[runtime] if x['name'].startswith('iPhone')]
+              if phones:
+                  p=next((x for x in phones if x['name'] in ('iPhone 17','iPhone 16')),phones[0])
+                  print(runtime,p['name'],file=sys.stderr)
+                  print(p['udid'])
+                  break
+          else: sys.exit('No hay simuladores de iPhone')
+          PY
+          )
+          echo "PHONE=$phone" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl ui "$phone" appearance light
+      - name: Compilar Capacitor para el simulador sin firma
+        id: build
+        run: |
+          npm ci --no-fund --no-audit
+          npx --no-install vite build mobile
+          npx --no-install cap sync ios
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App \
+            -configuration Debug -destination "platform=iOS Simulator,id=$PHONE" \
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build
+          bundle="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$bundle"
+          echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
+      - name: Capturar inicio y páginas públicas sin reservar
+        if: ${{ !cancelled() && env.PHONE != '' }}
+        run: |
+          set -euo pipefail
+          app=com.eventosgrupofenix.app
+          sim() { xcrun simctl "$@"; }
+          if [[ -n "${BUNDLE:-}" ]]; then
+            mode=Capacitor
+            sim install "$PHONE" "$BUNDLE"
+            sim launch "$PHONE" "$app"
+            sleep 12
+            sim io "$PHONE" screenshot capturas/00-arranque.png
+          else
+            mode=Safari
+          fi
+          echo "## $mode · Sesión de visitante" >> "$GITHUB_STEP_SUMMARY"
+          capture() {
+            local name=$1 path=$2 seconds=$3
+            echo "- $name · $path" >> "$GITHUB_STEP_SUMMARY"
+            if [[ $mode == Capacitor ]]; then
+              sim terminate "$PHONE" "$app" || true
+              # Sólo en la copia temporal del simulador se configura la URL inicial.
+              # El binario compilado y los archivos fuente permanecen intactos.
+              local fixture="$RUNNER_TEMP/Visitante.app"
+              if [[ ! -d "$fixture" ]]; then ditto "$BUNDLE" "$fixture"; fi
+              node -e 'const fs=require("node:fs"),[,file,url]=process.argv,c=JSON.parse(fs.readFileSync(file)); c.server.url=url; fs.writeFileSync(file,JSON.stringify(c))' "$fixture/capacitor.config.json" "$FENIX_MOBILE_URL$path"
+              sim install "$PHONE" "$fixture"
+              sim launch "$PHONE" "$app"
+            else
+              sim openurl "$PHONE" "$FENIX_MOBILE_URL$path"
+            fi
+            sleep "$seconds"
+            sim io "$PHONE" screenshot "capturas/$mode-$name.png"
+          }
+          capture 01-inicio /app/inicio 8
+          capture 02-congresos /app/congresos 8
+          capture 03-psicologia "/app/congresos/$EVENTO" 9
+          capture 04-boletera "/app/boletera/$EVENTO" 6
+          sleep 28
+          sim io "$PHONE" screenshot "capturas/$mode-05-disponibilidad.png"
+          capture 06-cursos /app/cursos/catalogo 8
+          capture 07-login /app/login 7
+          capture 08-registro /app/registro 7
+          capture 09-recuperar /app/recuperar 7
+          test "$(find capturas -name '*.png' | wc -l)" -ge 9
+      - name: Guardar únicamente las capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-visitante
+          path: capturas/*.png
+          if-no-files-found: error
+          retention-days: 7
