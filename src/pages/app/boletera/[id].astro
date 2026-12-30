@@ -491,6 +491,8 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
           if (servidor || !r.preliminar || !r.design || mapa) return
           diseno = r.design
           revision = r.revision
+          $('pagar').textContent = 'Confirmando…'
+          $('canal').textContent = 'Confirmando con Wix…'
           montar()
           aviso('Confirmando disponibilidad con Wix…')
         }).catch(() => {})
