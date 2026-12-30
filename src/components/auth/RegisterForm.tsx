@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { mensajeAuth } from '../../lib/mensaje-auth'
 import { siteUrl } from '../../lib/site-url'
 
 // Definido fuera del componente: si se define dentro, React lo recrea en cada
@@ -53,7 +54,7 @@ export default function RegisterForm() {
       },
     })
     setLoading(false)
-    if (error) setServerError(error.message)
+    if (error) setServerError(mensajeAuth(error.message))
     else setDone(true)
   }
 
