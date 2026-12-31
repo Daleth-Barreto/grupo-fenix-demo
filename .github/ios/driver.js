@@ -50,7 +50,7 @@
   await shot('seleccion')
   $('#pagar').click()
   await until(()=>$('#revision-wix[open] input[name=firstName]'))
-  for(const [key,value] of Object.entries({firstName:'Prueba',lastName:'Fénix',email:'prueba@example.com'})){
+  for(const [key,value] of Object.entries({firstName:'Prueba',lastName:'Fénix',email:'prueba@example.com',phone:'2025550143',comment:'Prueba sin compra'})){
     const input=$('#revision-wix input[name='+key+']')
     input.value=value
     input.dispatchEvent(new Event('input',{bubbles:true}))

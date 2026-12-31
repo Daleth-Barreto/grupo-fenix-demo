@@ -29,7 +29,7 @@ replace('src/layouts/BaseLayout.astro','</body>','<script is:inline src="/qa-ios
 fs.copyFileSync('.github/ios/driver.js','public/qa-ios.js')
 fs.writeFileSync('public/qa-seat.json',JSON.stringify({index:seats.indexOf(seat),id}))
 const review={items:[item],total:null,email:'prueba@example.com',registration:{separate:true,
-  fields:['firstName','lastName','email'].map((name,i)=>({name,label:['Nombre','Apellido','Correo electrónico'][i],mandatory:true,maxLength:100}))}}
+  fields:['firstName','lastName','email','phone','comment'].map((name,i)=>({name,label:['Nombre','Apellido','Correo electrónico','Teléfono','Comentario'][i],mandatory:true,maxLength:100}))}}
 fs.writeFileSync('src/pages/api/plano/[id].ts',`
 export const prerender=false
 export async function POST({request}){
