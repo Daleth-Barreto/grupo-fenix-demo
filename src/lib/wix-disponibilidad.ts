@@ -2,8 +2,10 @@ import { wixEventUrl, wixTicketsUrl } from './wix-event.ts'
 import { planoDesdeWix, type ImportacionWix, type Ocupacion } from './plano-wix.ts'
 import type { Plano } from './plano.ts'
 
-type Design = {plano:Plano; wix?:Ocupacion}
+type Design = {plano:Plano; wix?:Ocupacion; cobro?:'stripe'}
+/** El admin elige con qué se cobra: un plano importado de Wix también puede cobrarse con Stripe. */
 export function esWix(d:Design) {
+  if (d.cobro==='stripe') return false
   return !!d.wix || d.plano.zonas.some(z=>z.clave.startsWith('wix-'))
 }
 

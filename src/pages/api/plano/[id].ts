@@ -15,7 +15,7 @@ import { isEventPast } from '../../../utils/format'
 import { esPlano, expandirPlano, nombreAsiento, validarPlano, type Plano } from '../../../lib/plano'
 
 export const prerender = false
-type Design = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: Ocupacion }
+type Design = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: Ocupacion; cobro?: 'stripe' }
 
 function amount(design: Pick<Design, 'prices'>, category: string) {
   const cents = Math.round((design.prices[category] ?? 0) * 100)
@@ -113,6 +113,11 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         }
       }
       if (![...seats, ...areas].some((l) => prices[l.category] !== null)) return json({ error: 'Pon precio al menos a una zona.' }, 400)
+      if (draft.cobro !== undefined && draft.cobro !== 'stripe') return json({ error: 'Forma de cobro inválida.' }, 400)
+      // Cambiar de Wix a Stripe (o al revés) con pedidos vivos dejaría compras en un canal que ya no se consulta.
+      if (design && esWix(design) !== esWix(draft) && orders.some((o) => o.state !== 'released')) {
+        return json({ error: 'Ya hay pedidos en este plano: no puedes cambiar con qué se cobra.' }, 409)
+      }
       if (esWix(draft)) {
         if (design?.wix?.eventId && design.wix.eventId!==draft.wix?.eventId && orders.length)
           return json({error:'No puedes reasignar un plano con pedidos.'},409)
@@ -123,7 +128,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         }
         return json(await run('save',{revision:body.revision,design:{plano:draft.plano,prices:source.prices,blocked:[...new Set(draft.blocked)],wix:source.wix}}))
       }
-      return json(await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)] } }))
+      return json(await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)], ...(draft.cobro === 'stripe' ? { cobro: 'stripe' } : {}) } }))
     }
 
     if (design && esWix(design)) {
