@@ -17,13 +17,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-simulator-15-${{ github.ref }}
+  group: ios-simulator-26-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   capturas:
     if: github.event.repository.private == false
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 35
     env:
       FENIX_MOBILE_URL: https://grupo-fenix-demo.vercel.app
@@ -37,8 +37,6 @@ jobs:
           node-version: 22
       - name: Iniciar un iPhone del runtime más reciente
         run: |
-          export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
-          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
           mkdir -p capturas
           xcrun simctl list devices available -j > "$RUNNER_TEMP/phones.json"
