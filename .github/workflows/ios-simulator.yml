@@ -2,7 +2,15 @@ name: iOS · Capturas de visitante
 on:
   push:
     branches: [qa/ios-simulator]
-    paths: ['.github/workflows/ios-simulator.yml', '.github/ios/**', 'src/pages/app/boletera/**', 'src/lib/wix-stripe.ts', 'docs/sql/seatjs.sql']
+    paths:
+      - '.github/workflows/ios-simulator.yml'
+      - '.github/ios/**'
+      - 'src/pages/app/boletera/**'
+      - 'src/pages/api/plano/**'
+      - 'src/lib/wix-stripe.ts'
+      - 'src/lib/seat-*.ts'
+      - 'test/seat-*.test.ts'
+      - 'docs/sql/seatjs.sql'
   workflow_dispatch:
 
 permissions:

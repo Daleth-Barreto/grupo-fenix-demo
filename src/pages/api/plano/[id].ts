@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro'
 import { consultarWix, esWix } from '../../../lib/wix-disponibilidad'
 import { inventarioStripe } from '../../../lib/wix-stripe'
+import { captureOptions } from '../../../lib/seat-capture'
 import type { Ocupacion } from '../../../lib/plano-wix'
 import { wixConfig } from '../../../lib/wix-config'
 import { wixCheckout, WixProblem } from '../../../lib/wix-reservas'
@@ -225,9 +226,10 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
     try {
       session = await stripe.checkout.sessions.create({
         mode: 'payment', allowed_payment_method_types: ['card'], locale: 'es-419', line_items: lines,
+        ...captureOptions(design.wix?.eventId),
         customer_email: email || undefined,
         expires_at: Math.floor(Date.now() / 1000) + 1860,
-        metadata: { seatjs_order: order.id, seatjs_event: id }, success_url: back, cancel_url: back + '&cancel=1',
+        metadata: { seatjs_order: order.id, seatjs_event: id, ...(design.wix ? {seatjs_wix:design.wix.eventId} : {}) }, success_url: back, cancel_url: back + '&cancel=1',
       }, { idempotencyKey: order.id })
       if (!session.url || session.livemode) throw Error('Sesión inesperada')
       await run('attach', { id: order.id, session: session.id })
