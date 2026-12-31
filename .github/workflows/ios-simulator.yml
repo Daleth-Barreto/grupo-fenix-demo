@@ -17,13 +17,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-simulator-26-${{ github.ref }}
+  group: ios-simulator-intel-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   capturas:
     if: github.event.repository.private == false
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 35
     env:
       FENIX_MOBILE_URL: https://grupo-fenix-demo.vercel.app
