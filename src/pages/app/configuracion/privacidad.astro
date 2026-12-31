@@ -1,50 +1,79 @@
 ---
 import AppLayout from '../../../layouts/AppLayout.astro'
+import Seccion from '../../../components/legal/Seccion.astro'
 import { CONTACTO } from '../../../data/sitio'
+import { LEGAL } from '../../../data/legal'
+const correo = `mailto:${CONTACTO.email}`
+const enlace = 'font-semibold text-primary underline'
 ---
 <AppLayout title="Aviso de privacidad" section="Aviso de privacidad" showBack requireAuth={false}>
   <article class="py-6 flex flex-col gap-5 max-w-xl mx-auto pb-12 text-sm text-on-surface-variant leading-relaxed">
-    <!-- PENDIENTE (área legal de Grupo Fénix): agregar razón social y domicilio en «Responsable» y revisar el texto completo. -->
-
+    <!-- Borrador según la Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Revisión del área legal pendiente. -->
     <h1 class="text-[22px] font-bold text-primary">Aviso de privacidad</h1>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">1. Responsable</h2>
-      <p>Grupo Fénix, organizador de congresos, cursos y capacitaciones (eventosgrupofenix.com), es responsable del tratamiento de tus datos personales. Puedes contactarnos en <a class="font-semibold text-primary underline" href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>.</p>
-    </section>
+    <div class="rounded-2xl border border-surface-variant bg-surface p-4 flex flex-col gap-2">
+      <h2 class="text-[15px] font-bold text-primary">Aviso simplificado</h2>
+      <p>{LEGAL.razonSocial} («Grupo Fénix») usa tu nombre, correo y datos de inscripción para crear tu cuenta, gestionar tus compras, emitir boletos, constancias y comprobantes, y avisarte sobre tus eventos. Con tu permiso, también para enviarte promociones. Puedes ejercer tus derechos ARCO escribiendo a <a class={enlace} href={correo}>{CONTACTO.email}</a>. Abajo está el aviso completo.</p>
+    </div>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">2. Datos que recabamos</h2>
-      <p>Nombre, correo electrónico y datos de tus inscripciones a congresos y cursos. Si solicitas facturación, también los datos fiscales que nos proporciones.</p>
-      <p>Al iniciar sesión registramos un identificador aleatorio de la instalación, su plataforma, la versión de la app y las fechas de actividad. Al borrar el almacenamiento del navegador o reinstalar la app, se puede generar otro identificador.</p>
-    </section>
+    <Seccion titulo="1. Responsable">
+      <p>{LEGAL.razonSocial}, con RFC {LEGAL.rfc} y domicilio en {LEGAL.domicilio}, es responsable del tratamiento de tus datos personales. Contacto: <a class={enlace} href={correo}>{CONTACTO.email}</a>.</p>
+    </Seccion>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">3. Para qué los usamos</h2>
-      <p>Crear y administrar tu cuenta, gestionar tus inscripciones, emitir constancias y comprobantes, y enviarte avisos sobre tus eventos según tus preferencias de notificación.</p>
-      <p>El registro de instalaciones permite mostrar los dispositivos recientes de tu cuenta en Configuración.</p>
-    </section>
-
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">4. Proveedores que procesan tus datos</h2>
-      <p>Para dar el servicio usamos proveedores que tratan tus datos solo por encargo nuestro:</p>
+    <Seccion titulo="2. Datos que recabamos">
       <ul class="list-disc pl-5 flex flex-col gap-1">
-        <li>Supabase: base de datos, inicio de sesión y almacenamiento de archivos.</li>
-        <li>Vercel: alojamiento de la app.</li>
-        <li>Stripe: cobro con tarjeta. Grupo Fénix no recibe ni guarda los datos de tu tarjeta.</li>
-        <li>Resend: envío de correos, como tus boletos y avisos.</li>
+        <li><strong>Identificación y contacto:</strong> nombre, correo electrónico y, si lo das, teléfono y foto de perfil.</li>
+        <li><strong>Inscripciones y compras:</strong> eventos y cursos, boletos, asientos, montos, estado del pago y comprobantes. No guardamos datos de tarjeta.</li>
+        <li><strong>Datos de asistentes:</strong> si compras en Wix, el nombre, correo, teléfono y comentarios que pida el formulario de registro de cada asistente.</li>
+        <li><strong>Asistencia y avance:</strong> registro de entrada con tu boleto, avance en cursos, respuestas a cuestionarios y encuestas, y constancias emitidas.</li>
+        <li><strong>Facturación:</strong> los datos fiscales que nos envíes para facturar.</li>
+        <li><strong>Datos técnicos:</strong> un identificador aleatorio de la instalación, plataforma, versión de la app, fechas de actividad y, si los activas, permisos de notificaciones.</li>
       </ul>
-    </section>
+      <p>No recabamos datos personales sensibles.</p>
+    </Seccion>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">5. Tus derechos</h2>
-      <p>Puedes acceder, rectificar, cancelar u oponerte al tratamiento de tus datos personales (derechos ARCO). Para ejercerlos, escribe a <a class="font-semibold text-primary underline" href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>. También puedes borrar tu cuenta desde Configuración.</p>
-    </section>
+    <Seccion titulo="3. Finalidades">
+      <p><strong>Necesarias</strong> para darte el servicio:</p>
+      <ul class="list-disc pl-5 flex flex-col gap-1">
+        <li>Crear y administrar tu cuenta.</li>
+        <li>Procesar inscripciones, compras y apartados de lugares.</li>
+        <li>Emitir boletos, constancias, comprobantes y facturas.</li>
+        <li>Registrar tu asistencia y tu avance en cursos.</li>
+        <li>Enviarte avisos sobre tus eventos y cambios importantes.</li>
+        <li>Atender tus dudas y prevenir fraudes.</li>
+      </ul>
+      <p><strong>Secundarias</strong>, que puedes rechazar sin afectar el servicio: enviarte información de nuevos eventos y promociones, y hacer encuestas de satisfacción. Para negarte, desactiva esos avisos en Configuración o escríbenos.</p>
+    </Seccion>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">6. Cambios a este aviso</h2>
-      <p>Cualquier cambio se publicará en esta página con la fecha de actualización.</p>
-      <p class="text-xs text-outline">Última actualización: 28 de diciembre de 2026</p>
-    </section>
+    <Seccion titulo="4. Proveedores y transferencias">
+      <p>Usamos proveedores que tratan tus datos solo por encargo nuestro y con medidas de seguridad. Algunos están fuera de México:</p>
+      <ul class="list-disc pl-5 flex flex-col gap-1">
+        <li>Supabase: base de datos, inicio de sesión y archivos.</li>
+        <li>Vercel: alojamiento de la app.</li>
+        <li>Stripe: cobro con tarjeta.</li>
+        <li>Wix: venta de boletos y registro de asistentes en eventosgrupofenix.com.</li>
+        <li>Resend: envío de correos.</li>
+      </ul>
+      <p>No vendemos tus datos. Solo los compartimos con autoridades cuando la ley lo exige.</p>
+    </Seccion>
+
+    <Seccion titulo="5. Derechos ARCO y revocación">
+      <p>Puedes acceder a tus datos, rectificarlos, cancelarlos u oponerte a su uso (derechos ARCO), y revocar tu consentimiento. Escribe a <a class={enlace} href={correo}>{CONTACTO.email}</a> con tu nombre, el correo de tu cuenta, el derecho que quieres ejercer y una identificación. Te responderemos en un máximo de 20 días hábiles.</p>
+      <p>Puedes corregir tus datos en Configuración → Datos personales y borrar tu cuenta desde Configuración.</p>
+    </Seccion>
+
+    <Seccion titulo="6. Conservación">
+      <p>Conservamos tus datos mientras tengas cuenta y, después, el tiempo que exijan las obligaciones fiscales y legales, por ejemplo para comprobantes y constancias. Luego se eliminan o se anonimizan.</p>
+    </Seccion>
+
+    <Seccion titulo="7. Cookies y almacenamiento local">
+      <p>Usamos almacenamiento del navegador para mantener tu sesión y tus preferencias. Consulta la <a class={enlace} href="/app/configuracion/cookies">Política de cookies</a>.</p>
+    </Seccion>
+
+    <Seccion titulo="8. Cambios a este aviso">
+      <p>Publicaremos cualquier cambio en esta página con su fecha y, si es importante, te avisaremos en la app.</p>
+      <p>Si consideras que se vulneraron tus derechos, puedes acudir a la autoridad en materia de protección de datos personales.</p>
+      <p class="text-xs text-outline">Última actualización: {LEGAL.actualizado}</p>
+    </Seccion>
   </article>
 </AppLayout>
