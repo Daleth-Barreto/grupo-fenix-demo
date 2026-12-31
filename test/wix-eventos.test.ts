@@ -8,7 +8,7 @@ const base = {
   shortDescription: 'Congreso presencial.',
   status: 'UPCOMING',
   dateAndTimeSettings: { startDate: '2027-05-21T15:00:00Z', endDate: '2027-05-23T03:30:00Z', timeZoneId: 'America/Mexico_City' },
-  location: { name: 'Auditorio Metropolitano', type: 'VENUE', address: { formattedAddress: 'Puebla, Pue., México' } },
+  location: { name: 'Auditorio Metropolitano', type: 'VENUE', address: { formattedAddress: 'Calle Sirio 1, 73700 Puebla, Pue., México', city: 'Puebla' } },
   mainImage: 'wix:image://v1/abc123~mv2.jpg/portada.jpg#originWidth=800&originHeight=600',
   eventPageUrl: { base: 'https://www.eventosgrupofenix.com/', path: '/event-details/tanatologia' },
 }
@@ -20,7 +20,7 @@ test('convierte un evento de Wix al formato de la app', () => {
     description: 'Congreso presencial.',
     start_date: '2027-05-21',
     end_date: '2027-05-22',
-    location: 'Puebla, Pue., México',
+    location: 'Auditorio Metropolitano, Puebla',
     venue_name: 'Auditorio Metropolitano',
     modality: 'presencial',
     cover_image: 'https://static.wixstatic.com/media/abc123~mv2.jpg',
