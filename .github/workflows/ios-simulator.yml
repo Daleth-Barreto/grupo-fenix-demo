@@ -2,7 +2,7 @@ name: iOS · Capturas de visitante
 on:
   push:
     branches: [qa/ios-simulator]
-    paths: ['.github/workflows/ios-simulator.yml', '.github/ios/**']
+    paths: ['.github/workflows/ios-simulator.yml', '.github/ios/**', 'src/pages/app/boletera/**', 'src/lib/wix-stripe.ts', 'docs/sql/seatjs.sql']
   workflow_dispatch:
 
 permissions:
@@ -54,6 +54,9 @@ jobs:
         id: build
         run: |
           npm ci --no-fund --no-audit
+          node --experimental-strip-types --test test/*.test.ts sandbox/live-status.test.mjs sandbox/store-billing/verification.test.mjs sandbox/wix-orders.test.mjs
+          npm install --prefix .vercel/qa-pg --no-save --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.4
+          node sandbox/seat-inventory.mjs
           npx --no-install vite build mobile
           npx --no-install cap sync ios
           node --experimental-strip-types .github/ios/fixture.mjs

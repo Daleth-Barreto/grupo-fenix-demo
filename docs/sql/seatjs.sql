@@ -84,6 +84,7 @@ begin
   end if;
   if operation in ('wix_begin','wix_lookup') then
     if current_map.revision is distinct from (args->>'revision')::int or
+       current_map.design->>'cobro'='stripe' or
        nullif(current_map.design#>>'{wix,eventId}','') is null then raise exception 'Versión distinta'; end if;
     select * into pending from fenix_seats.wix_pending where event_id=eid and buyer=(args->>'buyer')::uuid;
     if found or operation='wix_lookup' then return coalesce(to_jsonb(pending),'{}'::jsonb); end if;
@@ -101,13 +102,15 @@ begin
     return '{}'::jsonb;
   elsif operation='save' then
     if exists(select 1 from fenix_seats.wix_pending where event_id=eid) then raise exception 'Hay apartados activos'; end if;
-    if coalesce(current_map.revision,0) <> (args->>'revision')::int then raise exception 'Versión distinta'; end if;
+    if coalesce(current_map.revision,0) is distinct from (args->>'revision')::int then raise exception 'Versión distinta'; end if;
     if exists(select 1 from fenix_seats.orders where event_id=eid and state='held') then raise exception 'Hay apartados activos'; end if;
     -- Las referencias de pedidos pagados pertenecen a esta geometría. No aceptar
     -- otra identidad para la misma butaca, incluso con dos admins simultáneos.
     if exists(select 1 from fenix_seats.orders where event_id=eid and state='paid') and
        (current_map.design->'plano' is distinct from args->'design'->'plano'
-        or current_map.design->'plano' is null) then
+        or current_map.design->'plano' is null
+        or current_map.design->>'cobro' is distinct from args#>>'{design,cobro}'
+        or current_map.design#>>'{wix,eventId}' is distinct from args#>>'{design,wix,eventId}') then
       raise exception 'Plano con ventas: solo puedes cambiar precios y bloqueos';
     end if;
     insert into fenix_seats.maps(event_id,design) values(eid,args->'design')
@@ -118,11 +121,21 @@ begin
     return jsonb_build_object('revision',coalesce(current_map.revision,0),'design',current_map.design,
       'orders',coalesce((select jsonb_agg(to_jsonb(o)) from fenix_seats.orders o where event_id=eid and state <> 'released'),'[]'));
   elsif operation='hold' then
+    if current_map.revision is null or current_map.revision is distinct from (args->>'revision')::int then raise exception 'Versión distinta'; end if;
+    select array_agg(s) into selected from jsonb_array_elements_text(args->'seats') s;
     if jsonb_typeof(current_map.design->'wix')='object' or exists(
       select 1 from jsonb_array_elements(current_map.design->'plano'->'zonas') z where z->>'clave' like 'wix-%'
-    ) then raise exception 'Reserva exclusiva en Wix'; end if;
-    if current_map.revision is distinct from (args->>'revision')::int then raise exception 'Versión distinta'; end if;
-    select array_agg(s) into selected from jsonb_array_elements_text(args->'seats') s;
+    ) then
+      -- Sólo el servidor que comprobó el cierre y la ocupación puede apartar.
+      if current_map.design->>'cobro' is distinct from 'stripe'
+        or nullif(args->>'closedEvent','') is null
+        or current_map.design#>>'{wix,eventId}' is distinct from args->>'closedEvent'
+        or jsonb_typeof(args->'occupied') is distinct from 'array'
+        or (args->'occupied') ?| selected
+        or exists(select 1 from fenix_seats.wix_pending where event_id=eid and expires>now())
+      then raise exception 'Reserva exclusiva en Wix'; end if;
+    end if;
+    if (current_map.design->'blocked') ?| selected then raise exception 'Lugar apartado o bloqueado'; end if;
     if coalesce(cardinality(selected),0) not between 1 and 8
       or cardinality(selected) <> (select count(distinct s) from unnest(selected) s) then
       raise exception 'Selección inválida';

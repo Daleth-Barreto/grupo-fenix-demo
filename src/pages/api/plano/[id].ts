@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
 import { consultarWix, esWix } from '../../../lib/wix-disponibilidad'
+import { inventarioStripe } from '../../../lib/wix-stripe'
 import type { Ocupacion } from '../../../lib/plano-wix'
 import { wixConfig } from '../../../lib/wix-config'
 import { wixCheckout, WixProblem } from '../../../lib/wix-reservas'
@@ -128,7 +129,9 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         }
         return json(await run('save',{revision:body.revision,design:{plano:draft.plano,prices:source.prices,blocked:[...new Set(draft.blocked)],wix:source.wix}}))
       }
-      return json(await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)], ...(draft.cobro === 'stripe' ? { cobro: 'stripe' } : {}) } }))
+      const wix = await inventarioStripe(id,draft,design,wixConfig())
+      const saved = await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)], ...(wix ? { cobro: 'stripe', wix } : {}) } })
+      return json({...saved,wix})
     }
 
     if (design && esWix(design)) {
@@ -162,6 +165,15 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       }
     }
     if (resume || body.action==='wix_reserve') return json({error:'Cambió el canal de venta. Recarga el evento.'},409)
+    if (design) {
+      try {
+        const wix=await inventarioStripe(id,design,design,wixConfig())
+        if(wix) design.wix=wix
+      } catch(e) {
+        if(body.seats || !(e instanceof WixProblem))throw e
+        return json({revision,status,usadosArea,receipt,design:admin?design:null,enabled:false,paused:e.message})
+      }
+    }
     if (!body.seats) {
       return json({ revision, design, legacy: Boolean(loaded.design) && !design, status, usadosArea, receipt, enabled: Boolean(stripe) && !event?.wix_event_url })
     }
@@ -206,7 +218,8 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       add(event.title + ' · ' + label, amount(design, area.category), qty)
     }
     if (!selected.length) return json({ error: 'Elige un lugar.' }, 400)
-    const order = await run('hold', { buyer: userId, total, seats: selected, labels, revision })
+    const order = await run('hold', { buyer: userId, total, seats: selected, labels, revision,
+      ...(design.wix ? { closedEvent:design.wix.eventId, occupied:design.wix.occupied } : {}) })
     const back = url.origin + '/app/boletera/' + id + '?session={CHECKOUT_SESSION_ID}'
     let session
     try {
@@ -227,6 +240,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
   } catch (error) {
     if(error instanceof WixProblem) return json({error:error.message},error.status)
     const message = error instanceof Error ? error.message : ''
+    if(message.includes('exclusiva en Wix'))return json({error:'Stripe no está habilitado para este plano de Wix.'},409)
     if (message.includes('Plano con ventas')) return json({error:'Ya existen ventas. No se puede sustituir el plano.'},409)
     if (message.includes('apartad')) return json({ error: 'Hay lugares apartados. Actualiza el mapa o termina el pago pendiente.' }, 409)
     if (message.includes('Versión')) return json({ error: 'Otro administrador cambió el plano. Recarga antes de guardar.' }, 409)

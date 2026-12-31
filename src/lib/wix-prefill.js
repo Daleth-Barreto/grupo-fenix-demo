@@ -17,6 +17,9 @@
       ...Array.from(el.labels||[],l=>l.textContent)].filter(Boolean)}))
     return {inputs,buttons,view:{fields,buttons:texts,payment,ticket:active.length>1?-1:Number(active[0]?.[1]||0)}}
   }
+  // Wix muestra campos antes de terminar de inicializar la reserva en móvil.
+  // Espera una vez y vuelve a validar el documento, la URL y los valores.
+  let settled=false
   // One click per recognized step. Never retry a submission or follow a redirect.
   for(let step=0;step<=(data.separate?data.guests.length:0);step++){
     let advanced=false
@@ -25,6 +28,13 @@
       if(view.payment)return
       const match=plan(view,data,step)
       if(!match){await pause();continue}
+      if(!settled){
+        if(document.readyState && document.readyState!=='complete'){await pause();continue}
+        settled=true
+        await new Promise(resolve=>setTimeout(resolve,8500))
+        if(!allowed()||inputs.some(input=>!input.isConnected||input.value))return
+        continue
+      }
       for(const [j,input] of inputs.entries()){
         if(!allowed()||!input.isConnected)return
         if(input.value||!match.values[j])continue
