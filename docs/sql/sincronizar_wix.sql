@@ -49,14 +49,14 @@ begin
         nullif(it->>'wix_event_url',''), wid, false);
       creados := creados + 1;
     else
-      -- Wix manda en título, fechas y lugar. Descripción e imagen solo si la app no tiene.
+      -- Wix manda en título y fechas. Lugar, recinto, descripción e imagen solo si la app no tiene.
       -- El enlace de venta (wix_event_url) y lo propio de la app (precios, plano, «incluye») no se tocan.
       update public.events e set
         title = trim(it->>'title'),
         start_date = coalesce(nullif(it->>'start_date','')::date, e.start_date),
         end_date = coalesce(nullif(it->>'end_date','')::date, e.end_date),
-        location = coalesce(nullif(it->>'location',''), e.location),
-        venue_name = coalesce(nullif(it->>'venue_name',''), e.venue_name),
+        location = coalesce(nullif(e.location,''), nullif(it->>'location','')),
+        venue_name = coalesce(nullif(e.venue_name,''), nullif(it->>'venue_name','')),
         description = coalesce(nullif(e.description,''), nullif(it->>'description','')),
         cover_image = coalesce(nullif(e.cover_image,''), nullif(it->>'cover_image','')),
         updated_at = now()
@@ -64,8 +64,8 @@ begin
         e.title is distinct from trim(it->>'title')
         or e.start_date is distinct from coalesce(nullif(it->>'start_date','')::date, e.start_date)
         or e.end_date is distinct from coalesce(nullif(it->>'end_date','')::date, e.end_date)
-        or e.location is distinct from coalesce(nullif(it->>'location',''), e.location)
-        or e.venue_name is distinct from coalesce(nullif(it->>'venue_name',''), e.venue_name)
+        or (nullif(e.location,'') is null and nullif(it->>'location','') is not null)
+        or (nullif(e.venue_name,'') is null and nullif(it->>'venue_name','') is not null)
         or (nullif(e.description,'') is null and nullif(it->>'description','') is not null)
         or (nullif(e.cover_image,'') is null and nullif(it->>'cover_image','') is not null));
       if found then actualizados := actualizados + 1; end if;

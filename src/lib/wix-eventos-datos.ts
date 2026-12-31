@@ -67,7 +67,8 @@ export function eventoDesdeWix(e: unknown): EventoWix | null {
     description: texto(w.shortDescription, 2000),
     start_date: start,
     end_date: end,
-    location: texto(lugar.address?.formattedAddress, 300) || texto(lugar.name, 200),
+    // Corto, como lo usa la app: «Recinto, Ciudad». La dirección completa solo si no hay más.
+    location: [texto(lugar.name, 200), texto(lugar.address?.city, 100)].filter(Boolean).join(', ') || texto(lugar.address?.formattedAddress, 300),
     venue_name: texto(lugar.name, 200),
     modality: lugar.type === 'ONLINE' ? 'en_linea' : 'presencial',
     cover_image: imagenWix(w.mainImage),
