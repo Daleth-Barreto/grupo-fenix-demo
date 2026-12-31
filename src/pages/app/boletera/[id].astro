@@ -37,7 +37,7 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
     <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-outline-variant bg-surface px-4 py-2">
       <a href={back} class="flex min-h-11 items-center pr-2 text-sm font-semibold text-primary">← Volver</a>
       <div class="min-w-0 flex-1">
-        <p class="truncate text-sm font-bold text-primary">{event?.title ?? 'Congreso'}</p>
+        <p id="titulo-evento" class="truncate text-sm font-bold text-primary">{event?.title ?? 'Congreso'}</p>
         <p class="text-xs text-on-surface-variant">{titulo} · <span id="canal" class="font-semibold text-secondary">Disponibilidad</span></p>
       </div>
     </header>
@@ -420,7 +420,55 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       aviso(nuevo.plano.nombre + ' · ' + ids.size + ' asientos' + (nuevo.wix ? ' · ' + nuevo.wix.occupied.length + ' ocupados en Wix' : '') + '.' +
         (sinPrecio.length ? ' Sin precio: ' + sinPrecio.join(', ') + '.' : '') + ' Revisa y guarda.')
     }
+    // Datos del evento con la sesión de admin: los borradores no llegan al servidor de la página (lee como anónimo).
+    let eventoAdmin: { title?: string; seatjs_enabled?: boolean; wix_event_url?: string | null } | null = null
+    async function cargarEventoAdmin() {
+      try {
+        const res = await adminFetch('/api/admin/events/' + id)
+        const body = await res.json() as { data?: typeof eventoAdmin }
+        if (!res.ok || !body.data) return
+        eventoAdmin = body.data
+        if (eventoAdmin.title) {
+          $('titulo-evento').textContent = eventoAdmin.title
+          document.title = eventoAdmin.title + ' · Plano de asientos — Grupo FÉNIX'
+        }
+      } catch { /* se queda el título genérico */ }
+    }
+
+    // Tras guardar el plano: si el evento aún no vende con plano, se activa aquí mismo sin volver al paso 2.
+    function ofrecerActivarVenta() {
+      const caja = $('resultado-guardar')
+      if (!eventoAdmin || eventoAdmin.seatjs_enabled) return
+      if (eventoAdmin.wix_event_url) {
+        caja.textContent = 'Plano guardado. Este evento se vende en Wix Events: cambia la forma de venta en el paso 2 si quieres usar este plano.'
+        return
+      }
+      caja.textContent = 'Plano guardado. El cliente todavía no lo ve: '
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'mt-2 block min-h-11 w-full rounded-xl bg-navy px-4 text-sm font-bold text-on-primary'
+      b.textContent = 'Vender con este plano'
+      b.onclick = async () => {
+        b.disabled = true
+        b.textContent = 'Activando…'
+        try {
+          const res = await adminFetch('/api/admin/events/' + id, { method: 'PUT', body: JSON.stringify({ seatjs_enabled: true, wix_event_url: null }) })
+          const body = await res.json().catch(() => null) as { data?: { seatjs_enabled?: boolean }; error?: string } | null
+          if (!res.ok || body?.data?.seatjs_enabled !== true) throw Error(body?.error || 'No se pudo activar la venta con plano.')
+          eventoAdmin = { ...eventoAdmin, seatjs_enabled: true, wix_event_url: null }
+          caja.textContent = 'Listo: este evento ya se vende con el plano de asientos.'
+          aviso('Plano guardado y activado para la venta.')
+        } catch (e) {
+          b.disabled = false
+          b.textContent = 'Vender con este plano'
+          aviso((e as Error).message)
+        }
+      }
+      poner(caja, b)
+    }
+
     function iniciarAdmin() {
+      void cargarEventoAdmin()
       const url = $<HTMLInputElement>('wix-url')
       const boton = $<HTMLButtonElement>('wix-importar')
       boton.onclick = async () => {
@@ -466,7 +514,8 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
           cambios = false
           b.textContent = 'Guardado'
           $('resultado-guardar').textContent='Plano guardado.'
-          aviso('Plano guardado. En Entradas elige «Plano de asientos» para que el cliente lo vea.')
+          aviso('Plano guardado.')
+          ofrecerActivarVenta()
         } catch (e) {
           aviso((e as Error).message)
           $('resultado-guardar').textContent=(e as Error).message

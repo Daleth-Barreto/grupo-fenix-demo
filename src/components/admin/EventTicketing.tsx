@@ -87,6 +87,7 @@ export default function EventTicketing({ eventId }: { eventId: string }) {
                 className="mt-1 min-h-11 w-full rounded-xl border border-surface-variant bg-surface px-3 text-base"
                 placeholder="Pega aquí el enlace del evento" />
             </label>
+            {!seatjs && <p className="text-sm font-semibold text-primary">Primero diseña o importa el plano y guárdalo; desde el diseñador puedes activar la venta con un botón.</p>}
             <p className="text-sm">Puedes crear el plano desde cero, subir una foto o importar el mapa y los precios de Wix. Al importar por enlace, la disponibilidad se actualiza automáticamente y la compra real se completa en Wix. Los planos propios usan pago de prueba.</p>
             {source.trim() && !importUrl && <p role="alert">Usa el enlace del evento en eventosgrupofenix.com/event-details/…</p>}
             <div className="flex flex-wrap gap-3">
