@@ -25,9 +25,16 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
     .boletera #panel-admin :is(input,select){max-width:100%;min-width:0}
     .boletera #contenido-plano{grid-template-columns:minmax(0,1fr)}
     @media(min-width:1024px){.boletera.con-plano #contenido-plano{grid-template-columns:minmax(0,1fr) 360px}}
+    .boletera>header{padding-top:calc(.5rem + env(safe-area-inset-top,0px))}
     @media(max-width:1023px){
-      .boletera[data-admin=false] #mapa{height:clamp(215px,calc(100dvh - 342px),68dvh);min-height:0}
-      .boletera[data-admin=false]:has(#lista.flex) #mapa{height:max(164px,calc(100dvh - 425px))}
+      /* El encabezado, la leyenda y el carrito conservan su alto real, incluso con texto grande. */
+      .boletera[data-admin=false]{display:flex;flex-direction:column;height:100dvh}
+      .boletera[data-admin=false]>header{flex:none}
+      .boletera[data-admin=false] #contenido-plano{width:100%;flex:1;min-height:0;grid-template-rows:minmax(0,1fr) auto;padding-bottom:0}
+      .boletera[data-admin=false] #contenido-plano>section{min-height:0;overflow-y:auto}
+      .boletera[data-admin=false] #contenido-plano>section>*{flex-shrink:0}
+      .boletera[data-admin=false] #mapa{height:auto;flex:1 0 170px;min-height:170px}
+      .boletera[data-admin=false] #carrito{position:static;margin-inline:-.75rem}
       .boletera #lista{max-height:16dvh}
       .boletera #carrito{max-height:45dvh;overflow:auto}
       .boletera[data-admin=true] #mapa{height:45dvh;min-height:220px}
@@ -99,7 +106,6 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
         </aside>
       )}
     </div>
-    {!admin && <div class="h-48 lg:hidden" aria-hidden="true"></div>}
   </div>
 
   {!admin && <ReservaWix title={event?.title} />}

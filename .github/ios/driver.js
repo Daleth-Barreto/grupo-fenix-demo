@@ -1,0 +1,68 @@
+// Injected into the runner's local test server only.
+;(async()=>{
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  const $=s=>document.querySelector(s)
+  async function until(check){
+    for(let i=0;i<240;i++){if(check())return;await wait(250)}
+    throw Error('timeout')
+  }
+  async function shot(step){
+    await wait(1000)
+    await fetch('/api/qa',{method:'POST',body:step})
+    for(let i=0;i<120;i++){
+      if((await (await fetch('/api/qa?step='+step,{cache:'no-store'})).text())==='done')return
+      await wait(500)
+    }
+    throw Error('no screenshot')
+  }
+  if(location.pathname==='/app/login'){
+    if(!window.Capacitor?.isNativePlatform()||new URLSearchParams(location.search).get('next')!=='/app/inicio')throw Error('not native')
+    await until(()=>$('input[type=email]'))
+    await shot('login')
+    const {id}=await (await fetch('/qa-seat.json')).json()
+    location.assign('/app/boletera/'+id)
+    return
+  }
+  if(!location.pathname.startsWith('/app/boletera/'))return
+  const {index}=await (await fetch('/qa-seat.json')).json()
+  const selector='circle.libre[data-i="'+index+'"]'
+  await until(()=>$(selector)&&$('#pagar').textContent.includes('Apartar'))
+  await document.fonts.ready
+  function check(){
+    const bounds=s=>$(s).getBoundingClientRect()
+    if(bounds('.boletera header a').top<45||bounds('#leyenda').bottom>bounds('#carrito').top+1)throw Error('overlap')
+  }
+  await shot('plano')
+  check()
+  const svg=$('#mapa svg')
+  // Synthetic touches do not have an OS pointer capture.
+  const capture=svg.setPointerCapture
+  svg.setPointerCapture=()=>{}
+  for(let n=0;n<4&&!$('.mapa-asiento.elegido');n++){
+    const c=$(selector),r=c.getBoundingClientRect()
+    const x=r.x+r.width/2,y=r.y+r.height/2
+    for(const type of ['pointerdown','pointerup'])c.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:1,clientX:x,clientY:y}))
+    await wait(600)
+  }
+  svg.setPointerCapture=capture
+  if(!$(selector+'.elegido')||$('#pagar').disabled)throw Error('selection')
+  check()
+  await shot('seleccion')
+  $('#pagar').click()
+  await until(()=>$('#revision-wix[open] input[name=firstName]'))
+  for(const [key,value] of Object.entries({firstName:'Prueba',lastName:'Fénix',email:'prueba@example.com'})){
+    const input=$('#revision-wix input[name='+key+']')
+    input.value=value
+    input.dispatchEvent(new Event('input',{bubbles:true}))
+  }
+  await shot('asistente')
+  $('#revision-wix [data-next]').click()
+  await until(()=>$('#revision-wix [data-items]').getClientRects().length && $('#revision-wix [data-items]').innerText.includes('750'))
+  await shot('resumen')
+})().catch(async e=>{
+  const error=document.createElement('p')
+  error.textContent=String(e).slice(0,120)
+  error.style='position:fixed;top:100px;left:10px;z-index:9999;background:white;color:crimson'
+  document.body.append(error)
+  await fetch('/api/qa',{method:'POST',body:'error'})
+})
