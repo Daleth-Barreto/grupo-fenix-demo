@@ -118,7 +118,7 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
 
     type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: import('../../../lib/plano-wix').Ocupacion; cobro?: 'stripe' }
     type Recibo = { id: string; seats: string[]; areas: Record<string, number>; total: number; state: 'paid' | 'open' | 'expired' }
-    type Respuesta = { review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string; preliminar?: boolean }
+    type Respuesta = { review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string; session?: string; preliminar?: boolean }
 
     const raiz = document.querySelector<HTMLElement>('.boletera')!
     const id = raiz.dataset.event!
@@ -298,6 +298,20 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       aviso('Apartando tus lugares y abriendo el pago de prueba…')
       try {
         const r = await api({ seats: sel.asientos.map((s) => s.id), areas: sel.areas, revision })
+        if (r.session) {
+          // En la app (Android/iOS) Stripe se abre en el navegador y esta página sigue viva:
+          // al volver, recargamos con la sesión para mostrar su estado en vez de quedarnos en «Apartando…».
+          const volver = () => {
+            if (document.visibilityState !== 'visible') return
+            document.removeEventListener('visibilitychange', volver)
+            window.removeEventListener('pageshow', volver)
+            location.replace(location.pathname + '?session=' + encodeURIComponent(r.session!))
+          }
+          setTimeout(() => {
+            document.addEventListener('visibilitychange', volver)
+            window.addEventListener('pageshow', volver)
+          }, 1500)
+        }
         location.assign(r.url!)
       } catch (e) {
         let mensaje=(e as Error).message
@@ -323,7 +337,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
 
     function recibo(r: Recibo) {
       const lugares = [...r.seats, ...Object.entries(r.areas).map(([n, q]) => n + ' × ' + q)]
-      const titulo = { paid: '¡Pago de prueba confirmado!', open: 'Tu pago sigue pendiente', expired: 'El apartado venció y los lugares se liberaron' }[r.state]
+      const titulo = { paid: '¡Pago de prueba confirmado!', open: 'Tu pago sigue pendiente', expired: params.has('cancel') ? 'Cancelaste el pago y liberamos tus lugares' : 'El apartado venció y los lugares se liberaron' }[r.state]
       const caja = document.createElement('div')
       caja.id = 'recibo'
       caja.className = 'rounded-2xl p-4 ' + (r.state === 'paid' ? 'bg-success/15' : 'bg-surface-container')
@@ -341,6 +355,21 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         a.className = 'mt-2 inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-bold text-on-secondary'
         a.textContent = 'Ver mis boletos con QR'
         poner(caja, a)
+      }
+      const sesion = params.get('session')
+      if (r.state === 'open' && sesion) {
+        const acciones = document.createElement('div')
+        acciones.className = 'mt-2 flex flex-wrap gap-2'
+        const revisar = document.createElement('a')
+        revisar.href = location.pathname + '?session=' + encodeURIComponent(sesion)
+        revisar.className = 'inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-bold text-on-secondary'
+        revisar.textContent = 'Ya pagué, revisar de nuevo'
+        const cancelar = document.createElement('a')
+        cancelar.href = location.pathname + '?session=' + encodeURIComponent(sesion) + '&cancel=1'
+        cancelar.className = 'inline-flex min-h-11 items-center rounded-xl border border-outline px-4 text-sm font-bold text-primary'
+        cancelar.textContent = 'Cancelar y liberar mis lugares'
+        poner(acciones, revisar, cancelar)
+        poner(caja, acciones)
       }
       $('aviso').insertAdjacentElement('afterend', caja)
       history.replaceState(null, '', location.pathname)
