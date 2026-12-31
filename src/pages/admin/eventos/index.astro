@@ -23,9 +23,11 @@ import CrudManager from '../../../components/admin/CrudManager'
 
 <script>
   import { adminFetch } from '../../../lib/admin-fetch'
-  const boton = document.getElementById('sync-wix') as HTMLButtonElement
-  const estado = document.getElementById('sync-wix-estado')!
-  boton.addEventListener('click', async () => {
+  // El panel aparece después de validar la sesión: se escucha en el documento, no en el botón.
+  document.addEventListener('click', async (ev) => {
+    const boton = (ev.target as Element | null)?.closest<HTMLButtonElement>('#sync-wix')
+    const estado = document.getElementById('sync-wix-estado')
+    if (!boton || !estado || boton.disabled) return
     boton.disabled = true
     estado.textContent = 'Leyendo congresos de Wix…'
     try {
