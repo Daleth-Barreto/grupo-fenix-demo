@@ -218,7 +218,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       }, { idempotencyKey: order.id })
       if (!session.url || session.livemode) throw Error('Sesión inesperada')
       await run('attach', { id: order.id, session: session.id })
-      return json({ url: session.url })
+      return json({ url: session.url, session: session.id })
     } catch (err) {
       if (session) await stripe.checkout.sessions.expire(session.id).catch(() => {})
       await run('released', { id: order.id }).catch(() => {})
