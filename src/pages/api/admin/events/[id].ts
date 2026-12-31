@@ -37,7 +37,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       const { data, error } = await auth.db.rpc('fenix_seatjs', {
         token: getEnv('SEATJS_SERVER_KEY'), operation: 'load', eid: params.id,
       })
-      if (error || !data?.design) return json({error:'Guarda primero un plano en el diseñador.'},400)
+      if (error || !data?.design) return json({error:'Todavía no hay un plano guardado. Ábrelo con «Diseñar auditorio o subir foto», guárdalo y desde ahí activa la venta.'},400)
     }
     if (Object.prototype.hasOwnProperty.call(body, 'wix_event_url')) {
       const value = body.wix_event_url

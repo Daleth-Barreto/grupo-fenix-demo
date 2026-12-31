@@ -1,45 +1,69 @@
 ---
 import AppLayout from '../../../layouts/AppLayout.astro'
+import Seccion from '../../../components/legal/Seccion.astro'
 import { CONTACTO } from '../../../data/sitio'
+import { LEGAL } from '../../../data/legal'
+const correo = `mailto:${CONTACTO.email}`
 ---
 <AppLayout title="Términos y condiciones" section="Términos y condiciones" showBack requireAuth={false}>
   <article class="py-6 flex flex-col gap-5 max-w-xl mx-auto pb-12 text-sm text-on-surface-variant leading-relaxed">
-    <!-- PENDIENTE (área legal de Grupo Fénix): revisar el texto completo y agregar el domicilio en «Contacto». -->
-
+    <!-- Borrador para revisión del área legal de Grupo Fénix. Los datos entre corchetes salen de src/data/legal.ts. -->
     <h1 class="text-[22px] font-bold text-primary">Términos y condiciones</h1>
+    <p>Estos términos regulan el uso de la app y el sitio de Grupo Fénix ({LEGAL.razonSocial}, RFC {LEGAL.rfc}, con domicilio en {LEGAL.domicilio}), y la compra de inscripciones a congresos, cursos, talleres y capacitaciones. Al crear una cuenta o comprar, aceptas estos términos, el <a class="font-semibold text-primary underline" href="/app/configuracion/privacidad">Aviso de privacidad</a> y la <a class="font-semibold text-primary underline" href="/app/configuracion/reembolsos">Política de cancelaciones y reembolsos</a>.</p>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">1. Uso de la cuenta</h2>
-      <p>Tu cuenta es personal e intransferible. Eres responsable de la confidencialidad de tu contraseña y de la actividad que ocurra con tu cuenta.</p>
-    </section>
+    <Seccion titulo="1. Tu cuenta">
+      <p>Para inscribirte necesitas una cuenta con un correo verificado. Debes ser mayor de edad o contar con autorización de tu madre, padre o tutor.</p>
+      <p>Tu cuenta es personal e intransferible. Eres responsable de la confidencialidad de tu contraseña y de la actividad que ocurra con ella. Avísanos de inmediato si sospechas un uso no autorizado.</p>
+      <p>Puedes borrar tu cuenta en cualquier momento desde Configuración. Podemos suspender cuentas que incumplan estos términos o se usen para fraude.</p>
+    </Seccion>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">2. Contenido de congresos y cursos</h2>
-      <p>El material de los cursos, congresos y capacitaciones es para uso personal y educativo. No puede reproducirse, redistribuirse ni compartirse sin autorización por escrito de Grupo Fénix.</p>
-    </section>
+    <Seccion titulo="2. Precios y formas de pago">
+      <p>Los precios se muestran en pesos mexicanos (MXN) [indicar si incluyen IVA]. El precio que pagas es el que aparece al confirmar la compra.</p>
+      <p>Según el evento, el pago se hace:</p>
+      <ul class="list-disc pl-5 flex flex-col gap-1">
+        <li><strong>En la app, con tarjeta, a través de Stripe.</strong> Grupo Fénix no recibe ni guarda los datos de tu tarjeta.</li>
+        <li><strong>En la página de Grupo Fénix en Wix</strong> (eventosgrupofenix.com). Wix puede agregar un cargo por servicio, que verás antes de pagar.</li>
+        <li><strong>Por transferencia o depósito</strong>, escribiéndonos para recibir los datos.</li>
+      </ul>
+      <p>Tu inscripción o lugar queda confirmado cuando se acredita el pago. Si eliges asientos, se apartan por un tiempo limitado; si el pago no se completa a tiempo, se liberan.</p>
+      <p>Si necesitas factura, escríbenos con tus datos fiscales [plazo para pedirla pendiente].</p>
+    </Seccion>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">3. Inscripciones, pagos y cancelaciones</h2>
-      <p>Los precios se muestran en pesos mexicanos (MXN). Tu lugar o inscripción queda confirmado cuando se acredita el pago; si el pago no se completa, el lugar se libera.</p>
-      <p>Los pagos en línea se hacen con tarjeta a través de Stripe; Grupo Fénix no recibe ni guarda los datos de tu tarjeta. También aceptamos transferencia y depósito en efectivo: escríbenos para recibir los datos.</p>
-      <p>Por políticas de la empresa no hay reembolsos. Si no puedes asistir, escríbenos antes del evento para revisar tu caso.</p>
-    </section>
+    <Seccion titulo="3. Boletos y acceso">
+      <p>Tu boleto aparece en Mis boletos o Mis eventos, y también puede llegarte por correo. Es personal: preséntalo en la entrada con el código QR, donde se valida.</p>
+      <p>Si compraste un lugar numerado, ocupa el asiento indicado. El personal del evento puede reubicarte por razones de seguridad o accesibilidad.</p>
+      <p>Para eventos en línea o transmisiones, el acceso es solo para la cuenta que se inscribió.</p>
+    </Seccion>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">4. Constancias y comprobantes</h2>
-      <p>Las constancias se emiten a quienes cumplen la asistencia mínima que fija cada evento, registrada con su boleto en la entrada. Las encuentras en Mis constancias y cualquiera puede verificarlas con su folio.</p>
-      <p>Tus comprobantes de pago están en Mis comprobantes. Si necesitas factura, escríbenos con tus datos fiscales.</p>
-    </section>
+    <Seccion titulo="4. Cambios y cancelaciones de eventos">
+      <p>Podemos cambiar ponentes, horarios o sede por causas ajenas a nosotros; te avisaremos por la app o por correo. Si cancelamos un evento o lo cambiamos de forma importante, aplican las opciones de la <a class="font-semibold text-primary underline" href="/app/configuracion/reembolsos">Política de cancelaciones y reembolsos</a>.</p>
+    </Seccion>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">5. Cambios a estos términos</h2>
-      <p>Podemos actualizar estos términos. Cuando lo hagamos, lo indicaremos en esta página con la fecha de la última actualización.</p>
-      <p class="text-xs text-outline">Última actualización: 28 de diciembre de 2026</p>
-    </section>
+    <Seccion titulo="5. Contenido y propiedad intelectual">
+      <p>El material de congresos, cursos y capacitaciones (videos, presentaciones, documentos y grabaciones) es para tu uso personal y educativo. No puedes reproducirlo, grabarlo, redistribuirlo ni compartir tu acceso sin autorización por escrito de Grupo Fénix o del ponente.</p>
+      <p>Durante los eventos se pueden tomar fotos y video para difusión. Si no quieres aparecer, avísale al personal o escríbenos.</p>
+    </Seccion>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="text-[15px] font-bold text-primary">6. Contacto</h2>
-      <p>Escríbenos a <a class="font-semibold text-primary underline" href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a> o por WhatsApp al {CONTACTO.whatsapp}.</p>
-    </section>
+    <Seccion titulo="6. Constancias">
+      <p>Las constancias se emiten a quienes cumplen la asistencia mínima de cada evento, registrada con su boleto en la entrada, o completan el curso en línea. Las encuentras en Mis constancias y cualquiera puede verificarlas con su folio. El valor curricular depende de cada evento y se indica en su ficha.</p>
+    </Seccion>
+
+    <Seccion titulo="7. Uso correcto de la app">
+      <p>No está permitido usar la app para fines ilegales, intentar acceder a cuentas ajenas, revender boletos sin autorización ni interferir con su funcionamiento.</p>
+    </Seccion>
+
+    <Seccion titulo="8. Responsabilidad">
+      <p>Hacemos lo posible por que la app funcione sin interrupciones, pero puede haber fallas o mantenimiento. No respondemos por fallas de tu conexión, de tu dispositivo ni de servicios de terceros fuera de nuestro control. Nada en estos términos limita los derechos que te da la Ley Federal de Protección al Consumidor.</p>
+    </Seccion>
+
+    <Seccion titulo="9. Cambios a estos términos">
+      <p>Podemos actualizar estos términos. Publicaremos la nueva versión en esta página con su fecha; los cambios no afectan compras ya hechas.</p>
+    </Seccion>
+
+    <Seccion titulo="10. Ley aplicable y contacto">
+      <p>Estos términos se rigen por las leyes de México. Para cualquier queja puedes acudir a la Procuraduría Federal del Consumidor (Profeco).</p>
+      <p>Escríbenos a <a class="font-semibold text-primary underline" href={correo}>{CONTACTO.email}</a> o por WhatsApp al {CONTACTO.whatsapp}.</p>
+      <p class="text-xs text-outline">Última actualización: {LEGAL.actualizado}</p>
+    </Seccion>
   </article>
 </AppLayout>

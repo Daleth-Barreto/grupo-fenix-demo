@@ -1,0 +1,8 @@
+---
+// Sección numerada de los documentos legales.
+const { titulo } = Astro.props as { titulo: string }
+---
+<section class="flex flex-col gap-2">
+  <h2 class="text-[15px] font-bold text-primary">{titulo}</h2>
+  <slot />
+</section>
