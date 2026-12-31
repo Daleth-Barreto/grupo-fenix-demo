@@ -31,9 +31,10 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
       .boletera[data-admin=false]{display:flex;flex-direction:column;height:100dvh}
       .boletera[data-admin=false]>header{flex:none}
       .boletera[data-admin=false] #contenido-plano{width:100%;flex:1;min-height:0;grid-template-rows:minmax(0,1fr) auto;padding-bottom:0}
-      .boletera[data-admin=false] #contenido-plano>section{min-height:0;overflow-y:auto}
+      /* Sin capa de scroll propia: en iPhone dejaba pintada la leyenda vieja al encogerse el carrito. */
+      .boletera[data-admin=false] #contenido-plano>section{min-height:0;overflow:hidden}
       .boletera[data-admin=false] #contenido-plano>section>*{flex-shrink:0}
-      .boletera[data-admin=false] #mapa{height:auto;flex:1 0 170px;min-height:170px}
+      .boletera[data-admin=false] #mapa{height:auto;flex:1 1 170px;min-height:120px}
       .boletera[data-admin=false] #carrito{position:static;margin-inline:-.75rem}
       .boletera #lista{max-height:16dvh}
       .boletera #carrito{max-height:45dvh;overflow:auto}

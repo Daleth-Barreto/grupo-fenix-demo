@@ -23,16 +23,39 @@
     location.assign('/app/boletera/'+id)
     return
   }
-  if(!location.pathname.startsWith('/app/boletera/'))return
-  const {index}=await (await fetch('/qa-seat.json')).json()
+  const qa=await (await fetch('/qa-seat.json')).json()
+  const ruta=location.pathname
+  // Entradas simples: ficha y pantalla de pago (sin pulsar «Probar pago»).
+  if(ruta==='/app/congresos/'+qa.simple){
+    await until(()=>$('a[href*="entrada="]'))
+    await shot('simples-ficha')
+    location.assign($('a[href*="entrada="]').getAttribute('href'))
+    return
+  }
+  if(ruta==='/app/checkout/'+qa.simple){
+    await until(()=>[...document.querySelectorAll('button')].some(b=>/Stripe|pago/i.test(b.textContent)))
+    await shot('simples-checkout')
+    location.assign('/app/congresos/'+qa.enlaceWix)
+    return
+  }
+  // Wix Events: solo la ficha; el botón abre Wix y no se toca.
+  if(ruta==='/app/congresos/'+qa.enlaceWix){
+    await until(()=>[...document.querySelectorAll('a')].some(a=>/Ver entradas en Wix/.test(a.textContent)))
+    await shot('wix-ficha')
+    location.assign('/app/boletera/'+qa.propio)
+    return
+  }
+  if(!ruta.startsWith('/app/boletera/'))return
+  const propio=ruta==='/app/boletera/'+qa.propio
+  const index=propio?qa.propioIndex:qa.index
   const selector='circle.libre[data-i="'+index+'"]'
-  await until(()=>$(selector)&&$('#pagar').textContent.includes('Apartar'))
+  await until(()=>$(selector)&&$('#pagar').textContent.includes(propio?'Pagar':'Apartar'))
   await document.fonts.ready
   function check(){
     const bounds=s=>$(s).getBoundingClientRect()
     if(bounds('.boletera header a').top<45||bounds('#leyenda').bottom>bounds('#carrito').top+1)throw Error('overlap')
   }
-  await shot('plano')
+  await shot(propio?'propio-plano':'plano')
   check()
   const svg=$('#mapa svg')
   // Synthetic touches do not have an OS pointer capture.
@@ -47,6 +70,11 @@
   svg.setPointerCapture=capture
   if(!$(selector+'.elegido')||$('#pagar').disabled)throw Error('selection')
   check()
+  if(propio){
+    if(!/Pagar/.test($('#pagar').textContent))throw Error('cobro stripe')
+    await shot('propio-seleccion')
+    return
+  }
   await shot('seleccion')
   $('#pagar').click()
   await until(()=>$('#revision-wix[open] input[name=firstName]'))
@@ -59,6 +87,7 @@
   $('#revision-wix [data-next]').click()
   await until(()=>$('#revision-wix [data-items]').getClientRects().length && $('#revision-wix [data-items]').innerText.includes('750'))
   await shot('resumen')
+  location.assign('/app/congresos/'+qa.simple)
 })().catch(async e=>{
   const error=document.createElement('p')
   error.textContent=String(e).slice(0,120)
