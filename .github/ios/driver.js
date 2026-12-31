@@ -46,16 +46,23 @@
     return
   }
   if(!ruta.startsWith('/app/boletera/'))return
+  if(ruta==='/app/boletera/'+qa.abierto){
+    await until(()=>$('#canal').textContent==='Venta pausada')
+    if(!$('#carrito').hidden||!$('#mapa').hidden||!$('#pagar').disabled)throw Error('venta abierta')
+    await shot('venta-pausada')
+    return
+  }
+  const importado=ruta==='/app/boletera/'+qa.cerrado
   const propio=ruta==='/app/boletera/'+qa.propio
   const index=propio?qa.propioIndex:qa.index
   const selector='circle.libre[data-i="'+index+'"]'
-  await until(()=>$(selector)&&$('#pagar').textContent.includes(propio?'Pagar':'Apartar'))
+  await until(()=>$(selector)&&$('#pagar').textContent.includes(propio||importado?'Pagar':'Apartar'))
   await document.fonts.ready
   function check(){
     const bounds=s=>$(s).getBoundingClientRect()
     if(bounds('.boletera header a').top<45||bounds('#leyenda').bottom>bounds('#carrito').top+1)throw Error('overlap')
   }
-  await shot(propio?'propio-plano':'plano')
+  await shot(propio?'propio-plano':importado?'importado-plano':'plano')
   check()
   const svg=$('#mapa svg')
   // Synthetic touches do not have an OS pointer capture.
@@ -73,6 +80,13 @@
   if(propio){
     if(!/Pagar/.test($('#pagar').textContent))throw Error('cobro stripe')
     await shot('propio-seleccion')
+    location.assign('/app/boletera/'+qa.cerrado)
+    return
+  }
+  if(importado){
+    if(!$('#total').textContent.includes('750')||!$('.mapa-asiento.ocupado'))throw Error('precio u ocupación')
+    await shot('importado-stripe')
+    location.assign('/app/boletera/'+qa.abierto)
     return
   }
   await shot('seleccion')

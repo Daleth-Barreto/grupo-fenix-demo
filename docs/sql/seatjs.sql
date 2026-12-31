@@ -1,5 +1,6 @@
 begin;
 alter table public.events add column if not exists seatjs_enabled boolean not null default false;
+alter table public.events add column if not exists wix_event_url text;
 create schema if not exists fenix_seats;
 revoke all on schema fenix_seats from public, anon, authenticated;
 create table if not exists fenix_seats.settings (id boolean primary key default true check(id), digest text not null);
@@ -34,6 +35,25 @@ create table if not exists fenix_seats.wix_pending (
   reservation uuid, expires timestamptz not null, primary key(event_id,buyer)
 );
 revoke all on fenix_seats.wix_pending from public,anon,authenticated;
+
+-- La actualización del congreso y los apartados se serializan en la misma fila.
+-- También protege cambios realizados desde el editor general de eventos.
+create or replace function fenix_seats.guard_channel() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if new.seatjs_enabled and nullif(new.wix_event_url,'') is not null then
+    raise exception 'Selecciona un solo canal de venta';
+  end if;
+  if (new.seatjs_enabled is distinct from old.seatjs_enabled or
+      nullif(new.wix_event_url,'') is distinct from nullif(old.wix_event_url,''))
+    and (exists(select 1 from fenix_seats.orders where event_id=old.id and state<>'released')
+      or exists(select 1 from fenix_seats.wix_pending where event_id=old.id and expires>now()))
+  then raise exception 'Canal con pedidos activos'; end if;
+  return new;
+end $$;
+drop trigger if exists fenix_guard_channel on public.events;
+create trigger fenix_guard_channel before update of seatjs_enabled,wix_event_url on public.events
+for each row execute function fenix_seats.guard_channel();
 
 create or replace function public.fenix_seatjs(token text, operation text, eid uuid, args jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -76,6 +96,9 @@ begin
   end if;
   perform 1 from public.events where id=eid for update;
   if not found then raise exception 'Evento inexistente'; end if;
+  if operation in ('hold','wix_begin') and not exists(
+    select 1 from public.events where id=eid and seatjs_enabled and nullif(wix_event_url,'') is null
+  ) then raise exception 'Versión distinta'; end if;
   select * into current_map from fenix_seats.maps where event_id=eid;
   update fenix_seats.orders set state='released' where event_id=eid and state='held'
     and session_id is null and created_at < now()-interval '5 minutes';

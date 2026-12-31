@@ -22,15 +22,15 @@ export async function inventarioStripe(
     (previous?.wix?.eventId && previous.wix.eventId!==id)) {
     throw new WixProblem('No se puede verificar el origen de este plano. Importa el enlace de Wix vinculado al congreso.')
   }
-  async function cerrado(){
+  const cerrado=async()=>{
     const res=await request('https://www.wixapis.com/events/v3/events/'+id+'?fields=REGISTRATION',{
-      headers:{Authorization:config!.apiKey,'wix-site-id':config!.siteId},
+      headers:{Authorization:config.apiKey,'wix-site-id':config.siteId},
       redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)
     })
     if(!res.ok)throw Error()
     const {event:info}=await res.json() as {event?:{id:string;slug:string;registration?:{type:string;status:string}}}
-    if(info?.id!==id || info.registration?.type!=='TICKETING' ||
-       url!.replace(/\/$/,'')!=='https://www.eventosgrupofenix.com/event-details/'+info.slug) throw Error()
+    if(!info || info.id!==id || info.registration?.type!=='TICKETING' ||
+       url.replace(/\/$/,'')!=='https://www.eventosgrupofenix.com/event-details/'+info.slug) throw Error()
     if(info.registration.status!=='CLOSED_MANUALLY')
       throw new WixProblem('Stripe está pausado. Cierra manualmente la venta en Wix y mantenla cerrada mientras uses Stripe.')
   }

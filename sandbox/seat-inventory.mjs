@@ -18,9 +18,13 @@ try{
   const stripe={...design,cobro:'stripe'}
   const hold={revision:1,seats:['A'],buyer,total:75000,closedEvent:'demo',occupied:['B']}
   await call('save',{revision:0,design})
+  const channel=enabled=>pg.query('update public.events set seatjs_enabled=$2 where id=$1',[eid,enabled])
+  await assert.rejects(call('hold',hold),/Versión/)
+  await channel(true)
   await assert.rejects(call('hold',hold),/exclusiva/)
   const attempt=randomUUID()
   await call('wix_begin',{buyer,attempt,revision:1,seats:['A']})
+  await assert.rejects(channel(false),/Canal con pedidos/)
   await assert.rejects(call('save',{revision:1,design:stripe}),/apartados/)
   await call('wix_clear',{buyer,attempt})
   await call('save',{revision:1,design:stripe})
@@ -35,9 +39,11 @@ try{
   assert.equal(winners.length,1)
   assert.ok(results.every(r=>r.status==='fulfilled'||/Lugar apartado/.test(r.reason.message)))
   const id=winners[0].value.id
+  await assert.rejects(channel(false),/Canal con pedidos/)
   await assert.rejects(call('save',{revision:2,design}),/apartados/)
   await call('attach',{id,session:'cs_test_simulado'})
   await call('paid',{id,session:'cs_test_simulado'})
+  await assert.rejects(channel(false),/Canal con pedidos/)
   await call('paid',{id,session:'cs_test_simulado'})
   await assert.rejects(call('hold',hold),/apartado/)
   await assert.rejects(call('save',{revision:2,design}),/ventas/)

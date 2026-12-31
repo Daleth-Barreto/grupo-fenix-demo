@@ -23,7 +23,10 @@ const replace=(file,from,to)=>{
 }
 // Tres eventos falsos (solo en este checkout) para los otros tipos de boleto.
 const simple='00000000-0000-4000-8000-000000000001',enlaceWix='00000000-0000-4000-8000-000000000002',propio='00000000-0000-4000-8000-000000000003'
+const cerrado='00000000-0000-4000-8000-000000000004',abierto='00000000-0000-4000-8000-000000000005'
 const falsos={
+  [cerrado]:{title:'PRUEBA - Plano importado · Wix cerrado',seatjs_enabled:true},
+  [abierto]:{title:'PRUEBA - Stripe pausado · Wix abierto',seatjs_enabled:true},
   [simple]:{title:'PRUEBA - Entradas simples'},
   [enlaceWix]:{title:'PRUEBA - Wix Events',wix_event_url:'https://www.eventosgrupofenix.com/event-details/encuentro-internacional-universitario-de-psicologia'},
   [propio]:{title:'PRUEBA - Plano de asientos',seatjs_enabled:true,price:600},
@@ -45,13 +48,15 @@ replace('src/lib/catalog.ts',sp,sp+`
 replace('astro.config.mjs','export default defineConfig({','export default defineConfig({devToolbar:{enabled:false},')
 replace('src/layouts/BaseLayout.astro','</body>','<script is:inline src="/qa-ios.js"></script></body>')
 fs.copyFileSync('.github/ios/driver.js','public/qa-ios.js')
-fs.writeFileSync('public/qa-seat.json',JSON.stringify({index:seats.indexOf(seat),id,simple,enlaceWix,propio,propioIndex:13}))
+fs.writeFileSync('public/qa-seat.json',JSON.stringify({index:seats.indexOf(seat),id,simple,enlaceWix,propio,propioIndex:13,cerrado,abierto}))
 const review={items:[item],total:null,email:'prueba@example.com',registration:{separate:true,
   fields:['firstName','lastName','email','phone','comment'].map((name,i)=>({name,label:['Nombre','Apellido','Correo electrónico','Teléfono','Comentario'][i],mandatory:true,maxLength:100}))}}
 fs.writeFileSync('src/pages/api/plano/[id].ts',`
 export const prerender=false
 export async function POST({request,params}){
   const b=await request.json()
+  if (params.id==='${abierto}') return Response.json({revision:1,design:null,enabled:false,paused:'Wix abierto'})
+  if (params.id==='${cerrado}') return Response.json(${JSON.stringify({revision:1,design:{...plan.design,cobro:'stripe'},status:plan.status,usadosArea:{},enabled:true})})
   if (params.id==='${propio}') return b.seats ? new Response(null,{status:400}) : Response.json(${JSON.stringify(respuestaPropia)})
   if (!b.action && !b.seats) return Response.json(${JSON.stringify(plan)})
   if(b.action!=='wix_reserve'||b.seats.length!==1||b.seats[0]!==${JSON.stringify(item.id)}||b.cents!==75000||b.revision!==${plan.revision})
@@ -66,7 +71,7 @@ export function GET({url}){
 }
 export async function POST({request}){
   const step=await request.text()
-  if(!/^(login|plano|seleccion|asistente|resumen|simples-ficha|simples-checkout|wix-ficha|propio-plano|propio-seleccion|error)$/.test(step))return new Response(null,{status:400})
+  if(!/^(login|plano|seleccion|asistente|resumen|simples-ficha|simples-checkout|wix-ficha|propio-plano|propio-seleccion|importado-plano|importado-stripe|venta-pausada|error)$/.test(step))return new Response(null,{status:400})
   fs.writeFileSync('qa-'+step,'ready')
   return new Response('ok')
 }`)
