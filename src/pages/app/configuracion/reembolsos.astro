@@ -1,0 +1,44 @@
+---
+import AppLayout from '../../../layouts/AppLayout.astro'
+import Seccion from '../../../components/legal/Seccion.astro'
+import { CONTACTO } from '../../../data/sitio'
+import { LEGAL } from '../../../data/legal'
+const correo = `mailto:${CONTACTO.email}`
+---
+<AppLayout title="Cancelaciones y reembolsos" section="Cancelaciones y reembolsos" showBack requireAuth={false}>
+  <article class="py-6 flex flex-col gap-5 max-w-xl mx-auto pb-12 text-sm text-on-surface-variant leading-relaxed">
+    <!-- Borrador: parte de la política vigente («no hay reembolsos») y agrega lo que exige la ley si el evento se cancela. Revisión legal pendiente. -->
+    <h1 class="text-[22px] font-bold text-primary">Política de cancelaciones y reembolsos</h1>
+
+    <Seccion titulo="1. Si tú ya no puedes asistir">
+      <p>Por políticas de Grupo Fénix no hay reembolsos por inasistencia o cancelación del comprador. Escríbenos antes del evento para revisar tu caso: según disponibilidad, podemos cambiar el boleto a nombre de otra persona o a otro evento [condiciones y plazos pendientes].</p>
+      <p>Los apartados de pago, como la reservación, no son reembolsables y se descuentan del total.</p>
+    </Seccion>
+
+    <Seccion titulo="2. Si Grupo Fénix cancela o cambia el evento">
+      <p>Si cancelamos un evento, o lo cambiamos de fecha o sede y no puedes asistir, puedes elegir entre:</p>
+      <ul class="list-disc pl-5 flex flex-col gap-1">
+        <li>usar tu boleto en la nueva fecha o en otro evento equivalente, o</li>
+        <li>el reembolso total de lo que pagaste, por el mismo medio de pago, en un plazo de [plazo pendiente] días hábiles.</li>
+      </ul>
+      <p>Te avisaremos por la app y por correo con las instrucciones.</p>
+    </Seccion>
+
+    <Seccion titulo="3. Cursos en línea">
+      <p>Al inscribirte tienes acceso inmediato al contenido, por lo que no hay reembolsos una vez iniciado el curso. Si no puedes entrar por una falla nuestra y no la resolvemos, te devolvemos lo pagado.</p>
+    </Seccion>
+
+    <Seccion titulo="4. Compras en Wix">
+      <p>Los boletos comprados en eventosgrupofenix.com siguen esta misma política. Wix puede no devolver su cargo por servicio.</p>
+    </Seccion>
+
+    <Seccion titulo="5. Cobros duplicados o errores">
+      <p>Si se te cobró dos veces o un monto distinto, escríbenos con tu comprobante y lo corregimos.</p>
+    </Seccion>
+
+    <Seccion titulo="6. Cómo pedirlo">
+      <p>Escribe a <a class="font-semibold text-primary underline" href={correo}>{CONTACTO.email}</a> o por WhatsApp al {CONTACTO.whatsapp} con tu nombre, el correo de tu cuenta, el evento y tu comprobante. Si no quedas conforme, puedes acudir a Profeco.</p>
+      <p class="text-xs text-outline">Última actualización: {LEGAL.actualizado}</p>
+    </Seccion>
+  </article>
+</AppLayout>
