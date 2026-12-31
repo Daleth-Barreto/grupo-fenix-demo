@@ -78,6 +78,12 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
             <h2 class="text-base font-bold text-primary">3. Bloquear asientos</h2>
             <p class="text-xs text-on-surface-variant">Toca un asiento para bloquearlo o liberarlo (cortesías, cámaras, invitados). <span id="bloqueados">0</span> bloqueados.</p>
           </div>
+          <fieldset class="solo-plano flex flex-col gap-1">
+            <legend class="text-base font-bold text-primary">4. ¿Con qué se cobra?</legend>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="radio" name="cobro" value="stripe" class="h-5 w-5 shrink-0 accent-[#fe9511]" /> Stripe · el cliente paga en la app</label>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="radio" name="cobro" value="wix" class="h-5 w-5 shrink-0 accent-[#fe9511]" /> Wix · el cliente paga en Wix (pago real)</label>
+            <p id="cobro-info" class="text-xs text-on-surface-variant"></p>
+          </fieldset>
           <p id="resultado-guardar" role="status" class="text-sm font-semibold text-primary"></p>
           <button id="guardar" type="button" class="min-h-12 rounded-xl bg-secondary px-4 text-sm font-bold text-on-secondary disabled:opacity-50" disabled>Guardar plano</button>
         </aside>
@@ -110,7 +116,7 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
     import { adminFetch } from '../../../lib/admin-fetch'
     import { importWix } from '../../../lib/import-wix'
 
-    type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: import('../../../lib/plano-wix').Ocupacion }
+    type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: import('../../../lib/plano-wix').Ocupacion; cobro?: 'stripe' }
     type Recibo = { id: string; seats: string[]; areas: Record<string, number>; total: number; state: 'paid' | 'open' | 'expired' }
     type Respuesta = { review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string; preliminar?: boolean }
 
@@ -403,7 +409,48 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         : ''
       $('bloqueados').textContent = String(diseno?.blocked.length ?? 0)
       $('descargar').hidden = !diseno
+      pintarCobro()
     }
+
+    // ---------- Con qué se cobra ----------
+    // Wix solo es posible con un plano importado de Wix (la disponibilidad se sincroniza).
+    // Stripe sirve con cualquier plano; si venía de Wix, se guarda una copia para poder regresar.
+    let respaldoWix: { wix: NonNullable<Diseno['wix']>; blocked: string[] } | null = null
+    const cobroActual = () => (diseno?.wix && diseno.cobro !== 'stripe' ? 'wix' : 'stripe')
+    function pintarCobro() {
+      const wixPosible = !!(diseno?.wix?.sourceUrl || respaldoWix?.wix.sourceUrl)
+      const actual = cobroActual()
+      for (const r of document.querySelectorAll<HTMLInputElement>('input[name=cobro]')) {
+        r.checked = r.value === actual
+        r.disabled = r.value === 'wix' && !wixPosible
+      }
+      $('cobro-info').textContent = actual === 'wix'
+        ? 'El cliente elige su lugar aquí y paga en Wix. Disponibilidad y precios se sincronizan con Wix.'
+        : wixPosible
+          ? 'Se cobra con Stripe y ya no se sincroniza con Wix: cierra en Wix la venta de estos lugares para no venderlos dos veces.'
+          : 'Se cobra con Stripe (hoy en modo prueba). Para cobrar con Wix, importa el plano desde el enlace del evento en Wix.'
+    }
+    function cambiarCobro(nuevo: string) {
+      if (!diseno || nuevo === cobroActual()) return
+      if (nuevo === 'stripe' && diseno.wix) {
+        if (!confirm('Este plano viene de Wix. Si cobras con Stripe, la app deja de sincronizarse con Wix y los lugares ocupados en Wix se bloquearán aquí. Cierra la venta de estos lugares en Wix para no venderlos dos veces. ¿Cobrar con Stripe?')) return pintarCobro()
+        respaldoWix = { wix: diseno.wix, blocked: [...diseno.blocked] }
+        diseno.blocked = [...new Set([...diseno.blocked, ...diseno.wix.occupied])]
+        delete diseno.wix
+        diseno.cobro = 'stripe'
+      } else if (nuevo === 'wix' && respaldoWix) {
+        diseno.wix = respaldoWix.wix
+        diseno.blocked = respaldoWix.blocked
+        delete diseno.cobro
+        respaldoWix = null
+      } else return pintarCobro()
+      mapa?.actualizar({ estado: estados() })
+      precios()
+      infoWix()
+      marcar()
+      aviso(nuevo === 'wix' ? 'Se cobrará en Wix. Guarda para aplicarlo.' : 'Se cobrará con Stripe. Revisa los precios y guarda.')
+    }
+    for (const r of document.querySelectorAll<HTMLInputElement>('input[name=cobro]')) r.onchange = () => cambiarCobro(r.value)
     function reemplazar(nuevo: { plano: Plano; precios: Record<string, number | null>; wix?: Diseno['wix']; blocked?: string[] }) {
       const errores = validarPlano(nuevo.plano)
       if (errores.length) throw Error(errores[0])
@@ -411,6 +458,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       const ids = new Set(expandirPlano(nuevo.plano).seats.map((s) => s.id))
       if(nuevo.blocked && (!Array.isArray(nuevo.blocked)||nuevo.blocked.some(id=>!ids.has(id)))) throw Error('Los bloqueos no coinciden con el plano.')
       diseno = { plano: nuevo.plano, prices: { ...nuevo.precios }, blocked: [...new Set(nuevo.blocked ?? diseno?.blocked ?? [])].filter((b) => ids.has(b)), wix: nuevo.wix }
+      respaldoWix = null
       editor?.sync()
       montar()
       precios()
