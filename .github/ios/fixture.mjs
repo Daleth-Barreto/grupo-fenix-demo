@@ -44,7 +44,11 @@ replace(catalog,'courses: PublicCourse[]; failed: boolean }> {','courses: Public
 replace(catalog,'Promise<PublicCourse | null> {','Promise<PublicCourse | null> { const qa=qaCourses.find(c=>c.id===id);if(qa)return toCourse(qa);')
 replace('src/pages/app/congresos/[id].astro','const hasWixWallet =','const hasWixWallet = event.id==="'+id+'" ||')
 replace('src/components/admin/AdminGuard.tsx','const check = async () => {','const check = async () => { setAuthorized(true);setLoading(false);return;')
-fs.writeFileSync('src/lib/admin-fetch.ts','export async function adminFetch(input:string){return Response.json({data:('+JSON.stringify({'/api/admin/events':eventos,'/api/admin/courses':cursos})+' as Record<string,unknown>)[input]??[]})}')
+const lists={'/api/admin/events':eventos,'/api/admin/courses':cursos}
+replace('src/lib/admin-fetch.ts','  const { data: { session } }',
+  '  const lists='+JSON.stringify(lists)+' as Record<string,unknown>\n'+
+  '  if(Object.hasOwn(lists,input))return Response.json({data:lists[input]})\n'+
+  '  const { data: { session } }')
 const tk='export async function listTickets(eventId: string, requireInventory = false, client?: SupabaseClient): Promise<EventTicket[]> {'
 replace('src/lib/catalog.ts',tk,tk+`
   if(eventId==='${simple}')return [{id:'${simple.slice(0,-2)}11',name:'General',kind:'admision',description:null,includes:[],price:500,sold_out:false}]`)
