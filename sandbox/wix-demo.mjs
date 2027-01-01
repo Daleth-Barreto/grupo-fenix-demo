@@ -6,13 +6,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import QRCode from 'qrcode'
 
 await mkdir('.vercel',{recursive:true})
-await build({entryPoints:['src/components/account/WixTicketCard.tsx'],bundle:true,
+await build({entryPoints:['src/components/account/TicketCard.tsx'],bundle:true,
   platform:'node',packages:'external',jsx:'automatic',format:'esm',outfile:'.vercel/demo-card.mjs'})
 const {default:Card}=await import('../.vercel/demo-card.mjs')
 const tickets=await Promise.all(['A12','A13'].map(async (seat,i)=>{
   const code='DEMO-'+seat
   const checkInUrl='SIMULACIÓN GRUPO FÉNIX · SIN VALIDEZ · '+code
-  const ticket={title:'Encuentro Internacional Universitario de Psicología',location:'Puebla · Auditorio de muestra',
+  const ticket={source:'wix',title:'Encuentro Internacional Universitario de Psicología',location:'Puebla · Auditorio de muestra',
     place:'Platea · Fila A · Asiento '+seat.slice(1),date:'2027-10-23',code,checkInUrl,
     complimentary:i===0,image:await QRCode.toDataURL(checkInUrl,{width:520,margin:4})}
   return [false,true].map(used=>renderToStaticMarkup(createElement(Card,{ticket:{...ticket,used,image:used?'':ticket.image}})))
