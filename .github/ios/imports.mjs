@@ -35,4 +35,24 @@ export const eventos=(await db.query('select * from events order by seatjs_enabl
 assert.ok([...cursos,...eventos].every(row=>row.published===false))
 const design=(await db.query('select design from fenix_seats.maps')).rows[0].design
 export const plan={design,revision:1,enabled:true,wixDirect:true,wixLink:design.wix.sourceUrl,status:{},usadosArea:{}}
+// Validar la sincronización en memoria después de generar los datos de las capturas.
+const original=events.find(e=>e.design)
+const edited=structuredClone(design)
+edited.plano.filas[0].asientos[0][2]+=15
+edited.blocked=['qa-9']
+edited.prices['wix-1']=999
+await db.query('update fenix_seats.maps set revision=2, design=$1',[JSON.stringify(edited)])
+const refresh=async item=>(await db.query("select public.fenix_wix_events_sync('fixture',$1::jsonb) as stats",[JSON.stringify([item])])).rows[0].stats
+const incoming=structuredClone(original)
+incoming.design.wix.occupied=['qa-2','qa-5']
+incoming.design.wix.importedAt='2027-01-01T12:00:00.000Z'
+assert.equal((await refresh(incoming)).planos,1)
+assert.equal((await refresh(incoming)).planos,0)
+assert.equal((await refresh(original)).pendientes,1)
+const mismatch=structuredClone(incoming)
+mismatch.design.plano.filas[0].asientos[0][0]='other'
+mismatch.design.wix.occupied=[]
+assert.equal((await refresh(mismatch)).pendientes,1)
+assert.deepEqual((await db.query('select revision,design from fenix_seats.maps')).rows,
+  [{revision:2,design:{...edited,wix:incoming.design.wix}}])
 await db.close()

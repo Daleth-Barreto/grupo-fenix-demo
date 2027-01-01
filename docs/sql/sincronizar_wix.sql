@@ -88,7 +88,10 @@ begin
     nuevo := it->'design';
     if nuevo is not null then
       -- Misma exclusión que fenix_seatjs. Un editor incrementa revision al guardar.
-      if nuevo#>>'{wix,eventId}' is distinct from wid::text
+      if anterior.design#>>'{wix,importedAt}' is not null and
+         coalesce(nuevo#>>'{wix,importedAt}','')::text < (anterior.design#>>'{wix,importedAt}') then
+        pendientes := pendientes + 1;
+      elsif nuevo#>>'{wix,eventId}' is distinct from wid::text
         or nuevo#>>'{wix,sourceUrl}' is distinct from it->>'wix_event_url'
         or nuevo ? 'cobro'
         or (anterior.event_id is null and
@@ -99,7 +102,39 @@ begin
            or anterior.design#>>'{wix,eventId}' is distinct from wid::text or anterior.design ? 'cobro'))
         or exists(select 1 from fenix_seats.orders where event_id=eid and state<>'released')
         or exists(select 1 from fenix_seats.wix_pending where event_id=eid and expires>now())
-      then pendientes := pendientes + 1;
+      then
+        -- Plano protegido por edición o compras. Solo refrescar ocupación cuando
+        -- todos los identificadores, filas, números y zonas siguen correspondiendo.
+        -- No cambiar la revisión del editor ni invalidar una reserva en curso.
+        if ficha.seatjs_enabled and anterior.design#>>'{wix,eventId}'=wid::text
+          and nuevo#>>'{wix,eventId}'=wid::text
+          and anterior.design#>>'{wix,sourceUrl}'=it->>'wix_event_url'
+          and nuevo#>>'{wix,sourceUrl}'=it->>'wix_event_url'
+          and not (anterior.design ? 'cobro' or nuevo ? 'cobro')
+          and jsonb_typeof(nuevo#>'{wix,occupied}')='array'
+          and nuevo#>>'{wix,importedAt}' is not null
+          and (with lugares as (
+            select origen, s->>0 as id, f->>'zona' as zona, f->>'seccion' as seccion,
+                   f->>'fila' as fila, s->>1 as numero
+            from (values (0,anterior.design),(1,nuevo)) d(origen,doc)
+            cross join lateral jsonb_array_elements(doc#>'{plano,filas}') f
+            cross join lateral jsonb_array_elements(f->'asientos') s
+          )
+          select exists(select 1 from lugares)
+            and not exists(select 1 from lugares group by id,zona,seccion,fila,numero
+              having id is null or count(*)<>2 or count(distinct origen)<>2)
+            and not exists(select 1 from jsonb_array_elements_text(nuevo#>'{wix,occupied}') o(id)
+              where not exists(select 1 from lugares l where l.id=o.id)))
+        then
+          update fenix_seats.maps set design=jsonb_set(
+            jsonb_set(design,'{wix,occupied}',nuevo#>'{wix,occupied}'),
+            '{wix,importedAt}',nuevo#>'{wix,importedAt}') where event_id=eid;
+          if anterior.design#>'{wix,occupied}' is distinct from nuevo#>'{wix,occupied}' then
+            planos := planos + 1;
+          end if;
+        else
+          pendientes := pendientes + 1;
+        end if;
       elsif (anterior.design #- '{wix,importedAt}') is distinct from (nuevo #- '{wix,importedAt}') then
         insert into fenix_seats.maps(event_id,design,wix_sync_revision) values(eid,nuevo,1)
         on conflict(event_id) do update set design=excluded.design,
