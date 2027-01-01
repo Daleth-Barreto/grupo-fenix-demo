@@ -6,6 +6,7 @@ import type { Ocupacion } from '../../../lib/plano-wix'
 import { wixConfig } from '../../../lib/wix-config'
 import { wixCheckout, WixProblem } from '../../../lib/wix-reservas'
 import { reviewWix } from '../../../lib/wix-review'
+import { comisionesPorZona, desgloseWix } from '../../../lib/wix-precios'
 import Stripe from 'stripe'
 import { waitUntil } from '@vercel/functions'
 import { reconcile, seatStore, type Order } from '../../../lib/seat-orders'
@@ -149,6 +150,14 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         const {items,...reservation}=result
         const review=items && result.url ? await reviewWix(config,design.wix!.eventId!,
           new URL(result.url).searchParams.get('reservationId')!,email,items) : undefined
+        if (review) {
+          const zonas = new Map(expandirPlano(design.plano).seats.map(s=>[s.id,s.category]))
+          const fees = comisionesPorZona(source.definitions,event?.wix_tarifas)
+          const detalle = desgloseWix(review.items.map(item=>({
+            precio:item.cents/100, comision:fees[zonas.get(item.id) ?? '']
+          })))
+          if (detalle) review.comision = detalle.cargo
+        }
         return Response.json({...reservation,review},{headers:{'Cache-Control':'private, no-store',Vary:'Authorization'}})
       }
       const base={revision,status,usadosArea,receipt,enabled:false}
@@ -156,8 +165,9 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       // Nunca habilita la compra: eso solo pasa con la respuesta completa y datos frescos de Wix.
       if(body.preview && !admin) return json({...base,design,preliminar:true})
       try {
-        const {wix,prices,link}=await consultarWix(design)
-        return json({...base,design:{...design,wix,prices},wixLink:link,wixDirect:direct,enabled:direct})
+        const {wix,prices,link,definitions}=await consultarWix(design)
+        const comisiones=comisionesPorZona(definitions,event?.wix_tarifas)
+        return json({...base,design:{...design,wix,prices},comisiones,wixLink:link,wixDirect:direct,enabled:direct})
       } catch(e) {
         const msg=e instanceof Error?e.message:''
         const syncError=admin && /^(Vuelve a importar|El evento o la distribución)/.test(msg)?msg:

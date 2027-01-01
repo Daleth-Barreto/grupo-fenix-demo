@@ -98,10 +98,11 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
         </aside>
       ) : (
         <aside id="carrito" class="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-outline-variant bg-surface p-3 shadow-[0_-6px_20px_rgba(0,0,0,.15)] lg:static lg:self-start lg:rounded-2xl lg:border lg:shadow-none" style="padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));">
-          <div class="flex items-center gap-3">
+          <p id="desglose-wix" hidden class="mb-1 text-xs text-on-surface-variant"></p>
+          <div class="flex flex-wrap items-center gap-2">
             <div class="min-w-0 flex-1">
               <p id="resumen" class="text-sm font-semibold text-primary">Toca los asientos que quieras</p>
-              <p id="total" class="text-lg font-bold text-primary">$0 MXN</p>
+              <p id="total" aria-live="polite" class="text-lg font-bold text-primary">$0 MXN</p>
             </div>
             <a id="compra-wix" hidden target="_blank" rel="noopener noreferrer" class="min-h-12 rounded-xl bg-secondary px-3 py-3 text-center text-sm font-bold text-on-secondary">Comprar en Wix ↗</a>
             <button id="pagar" type="button" class="min-h-12 rounded-xl bg-secondary px-5 text-sm font-bold text-on-secondary disabled:opacity-50" disabled>Pagar · Prueba</button>
@@ -123,10 +124,11 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
     import { planoDesdeWix, type ImportacionWix } from '../../../lib/plano-wix'
     import { adminFetch } from '../../../lib/admin-fetch'
     import { importWix } from '../../../lib/import-wix'
+    import { desgloseWix, importeWix } from '../../../lib/wix-precios'
 
     type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: import('../../../lib/plano-wix').Ocupacion; cobro?: 'stripe' }
     type Recibo = { id: string; seats: string[]; areas: Record<string, number>; total: number; state: 'paid' | 'open' | 'expired' }
-    type Respuesta = { paused?:string; wix?:Diseno['wix']; review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string; session?: string; preliminar?: boolean }
+    type Respuesta = { comisiones?: Record<string,boolean>; paused?:string; wix?:Diseno['wix']; review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string; session?: string; preliminar?: boolean }
 
     const raiz = document.querySelector<HTMLElement>('.boletera')!
     const id = raiz.dataset.event!
@@ -206,8 +208,18 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
     function pintarCarrito(sel: Seleccion) {
       if (admin) return
       const n = sel.asientos.length + Object.values(sel.areas).reduce((a, b) => a + b, 0)
-      $('resumen').textContent = n ? n + (n === 1 ? ' lugar' : ' lugares') : 'Toca los asientos que quieras'
-      $('total').textContent = pesos(sel.total)
+      const wix = n > 0 && !!servidor?.wixLink
+      const detalle = wix ? desgloseWix(sel.asientos.map(s=>({
+        precio: diseno!.prices[s.category], comision: servidor?.comisiones?.[s.category]
+      }))) : null
+      const linea = $('desglose-wix')
+      linea.hidden = !wix
+      linea.textContent = detalle
+        ? 'Entradas '+importeWix(detalle.base)+' · Comisión Wix '+importeWix(detalle.cargo)
+        : wix ? 'Wix confirmará la comisión y el total al reservar.' : ''
+      $('resumen').textContent = (detalle ? 'Total · ' : wix ? 'Subtotal · ' : '') +
+        (n ? n + (n === 1 ? ' lugar' : ' lugares') : 'Toca los asientos que quieras')
+      $('total').textContent = detalle ? importeWix(detalle.total)+' MXN' : pesos(sel.total)
       $<HTMLButtonElement>('pagar').disabled = pagando || !n || !servidor?.enabled
       if(!n) {
         $('lista').classList.add('hidden')
@@ -689,7 +701,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       const link=$<HTMLAnchorElement>('compra-wix')
       $('pagar').hidden=true
       $('canal').textContent='Pago real en Wix'
-      $('nota-pago').textContent='El total no incluye el cargo por servicio de Wix: lo verás en Wix antes de pagar. Wix confirma el precio y la disponibilidad al reservar. El pago en Wix es real.'
+      $('nota-pago').textContent='Los precios por zona son base. Wix confirma el total y la disponibilidad al reservar. El pago en Wix es real.'
       let busy=false
       function pausar(msg:string){
         link.hidden=true

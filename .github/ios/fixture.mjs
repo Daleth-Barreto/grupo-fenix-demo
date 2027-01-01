@@ -59,7 +59,7 @@ replace('astro.config.mjs','export default defineConfig({','export default defin
 replace('src/layouts/BaseLayout.astro','</body>','<script is:inline src="/qa-ios.js"></script></body>')
 fs.copyFileSync('.github/ios/driver.js','public/qa-ios.js')
 fs.writeFileSync('public/qa-seat.json',JSON.stringify({index:seats.indexOf(seat),id,simple,enlaceWix,propio,propioIndex:13,cerrado,abierto}))
-const review={items:[item],total:null,email:'prueba@example.com',registration:{separate:true,
+const review={items:[item],total:76875,comision:1875,email:'prueba@example.com',registration:{separate:true,
   fields:['firstName','lastName','email','phone','comment'].map((name,i)=>({name,label:['Nombre','Apellido','Correo electrónico','Teléfono','Comentario'][i],mandatory:true,maxLength:100}))}}
 fs.writeFileSync('src/pages/api/plano/[id].ts',`
 export const prerender=false
@@ -68,7 +68,7 @@ export async function POST({request,params}){
   if (params.id==='${abierto}') return Response.json({revision:1,design:null,enabled:false,paused:'Wix abierto'})
   if (params.id==='${cerrado}') return Response.json(${JSON.stringify({revision:1,design:{...plan.design,cobro:'stripe'},status:plan.status,usadosArea:{},enabled:true})})
   if (params.id==='${propio}') return b.seats ? new Response(null,{status:400}) : Response.json(${JSON.stringify(respuestaPropia)})
-  if (!b.action && !b.seats) return Response.json(${JSON.stringify(plan)})
+  if (!b.action && !b.seats) return Response.json(${JSON.stringify({...plan,comisiones:{[seat.category]:true}})})
   if(b.action!=='wix_reserve'||b.seats.length!==1||b.seats[0]!==${JSON.stringify(item.id)}||b.cents!==75000||b.revision!==${plan.revision})
     return new Response(null,{status:400})
   return Response.json({url:'https://example.invalid/',expires:new Date(Date.now()+600000).toISOString(),review:${JSON.stringify(review)}})

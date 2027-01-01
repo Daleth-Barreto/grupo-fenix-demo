@@ -145,6 +145,8 @@
     location.assign('/app/boletera/'+qa.abierto)
     return
   }
+  if(!$('#total').textContent.includes('768.75')||!$('#desglose-wix').innerText.includes('18.75'))throw Error('comisión del plano')
+  check()
   await shot('seleccion')
   $('#pagar').click()
   await until(()=>$('#revision-wix[open] input[name=firstName]'))
@@ -156,6 +158,7 @@
   await shot('asistente')
   $('#revision-wix [data-next]').click()
   await until(()=>$('#revision-wix [data-items]').getClientRects().length && $('#revision-wix [data-items]').innerText.includes('750'))
+  if(!$('#revision-wix [data-total]').innerText.includes('768.75')||!$('#revision-wix [data-delta]').innerText.includes('18.75'))throw Error('comisión del resumen')
   await shot('resumen')
   location.assign('/app/congresos/'+qa.simple)
 })().catch(async e=>{

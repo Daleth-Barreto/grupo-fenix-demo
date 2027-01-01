@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button.astro'
 import { getEvent, listTickets, listSpeakers } from '../../../lib/catalog'
 import { wixConfig } from '../../../lib/wix-config'
 import { wixTicketsUrl } from '../../../lib/wix-event'
+import { desgloseWix, importeWix } from '../../../lib/wix-precios'
 import EventAgenda from '../../../components/events/EventAgenda'
 import SpeakersButton from '../../../components/events/SpeakersButton'
 import EnrolledActions from '../../../components/events/EnrolledActions'
@@ -142,13 +143,23 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
           <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
           {hasWixWallet && !!event.wix_tarifas?.length && (
             <div class="rounded-2xl bg-surface p-4">
-              {event.wix_tarifas.flatMap(t=>t.options?.length ? t.options.map((o,i)=>({...t,id:t.id+'-'+i,name:o.name===t.name?t.name:t.name+' · '+o.name,price:o.price})) : [t]).map(t => (
-                <div class="flex justify-between items-center gap-3 py-2 text-sm">
-                  <span class="break-words min-w-0">{t.name}</span>
-                  <strong class="shrink-0">{t.status !== 'SALE_STARTED' ? 'Venta inactiva' : t.price == null ? 'Consultar' : formatPrice(t.price)}</strong>
-                </div>
-              ))}
-              <p class="text-xs text-on-surface-variant">Precios de referencia en MXN. Wix confirma disponibilidad y cargos al pagar.</p>
+              <p class="text-xs font-semibold text-on-surface-variant">Total por entrada en MXN</p>
+              <div class="divide-y divide-outline-variant">
+                {event.wix_tarifas.flatMap(t=>t.options?.length ? t.options.map(o=>({...t,name:o.name===t.name?t.name:t.name+' · '+o.name,price:o.price})) : [t]).map(t => {
+                  const activo = t.status === 'SALE_STARTED'
+                  const detalle = activo && desgloseWix([{precio:t.price, comision:t.fee}])
+                  return <div class="py-3">
+                    <div class="flex items-start justify-between gap-2 text-sm">
+                      <span class="min-w-0 break-words">{t.name}</span>
+                      <strong class="shrink-0 text-primary">{detalle ? importeWix(detalle.total) : activo ? 'Consultar' : 'Venta inactiva'}</strong>
+                    </div>
+                    {detalle && <p class="mt-1 text-xs text-on-surface-variant">
+                      {importeWix(detalle.base)} {detalle.cargo ? '+ '+importeWix(detalle.cargo)+' de comisión Wix (2.5%)' : '· Sin comisión adicional de Wix'}
+                    </p>}
+                  </div>
+                })}
+              </div>
+              <p class="text-xs text-on-surface-variant">Wix confirma el total final y la disponibilidad al reservar.</p>
             </div>
           )}
           {hasWixWallet && <p class="text-sm">Compra con el correo verificado de tu cuenta. Al terminar, vuelve a <a href="/app/mis-boletos" class="font-bold underline">Mis boletos</a> para ver tu entrada.</p>}
