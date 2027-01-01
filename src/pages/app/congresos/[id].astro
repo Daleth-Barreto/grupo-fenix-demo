@@ -153,7 +153,6 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
           )}
           {hasWixWallet && <p class="text-sm">Compra con el correo verificado de tu cuenta. Al terminar, vuelve a <a href="/app/mis-boletos" class="font-bold underline">Mis boletos</a> para ver tu entrada.</p>}
           <p class="text-sm text-on-surface-variant">{seatjs ? 'Consulta el plano. Los mapas vinculados se pagan en Wix con dinero real. Los planos propios usan pago de prueba.' : 'En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».'}</p>
-          <a data-if-upcoming href={wixUrl} target={seatjs ? undefined : "_blank"} rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">{seatjs ? 'Consultar asientos' : 'Ver entradas en Wix'}</a>
         </section>
       ) : tickets.length > 0 && (
         <section id="entradas" data-event-end={event.date_end} class="flex flex-col gap-3 scroll-mt-20">

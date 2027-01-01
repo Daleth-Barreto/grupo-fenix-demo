@@ -3,7 +3,7 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro'
 import { checkoutTest } from '../../../../lib/stripe-server'
 import CheckoutForm from '../../../../components/checkout/CheckoutForm'
 import { getCourse } from '../../../../lib/catalog'
-import { formatPrice } from '../../../../utils/format'
+import { formatCoursePrice } from '../../../../utils/format'
 
 export const prerender = false
 
@@ -17,15 +17,21 @@ if (!course) return Astro.redirect('/app/cursos/catalogo')
       <a href="/app/cursos/catalogo" aria-label="Volver a cursos" class="p-2.5 -ml-2 rounded-full text-primary hover:bg-surface-container transition-colors active:scale-95 min-w-[44px] min-h-[44px] flex items-center justify-center">
         <span class="material-symbols-outlined">close</span>
       </a>
-      <span class="font-bold text-primary ml-2">Inscripción</span>
+      <span class="font-bold text-primary ml-2">{course.price == null ? 'Información del curso' : 'Inscripción'}</span>
     </header>
 
     <main class="flex-1 max-w-md w-full mx-auto px-4 sm:px-5 py-6">
       <section class="bg-surface rounded-3xl p-4 shadow-sm border border-surface-variant/70 flex flex-col gap-1 mb-6">
         <h1 class="text-sm font-semibold text-primary leading-snug">{course.title}</h1>
-        <p class="text-[18px] font-bold text-primary leading-none mt-1">{formatPrice(course.price)}</p>
+        {course.price != null && <p class="text-[18px] font-bold text-primary leading-none mt-1">{formatCoursePrice(course.price)}</p>}
       </section>
-      <CheckoutForm test={checkoutTest()} client:load courseId={course.id} />
+      {course.price == null ? (
+        <section class="rounded-2xl bg-surface p-5 text-sm text-on-surface-variant">
+          <h2 class="font-bold text-primary">Precio por confirmar</h2>
+          <p class="mt-2">La inscripción se habilitará cuando se confirme el precio.</p>
+          {course.description && <p class="mt-4 whitespace-pre-line">{course.description}</p>}
+        </section>
+      ) : <CheckoutForm test={checkoutTest()} client:load courseId={course.id} />}
     </main>
   </div>
 </BaseLayout>

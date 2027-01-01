@@ -30,6 +30,7 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   if (event && isEventPast(event.date_end)) return json({ error: 'Este evento ya finalizó.' }, 409)
   if (event?.seatjs_enabled) return json({ error: 'Selecciona tus lugares en el plano del evento.' }, 409)
   if (event?.wix_event_url) return json({ error: 'Compra la entrada desde la ficha del evento en Wix.' }, 409)
+  if (course && course.price == null) return json({ error: 'El precio del curso está por confirmar.' }, 409)
   const test = checkoutTest()
   const stripe = test ? getTestStripe() : getStripe()
   if (!stripe) return json({ error: 'El pago en línea todavía no está disponible.' }, 503)
@@ -46,7 +47,7 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
   if (tickets.length > 0 && !ticket) return json({ error: 'Elige un tipo de entrada.' }, 409)
   if (ticket?.sold_out) return json({ error: 'Esta entrada está agotada.' }, 409)
   const price = ticket?.price ?? item.price
-  if (!(price > 0)) return json({ error: 'Esta inscripción no se paga en línea. Escríbenos para inscribirte.' }, 409)
+  if (price == null || !(price > 0)) return json({ error: 'Esta inscripción no se paga en línea. Escríbenos para inscribirte.' }, 409)
 
   const column = event ? 'event_id' : 'course_id'
   const { data: enrolled, error: enrolledError } = await auth.db

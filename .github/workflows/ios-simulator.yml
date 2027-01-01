@@ -84,7 +84,7 @@ jobs:
           sim() { xcrun simctl "$@"; }
           sim install "$PHONE" "$BUNDLE"
           sim launch "$PHONE" com.eventosgrupofenix.app
-          for step in login admin-cursos admin-curso admin-congresos cliente-cursos cliente-congresos cliente-congreso cliente-tarifas plano seleccion asistente resumen simples-ficha simples-checkout wix-ficha propio-plano propio-seleccion importado-plano importado-stripe venta-pausada; do
+          for step in login admin-cursos admin-curso admin-congresos cliente-cursos cliente-curso cliente-congresos cliente-congreso cliente-tarifas plano seleccion asistente resumen simples-ficha simples-checkout wix-ficha propio-plano propio-seleccion importado-plano importado-stripe venta-pausada; do
             for i in {1..110}; do
               if [[ -e "qa-$step" || -e qa-error ]]; then break; fi
               sleep 1

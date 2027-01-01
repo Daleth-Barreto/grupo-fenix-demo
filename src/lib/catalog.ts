@@ -109,7 +109,7 @@ export interface PublicCourse {
   title: string
   description: string
   instructor: string
-  price: number
+  price: number | null
   image_url?: string
   kind: CourseKind
 }
@@ -134,7 +134,7 @@ function toCourse(row: CourseRow): PublicCourse {
     title: row.title,
     description: row.description ?? '',
     instructor: row.instructor ?? '',
-    price: Number(row.price ?? 0),
+    price: row.price == null ? null : Number(row.price),
     image_url: row.cover_image ?? undefined,
     kind: (CATEGORY[row.category ?? 'curso'] as CourseKind | undefined) ?? 'Curso',
   }

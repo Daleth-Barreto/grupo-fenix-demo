@@ -28,7 +28,7 @@ const menuItems = [
 <BaseLayout title={`${title} | Admin`}>
   <AdminGuard client:load>
     <div class="min-h-screen bg-background">
-      <header class="sticky top-0 z-50 bg-surface border-b border-surface-variant shadow-sm">
+      <header style="padding-top: env(safe-area-inset-top, 0px)" class="sticky top-0 z-50 bg-surface border-b border-surface-variant shadow-sm">
         <div class="px-4 sm:px-6 h-16 flex items-center justify-between">
           <div class="flex items-center gap-3">
             <button id="admin-menu-toggle" type="button" aria-label="Abrir menú" class="lg:hidden p-2 rounded-xl hover:bg-surface-container-low transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center">
@@ -53,7 +53,7 @@ const menuItems = [
       </header>
 
       <div class="flex">
-        <aside id="admin-sidebar" class="fixed lg:sticky top-16 left-0 h-[calc(100vh-4rem)] w-72 bg-surface border-r border-surface-variant transform -translate-x-full lg:translate-x-0 transition-transform z-40 overflow-y-auto">
+        <aside id="admin-sidebar" style="top: calc(4rem + env(safe-area-inset-top, 0px)); height: calc(100dvh - 4rem - env(safe-area-inset-top, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px)" class="fixed lg:sticky left-0 w-72 bg-surface border-r border-surface-variant transform -translate-x-full lg:translate-x-0 transition-transform z-40 overflow-y-auto">
           <nav class="p-4 flex flex-col gap-1">
             {menuItems.map((item) => {
               const active = currentPath === item.href || (item.href !== '/admin' && currentPath.startsWith(item.href))

@@ -26,11 +26,13 @@
   const ruta=location.pathname
   async function catalogShot(step){
     await document.fonts.ready
+    if(ruta.startsWith('/admin/') && $('#admin-menu-toggle').getBoundingClientRect().top<45)throw Error('admin bajo la barra de estado')
     await Promise.race([wait(4500),Promise.all([...document.images].filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode().catch(()=>{})))])
     await shot(step)
   }
   if(ruta==='/admin/cursos'){
     await until(()=>document.querySelectorAll('article.crud-row').length===5 && document.body.innerText.includes('Borrador Wix'))
+    if(![...document.querySelectorAll('.crud-row')].every(row=>row.innerText.includes('Por confirmar')&&!row.innerText.includes('$0')))throw Error('precio admin')
     await catalogShot('admin-cursos')
     $('article.crud-row [data-action=edit]').click()
     await until(()=>$('textarea[name=description]')?.value.includes('Temario'))
@@ -47,7 +49,17 @@
   }
   if(ruta==='/app/cursos/catalogo'){
     await until(()=>document.querySelectorAll('#courses-grid h3').length===5)
+    const cards=[...document.querySelectorAll('#courses-grid a')]
+    if(cards.length!==5||cards.some(card=>!card.innerText.includes('Por confirmar')||card.innerText.includes('$0')))throw Error('precio de catálogo')
+    cards[0].scrollIntoView({block:'center'})
     await catalogShot('cliente-cursos')
+    location.assign(cards[0].href)
+    return
+  }
+  if(ruta.startsWith('/app/checkout/curso/')){
+    await until(()=>document.body.innerText.includes('Precio por confirmar'))
+    if($('main form')||$('main button')||document.body.innerText.includes('$0'))throw Error('pago sin precio')
+    await catalogShot('cliente-curso')
     location.assign('/app/congresos')
     return
   }
@@ -61,6 +73,7 @@
   }
   if(ruta==='/app/congresos/'+qa.id){
     await until(()=>$('#entradas')?.innerText.includes('750'))
+    if(document.querySelectorAll('a[href="/app/boletera/'+qa.id+'"]').length!==1)throw Error('botón de asientos duplicado')
     await catalogShot('cliente-congreso')
     $('#entradas').scrollIntoView({block:'center'})
     await catalogShot('cliente-tarifas')
@@ -83,6 +96,7 @@
   // Wix Events: solo la ficha; el botón abre Wix y no se toca.
   if(ruta==='/app/congresos/'+qa.enlaceWix){
     await until(()=>[...document.querySelectorAll('a')].some(a=>/Ver entradas en Wix/.test(a.textContent)))
+    if([...document.links].filter(a=>a.textContent.includes('Ver entradas en Wix')).length!==1)throw Error('botón Wix duplicado')
     await shot('wix-ficha')
     location.assign('/app/boletera/'+qa.propio)
     return

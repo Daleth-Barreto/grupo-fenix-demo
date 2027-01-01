@@ -81,7 +81,7 @@ export function GET({url}){
 }
 export async function POST({request}){
   const step=await request.text()
-  if(!/^(login|admin-cursos|admin-curso|admin-congresos|cliente-cursos|cliente-congresos|cliente-congreso|cliente-tarifas|plano|seleccion|asistente|resumen|simples-ficha|simples-checkout|wix-ficha|propio-plano|propio-seleccion|importado-plano|importado-stripe|venta-pausada|error)$/.test(step))return new Response(null,{status:400})
+  if(!/^(login|admin-cursos|admin-curso|admin-congresos|cliente-cursos|cliente-curso|cliente-congresos|cliente-congreso|cliente-tarifas|plano|seleccion|asistente|resumen|simples-ficha|simples-checkout|wix-ficha|propio-plano|propio-seleccion|importado-plano|importado-stripe|venta-pausada|error)$/.test(step))return new Response(null,{status:400})
   fs.writeFileSync('qa-'+step,'ready')
   return new Response('ok')
 }`)
