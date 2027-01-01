@@ -19,12 +19,54 @@
     if(!window.Capacitor?.isNativePlatform()||new URLSearchParams(location.search).get('next')!=='/app/inicio')throw Error('not native')
     await until(()=>$('input[type=email]'))
     await shot('login')
-    const {id}=await (await fetch('/qa-seat.json')).json()
-    location.assign('/app/boletera/'+id)
+    location.assign('/admin/cursos')
     return
   }
   const qa=await (await fetch('/qa-seat.json')).json()
   const ruta=location.pathname
+  async function catalogShot(step){
+    await document.fonts.ready
+    await Promise.race([wait(4500),Promise.all([...document.images].filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode().catch(()=>{})))])
+    await shot(step)
+  }
+  if(ruta==='/admin/cursos'){
+    await until(()=>document.querySelectorAll('article.crud-row').length===5 && document.body.innerText.includes('Borrador Wix'))
+    await catalogShot('admin-cursos')
+    $('article.crud-row [data-action=edit]').click()
+    await until(()=>$('textarea[name=description]')?.value.includes('Temario'))
+    if($('input[name=published]')?.checked)throw Error('curso publicado')
+    await catalogShot('admin-curso')
+    location.assign('/admin/eventos')
+    return
+  }
+  if(ruta==='/admin/eventos'){
+    await until(()=>document.querySelectorAll('article.crud-row').length===5 && document.body.innerText.includes('Psicología'))
+    await catalogShot('admin-congresos')
+    location.assign('/app/cursos/catalogo')
+    return
+  }
+  if(ruta==='/app/cursos/catalogo'){
+    await until(()=>document.querySelectorAll('#courses-grid h3').length===5)
+    await catalogShot('cliente-cursos')
+    location.assign('/app/congresos')
+    return
+  }
+  if(ruta==='/app/congresos'){
+    const link='#events-grid a[href="/app/congresos/'+qa.id+'"]'
+    await until(()=>$(link))
+    $(link).scrollIntoView({block:'center'})
+    await catalogShot('cliente-congresos')
+    location.assign('/app/congresos/'+qa.id)
+    return
+  }
+  if(ruta==='/app/congresos/'+qa.id){
+    await until(()=>$('#entradas')?.innerText.includes('750'))
+    await catalogShot('cliente-congreso')
+    $('#entradas').scrollIntoView({block:'center'})
+    await catalogShot('cliente-tarifas')
+    location.assign('/app/boletera/'+qa.id)
+    return
+  }
   // Entradas simples: ficha y pantalla de pago (sin pulsar «Probar pago»).
   if(ruta==='/app/congresos/'+qa.simple){
     await until(()=>$('a[href*="entrada="]'))

@@ -25,7 +25,7 @@ export async function reconcile(stripe: Stripe, order: Order, cancel = false) {
   const state = await settleCheckout(stripe, order, cancel, async wixId => {
     const {design} = await seatStore(order.event_id)('load')
     if (design?.cobro !== 'stripe' || design.wix?.eventId !== wixId) return false
-    const current = await inventarioStripe(order.event_id,design,design,wixConfig())
+    const current = await inventarioStripe(order.event_id,design,design,(await wixConfig()))
     return !!current && order.seats.every(id=>!current.occupied.includes(id) && !design.blocked.includes(id))
   })
   if (state) {

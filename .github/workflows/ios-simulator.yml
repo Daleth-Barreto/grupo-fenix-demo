@@ -1,4 +1,4 @@
-name: iOS · Capturas de visitante
+name: iOS · Catálogo Wix y boletera
 on:
   push:
     branches: [qa/ios-simulator]
@@ -73,7 +73,7 @@ jobs:
           bundle="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
           test -d "$bundle"
           echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
-      - name: Probar el login y la selección hasta el resumen sin vender
+      - name: Probar catálogos de admin y cliente y selección sin vender
         run: |
           set -euo pipefail
           npx --no-install astro dev --host localhost --port 4321 > "$RUNNER_TEMP/astro.log" 2>&1 &
@@ -84,7 +84,7 @@ jobs:
           sim() { xcrun simctl "$@"; }
           sim install "$PHONE" "$BUNDLE"
           sim launch "$PHONE" com.eventosgrupofenix.app
-          for step in login plano seleccion asistente resumen simples-ficha simples-checkout wix-ficha propio-plano propio-seleccion importado-plano importado-stripe venta-pausada; do
+          for step in login admin-cursos admin-curso admin-congresos cliente-cursos cliente-congresos cliente-congreso cliente-tarifas plano seleccion asistente resumen simples-ficha simples-checkout wix-ficha propio-plano propio-seleccion importado-plano importado-stripe venta-pausada; do
             for i in {1..110}; do
               if [[ -e "qa-$step" || -e qa-error ]]; then break; fi
               sleep 1

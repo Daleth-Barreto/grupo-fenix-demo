@@ -130,13 +130,13 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         }
         return json(await run('save',{revision:body.revision,design:{plano:draft.plano,prices:source.prices,blocked:[...new Set(draft.blocked)],wix:source.wix}}))
       }
-      const wix = await inventarioStripe(id,draft,design,wixConfig())
+      const wix = await inventarioStripe(id,draft,design,(await wixConfig()))
       const saved = await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)], ...(wix ? { cobro: 'stripe', wix } : {}) } })
       return json({...saved,wix})
     }
 
     if (design && esWix(design)) {
-      const config=wixConfig()
+      const config=(await wixConfig())
       const direct=!!(config && design.wix?.eventId && config.events[design.wix.eventId]===id && event && !isEventPast(event.date_end))
       if(body.seats || resume) {
         if(!direct || !config || admin || body.revision!==revision || (!resume && body.action!=='wix_reserve'))
@@ -168,7 +168,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
     if (resume || body.action==='wix_reserve') return json({error:'Cambió el canal de venta. Recarga el evento.'},409)
     if (design) {
       try {
-        const wix=await inventarioStripe(id,design,design,wixConfig())
+        const wix=await inventarioStripe(id,design,design,(await wixConfig()))
         if(wix) design.wix=wix
       } catch(e) {
         if(body.seats || !(e instanceof WixProblem))throw e

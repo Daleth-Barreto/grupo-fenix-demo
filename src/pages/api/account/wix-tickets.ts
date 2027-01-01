@@ -10,7 +10,7 @@ const reply = (data:unknown,status=200) => Response.json(data,{status,headers:{
 }})
 
 export const GET:APIRoute = async ({request,locals}) => {
-  const config=wixConfig()
+  const config=(await wixConfig())
   if (!config) return reply({enabled:false})
   const auth = await requireRole(request,locals,['student','admin','instructor'])
   if (!auth.ok) return auth.response

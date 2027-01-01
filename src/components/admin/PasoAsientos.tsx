@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { adminFetch } from '../../lib/admin-fetch'
 import { wixTicketsUrl } from '../../lib/wix-event'
 
-type Evento = { title?: string; wix_event_url?: string | null; seatjs_enabled?: boolean; published?: boolean }
+import type { TarifaWix } from '../../types'
+import { formatPrice } from '../../utils/format'
+
+type Evento = { wix_tarifas?: TarifaWix[]; title?: string; wix_event_url?: string | null; seatjs_enabled?: boolean; published?: boolean }
 
 const caja = 'flex flex-col gap-3 rounded-2xl border border-surface-variant bg-surface p-5'
 const boton = 'inline-flex min-h-12 items-center justify-center rounded-xl bg-navy px-5 text-sm font-semibold text-on-primary'
@@ -32,6 +35,16 @@ export default function PasoAsientos({ eventId }: { eventId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <FormaDeVenta id={id} evento={evento} />
+      {!!evento.wix_tarifas?.length && (evento.wix_event_url || evento.seatjs_enabled) && (
+        <section className={caja}>
+          <h2 className="font-bold text-primary">Tarifas importadas de Wix</h2>
+          {evento.wix_tarifas.flatMap(t=>t.options?.length ? t.options.map((o,i)=>({...t,id:t.id+'-'+i,name:o.name===t.name?t.name:t.name+' · '+o.name,price:o.price})) : [t]).map(t=><div key={t.id} className="flex justify-between gap-3 text-sm">
+            <span>{t.name}{t.status!=='SALE_STARTED' && ' (venta inactiva)'}</span>
+            <strong className="shrink-0">{t.price==null?'Consultar':formatPrice(t.price)}</strong>
+          </div>)}
+          <p className="text-xs">Importes base en MXN. Edita las tarifas en Wix y vuelve a sincronizar.</p>
+        </section>
+      )}
       <Publicar id={id} publicado={evento.published === true} onPublicado={() => setEvento({ ...evento, published: true })} />
     </div>
   )
@@ -56,7 +69,7 @@ function FormaDeVenta({ id, evento }: { id: string; evento: Evento }) {
   if (evento.wix_event_url) return (
     <section className={caja}>
       <h2 className="font-bold text-primary">Se vende en Wix</h2>
-      <p className="text-sm text-on-surface-variant">Este evento usa el mapa de asientos de Wix, así que aquí no hay nada que configurar.</p>
+      <p className="text-sm text-on-surface-variant">Wix gestiona la disponibilidad y el pago de las entradas.</p>
       <div className="flex flex-wrap items-center gap-3">
         <a href={wixTicketsUrl(evento.wix_event_url) ?? evento.wix_event_url} target="_blank" rel="noopener noreferrer" className={boton}>Probar venta en Wix</a>
         <a href={`/admin/eventos/entradas?id=${id}`} className={liga}>Cambiar forma de venta</a>

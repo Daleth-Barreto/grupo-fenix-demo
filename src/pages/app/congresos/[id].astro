@@ -20,7 +20,7 @@ if (!event) return Astro.redirect('/app/congresos')
 
 const days = daysUntil(event.date_start)
 const seatjs = event.seatjs_enabled
-const hasWixWallet = Object.values(wixConfig()?.events ?? {}).includes(event.id)
+const hasWixWallet = Object.values((await wixConfig())?.events ?? {}).includes(event.id)
 const wixUrl = seatjs ? '/app/boletera/' + event.id : wixTicketsUrl(event.wix_event_url)
 const [tickets, speakers] = await Promise.all([wixUrl ? [] : listTickets(event.id), listSpeakers(event.id)])
 const fullPrices = tickets.filter((ticket) => ticket.kind !== 'reservacion' && !ticket.sold_out).map((ticket) => ticket.price)
@@ -140,6 +140,17 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
       {wixUrl ? (
         <section id="entradas" data-event-end={event.date_end} class="scroll-mt-20 space-y-3">
           <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
+          {hasWixWallet && !!event.wix_tarifas?.length && (
+            <div class="rounded-2xl bg-surface p-4">
+              {event.wix_tarifas.flatMap(t=>t.options?.length ? t.options.map((o,i)=>({...t,id:t.id+'-'+i,name:o.name===t.name?t.name:t.name+' · '+o.name,price:o.price})) : [t]).map(t => (
+                <div class="flex justify-between items-center gap-3 py-2 text-sm">
+                  <span class="break-words min-w-0">{t.name}</span>
+                  <strong class="shrink-0">{t.status !== 'SALE_STARTED' ? 'Venta inactiva' : t.price == null ? 'Consultar' : formatPrice(t.price)}</strong>
+                </div>
+              ))}
+              <p class="text-xs text-on-surface-variant">Precios de referencia en MXN. Wix confirma disponibilidad y cargos al pagar.</p>
+            </div>
+          )}
           {hasWixWallet && <p class="text-sm">Compra con el correo verificado de tu cuenta. Al terminar, vuelve a <a href="/app/mis-boletos" class="font-bold underline">Mis boletos</a> para ver tu entrada.</p>}
           <p class="text-sm text-on-surface-variant">{seatjs ? 'Consulta el plano. Los mapas vinculados se pagan en Wix con dinero real. Los planos propios usan pago de prueba.' : 'En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».'}</p>
           <a data-if-upcoming href={wixUrl} target={seatjs ? undefined : "_blank"} rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">{seatjs ? 'Consultar asientos' : 'Ver entradas en Wix'}</a>

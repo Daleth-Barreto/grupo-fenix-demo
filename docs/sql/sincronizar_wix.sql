@@ -3,13 +3,17 @@
 -- Solo se llama con SEATJS_SERVER_KEY (misma llave del servidor que usa el plano de asientos).
 begin;
 alter table public.events add column if not exists wix_event_id uuid;
+alter table public.events add column if not exists wix_tarifas jsonb;
+alter table fenix_seats.maps add column if not exists wix_sync_revision int;
 create unique index if not exists events_wix_event_id_key on public.events(wix_event_id);
 
 create or replace function public.fenix_wix_events_sync(token text, items jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   it jsonb; wid uuid; eid uuid; creados int := 0; actualizados int := 0; enlazados int := 0; ocultados int := 0;
-  norm text;
+  candidatos uuid[];
+  planos int := 0; tarifas int := 0; pendientes int := 0;
+  anterior fenix_seats.maps; ficha public.events; nuevo jsonb; minimo numeric;
 begin
   if not exists(select 1 from fenix_seats.settings where digest=encode(sha256(convert_to(token,'UTF8')),'hex')) then
     raise exception 'Sin permiso';
@@ -17,6 +21,7 @@ begin
   if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) > 200 then
     raise exception 'Lista inválida';
   end if;
+  perform pg_advisory_xact_lock(83172213);
   for it in select value from jsonb_array_elements(items) loop
     wid := (it->>'wix_event_id')::uuid;
     if wid is null or nullif(trim(it->>'title'),'') is null then continue; end if;
@@ -28,13 +33,20 @@ begin
       continue;
     end if;
 
-    select id into eid from public.events where wix_event_id=wid;
+    select id into eid from public.events where wix_event_id=wid for update;
     if eid is null then
-      -- Congreso que ya existía en la app sin enlace: se liga si hay exactamente uno con el mismo título.
-      norm := lower(regexp_replace(trim(it->>'title'),'\s+',' ','g'));
-      if (select count(*) from public.events where wix_event_id is null and lower(regexp_replace(trim(title),'\s+',' ','g'))=norm) = 1 then
-        update public.events set wix_event_id=wid where wix_event_id is null and lower(regexp_replace(trim(title),'\s+',' ','g'))=norm
-          returning id into eid;
+      -- Una edición nueva puede reutilizar el título. Solo confiar en el ID o la ficha exacta.
+      select array_agg(e.id) into candidatos from public.events e left join fenix_seats.maps m on m.event_id=e.id
+        where e.wix_event_id is null and (case when it->>'app_id' is not null
+          then e.id=(it->>'app_id')::uuid
+          else m.design#>>'{wix,eventId}'=wid::text or
+          (nullif(it->>'wix_event_url','') is not null and
+           rtrim(split_part(e.wix_event_url,'#',1),'/')=rtrim(it->>'wix_event_url','/')) end);
+      if cardinality(candidatos)=1 then
+        select id into eid from public.events where id=candidatos[1] and wix_event_id is null for update;
+      end if;
+      if eid is not null then
+        update public.events set wix_event_id=wid where id=eid;
         enlazados := enlazados + 1;
       end if;
     end if;
@@ -46,7 +58,7 @@ begin
         coalesce(nullif(it->>'modality',''),'presencial')::public.event_modality,
         nullif(it->>'start_date','')::date, nullif(it->>'end_date','')::date,
         nullif(it->>'location',''), nullif(it->>'venue_name',''), nullif(it->>'cover_image',''),
-        nullif(it->>'wix_event_url',''), wid, false);
+        nullif(it->>'wix_event_url',''), wid, false) returning id into eid;
       creados := creados + 1;
     else
       -- Wix manda en título y fechas. Lugar, recinto, descripción e imagen solo si la app no tiene.
@@ -70,9 +82,45 @@ begin
         or (nullif(e.cover_image,'') is null and nullif(it->>'cover_image','') is not null));
       if found then actualizados := actualizados + 1; end if;
     end if;
+
+    select * into ficha from public.events where id=eid for update;
+    select * into anterior from fenix_seats.maps where event_id=eid for update;
+    nuevo := it->'design';
+    if nuevo is not null then
+      -- Misma exclusión que fenix_seatjs. Un editor incrementa revision al guardar.
+      if nuevo#>>'{wix,eventId}' is distinct from wid::text
+        or nuevo#>>'{wix,sourceUrl}' is distinct from it->>'wix_event_url'
+        or nuevo ? 'cobro'
+        or (anterior.event_id is null and
+          (ficha.seatjs_enabled or nullif(ficha.wix_event_url,'') is null or
+           rtrim(split_part(ficha.wix_event_url,'#',1),'/')<>rtrim(it->>'wix_event_url','/')))
+        or (anterior.event_id is not null and
+          (not ficha.seatjs_enabled or anterior.revision is distinct from anterior.wix_sync_revision
+           or anterior.design#>>'{wix,eventId}' is distinct from wid::text or anterior.design ? 'cobro'))
+        or exists(select 1 from fenix_seats.orders where event_id=eid and state<>'released')
+        or exists(select 1 from fenix_seats.wix_pending where event_id=eid and expires>now())
+      then pendientes := pendientes + 1;
+      elsif (anterior.design #- '{wix,importedAt}') is distinct from (nuevo #- '{wix,importedAt}') then
+        insert into fenix_seats.maps(event_id,design,wix_sync_revision) values(eid,nuevo,1)
+        on conflict(event_id) do update set design=excluded.design,
+          revision=fenix_seats.maps.revision+1,wix_sync_revision=fenix_seats.maps.revision+1;
+        update public.events set seatjs_enabled=true,wix_event_url=null,updated_at=now() where id=eid;
+        planos := planos + 1;
+      end if;
+    end if;
+    -- Tarifas informativas de Wix. No crear inventario paralelo de Stripe.
+    if jsonb_typeof(it->'tarifas')='array' and (
+      (nullif(ficha.wix_event_url,'') is not null and rtrim(split_part(ficha.wix_event_url,'#',1),'/')=rtrim(it->>'wix_event_url','/')) or
+      (ficha.seatjs_enabled and anterior.design#>>'{wix,eventId}'=wid::text and not anterior.design ? 'cobro')
+    ) then
+      tarifas := tarifas + jsonb_array_length(it->'tarifas');
+      select min((t->>'price')::numeric) into minimo from jsonb_array_elements(it->'tarifas') t where t->>'status'='SALE_STARTED' and not coalesce((t->>'deposit')::boolean,false);
+      update public.events set wix_tarifas=it->'tarifas',price=coalesce(minimo,price),updated_at=now()
+        where id=eid and (wix_tarifas is distinct from it->'tarifas' or price is distinct from coalesce(minimo,price));
+    end if;
     eid := null;
   end loop;
-  return jsonb_build_object('creados',creados,'actualizados',actualizados,'enlazados',enlazados,'ocultados',ocultados);
+  return jsonb_build_object('planos',planos,'pendientes',pendientes,'tarifas',tarifas,'creados',creados,'actualizados',actualizados,'enlazados',enlazados,'ocultados',ocultados);
 end $$;
 revoke all on function public.fenix_wix_events_sync(text,jsonb) from public;
 grant execute on function public.fenix_wix_events_sync(text,jsonb) to anon;

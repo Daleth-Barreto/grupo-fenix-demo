@@ -207,7 +207,7 @@ export const SECTIONS = {
       { name: 'featured', label: 'Destacado', type: 'checkbox' },
     ],
     columns: [
-      { label: 'Curso', value: (r) => r.title },
+      { label: 'Curso', value: (r) => r.wix_course_url ? r.title + (r.published ? ' · Wix' : ' · Borrador Wix') : r.title },
       { label: 'Tipo', value: (r) => labelOf(COURSE_TYPES, r.category ?? 'curso') },
       { label: 'Instructor', value: (r) => r.instructor || '—' },
       { label: 'Precio', value: (r) => money(r.price) },
