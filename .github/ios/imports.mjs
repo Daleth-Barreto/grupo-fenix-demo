@@ -55,4 +55,14 @@ mismatch.design.wix.occupied=[]
 assert.equal((await refresh(mismatch)).pendientes,1)
 assert.deepEqual((await db.query('select revision,design from fenix_seats.maps')).rows,
   [{revision:2,design:{...edited,wix:incoming.design.wix}}])
+const simpleEvent=eventos.find(e=>e.wix_event_url&&!e.seatjs_enabled)
+const beginSimple=(url,attempt)=>db.query("select public.fenix_seatjs('fixture','wix_simple_begin',$1,$2::jsonb) as pending",
+  [simpleEvent.id,JSON.stringify({buyer:simpleEvent.id,url,attempt,seats:['tarifa:']})])
+await assert.rejects(beginSimple(simpleEvent.wix_event_url,simpleEvent.id),/Versión distinta/)
+await db.query('update public.events set published=true where id=$1',[simpleEvent.id])
+await assert.rejects(beginSimple('otro',simpleEvent.id),/Versión distinta/)
+const firstHold=await beginSimple(simpleEvent.wix_event_url,simpleEvent.id)
+const retryHold=await beginSimple(simpleEvent.wix_event_url,'00000000-0000-4000-8000-000000000002')
+assert.equal(firstHold.rows[0].pending.attempt,simpleEvent.id)
+assert.deepEqual(firstHold.rows,retryHold.rows)
 await db.close()

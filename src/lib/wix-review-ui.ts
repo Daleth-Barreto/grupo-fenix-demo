@@ -1,6 +1,33 @@
 import { Capacitor } from '@capacitor/core'
 import type { Review } from './wix-review'
-import { openWixPayment } from './mobile-wix'
+import { openWixPayment, paymentUrl } from './mobile-wix'
+
+// Wix no garantiza el checkout en iframes externos. Mantener el enlace de respaldo visible.
+// Ni cargar el iframe ni volver al resumen confirma una compra.
+function embeddedCheckout(dialog:HTMLDialogElement,value:string){
+  const url=paymentUrl(value)
+  const frame=document.createElement('iframe')
+  frame.title='Formulario y pago de Wix Events'
+  frame.referrerPolicy='no-referrer'
+  frame.sandbox.add('allow-forms','allow-scripts','allow-same-origin','allow-popups')
+  frame.allow='payment https://www.eventosgrupofenix.com'
+  frame.style.cssText='display:block;width:100%;height:100%;border:0'
+  const external=dialog.querySelector<HTMLAnchorElement>('[data-external]')!
+  const back=dialog.querySelector<HTMLButtonElement>('[data-return]')!
+  dialog.showModal()
+  external.href=url.href
+  back.onclick=()=>dialog.close()
+  return new Promise<void>(resolve=>{
+    dialog.onclose=()=>{
+      frame.remove()
+      external.removeAttribute('href')
+      back.onclick=dialog.onclose=null
+      resolve()
+    }
+    frame.src=url.href
+    dialog.querySelector('[data-frame]')!.replaceChildren(frame)
+  })
+}
 
 const money=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'})
 const price=(cents:number)=>money.format(cents/100)
@@ -14,6 +41,7 @@ export function reviewReservation(review:Review,url:string,expires:string){
   fields.replaceChildren()
   list.replaceChildren()
   const native=Capacitor.isNativePlatform()
+  const embedded=!native?document.querySelector<HTMLDialogElement>('#pago-wix'):null
   const registration=native?review.registration:null
   const same=get<HTMLInputElement>('same'),first=get<HTMLInputElement>('first'),last=get<HTMLInputElement>('last')
   const buyer=get<HTMLFieldSetElement>('buyer')
@@ -89,10 +117,10 @@ export function reviewReservation(review:Review,url:string,expires:string){
     get('back').hidden=step===0
     get('skip').hidden=summary
     get('error').textContent=''
-    next.textContent=summary&&count?'Enviar datos e ir al pago':summary?'Continuar en Wix':step+1===count?'Revisar compra':'Siguiente asistente'
+    next.textContent=embedded?'Continuar aquí con Wix':summary&&count?'Enviar datos e ir al pago':summary?'Continuar en Wix':step+1===count?'Revisar compra':'Siguiente asistente'
     get('hint').textContent=!summary?'Los datos se compartirán con Wix al continuar desde el resumen.':
       count?'Al continuar enviaremos estos datos a Wix y avanzaremos hasta el pago. Si Wix solicita algún dato adicional, complétalo allí. El cobro requiere tu confirmación.':
-      'Completa los datos de asistencia y confirma el pago real en Wix. No tendrás que volver a elegir asientos.'
+      'Tu selección ya está apartada. Completa los datos de asistencia y confirma el pago real en Wix.'
     if(summary)guests().forEach((g,i)=>{people[i].textContent=g.firstName+' '+g.lastName})
     get('scroll').scrollTop=0
   }
@@ -131,6 +159,10 @@ export function reviewReservation(review:Review,url:string,expires:string){
         }
         if(data&&(!data.buyer.firstName||!data.buyer.lastName)){
           get('error').textContent='Completa el nombre del comprador.'
+          return
+        }
+        if(embedded){
+          await embeddedCheckout(embedded,url)
           return
         }
         await openWixPayment(url,data)

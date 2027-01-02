@@ -102,11 +102,16 @@ begin
   select * into current_map from fenix_seats.maps where event_id=eid;
   update fenix_seats.orders set state='released' where event_id=eid and state='held'
     and session_id is null and created_at < now()-interval '5 minutes';
-  if operation in ('wix_begin','wix_attach','wix_clear','wix_lookup','save') then
+  if operation in ('wix_simple_begin','wix_begin','wix_attach','wix_clear','wix_lookup','save') then
     delete from fenix_seats.wix_pending where event_id=eid and expires<=now();
   end if;
-  if operation in ('wix_begin','wix_lookup') then
-    if current_map.revision is distinct from (args->>'revision')::int or
+  if operation in ('wix_simple_begin','wix_begin','wix_lookup') then
+    if operation='wix_simple_begin' then
+      if not exists(select 1 from public.events where id=eid and published and not seatjs_enabled
+        and rtrim(split_part(wix_event_url,'#',1),'/')=rtrim(args->>'url','/')
+        and nullif(wix_event_url,'') is not null)
+        then raise exception 'Versión distinta'; end if;
+    elsif current_map.revision is distinct from (args->>'revision')::int or
        current_map.design->>'cobro'='stripe' or
        nullif(current_map.design#>>'{wix,eventId}','') is null then raise exception 'Versión distinta'; end if;
     select * into pending from fenix_seats.wix_pending where event_id=eid and buyer=(args->>'buyer')::uuid;

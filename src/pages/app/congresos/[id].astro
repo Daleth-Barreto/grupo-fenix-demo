@@ -4,6 +4,7 @@ import Badge from '../../../components/ui/Badge.astro'
 import Button from '../../../components/ui/Button.astro'
 import { getEvent, listTickets, listSpeakers } from '../../../lib/catalog'
 import { wixConfig } from '../../../lib/wix-config'
+import EntradasWix from '../../../components/events/EntradasWix.astro'
 import { wixTicketsUrl } from '../../../lib/wix-event'
 import { desgloseWix, importeWix } from '../../../lib/wix-precios'
 import EventAgenda from '../../../components/events/EventAgenda'
@@ -23,6 +24,8 @@ const days = daysUntil(event.date_start)
 const seatjs = event.seatjs_enabled
 const hasWixWallet = Object.values((await wixConfig())?.events ?? {}).includes(event.id)
 const wixUrl = seatjs ? '/app/boletera/' + event.id : wixTicketsUrl(event.wix_event_url)
+const selector = !seatjs && wixUrl && hasWixWallet && event.wix_tarifas?.some(t=>
+  t.status==='SALE_STARTED' && typeof t.fee==='boolean' && (t.price || t.options?.some(o=>o.price)))
 const [tickets, speakers] = await Promise.all([wixUrl ? [] : listTickets(event.id), listSpeakers(event.id)])
 const fullPrices = tickets.filter((ticket) => ticket.kind !== 'reservacion' && !ticket.sold_out).map((ticket) => ticket.price)
 const fromPrice = fullPrices.length ? Math.min(...fullPrices) : event.price
@@ -164,7 +167,7 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
             </div>
           )}
           {hasWixWallet && <p class="text-sm">Compra con el correo verificado de tu cuenta. Al terminar, vuelve a <a href="/app/mis-boletos" class="font-bold underline">Mis boletos</a> para ver tu entrada.</p>}
-          <p class="text-sm text-on-surface-variant">{seatjs ? 'Consulta el plano. Los mapas vinculados se pagan en Wix con dinero real. Los planos propios usan pago de prueba.' : 'En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».'}</p>
+          <p class="text-sm text-on-surface-variant">{seatjs ? 'Consulta el plano. Los mapas vinculados se pagan en Wix con dinero real. Los planos propios usan pago de prueba.' : selector ? 'Elige aquí tus entradas. En Wix completarás los datos de asistentes y el pago.' : 'En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».'}</p>
         </section>
       ) : tickets.length > 0 && (
         <section id="entradas" data-event-end={event.date_end} class="flex flex-col gap-3 scroll-mt-20">
@@ -229,7 +232,7 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
           <p class="text-[18px] sm:text-[20px] font-bold text-primary leading-tight">{formatPrice(fromPrice)}</p>
         </div>}
         <div data-if-upcoming class="flex-1 min-w-0">
-          {wixUrl
+          {selector ? <EntradasWix event={event} /> : wixUrl
             ? <a href={wixUrl} target={seatjs ? undefined : "_blank"} rel="noopener noreferrer" class="flex min-h-12 items-center justify-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">{seatjs ? 'Consultar asientos' : 'Ver entradas en Wix'}</a>
             : <Button href={tickets.length > 0 ? '#entradas' : `/app/checkout/${event.id}`} variant="primary" fullWidth rightIcon="arrow_forward">{tickets.length > 0 ? 'Ver entradas' : 'Inscribirme'}</Button>}
         </div>

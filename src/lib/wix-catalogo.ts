@@ -9,7 +9,7 @@ type Money = {value?:string;currency?:string}
 type Congreso = EventoWix & { tarifas?:Tarifa[]; design?:ReturnType<typeof convertirMapa>; aviso?:string }
 type Definition = {
   eventId:string; id:string; name:string; hidden?:boolean; saleStatus:string; feeType:string
-  pricingMethod?:{free?:boolean; fixedPrice?:Money;pricingOptions?:{optionDetails?:{name:string;price?:Money}[]}}
+  pricingMethod?:{free?:boolean; fixedPrice?:Money;pricingOptions?:{optionDetails?:{optionId?:string;name:string;price?:Money}[]}}
 }
 
 export function tarifasVisibles(items:Definition[], event:string):Tarifa[] {

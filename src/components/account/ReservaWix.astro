@@ -47,7 +47,27 @@ const {title}=Astro.props
     </footer>
   </form>
 </dialog>
+  <dialog id="pago-wix" aria-labelledby="titulo-pago-wix" class="m-auto bg-surface text-on-surface shadow-xl">
+    <header class="flex items-center justify-between gap-2 border-b border-outline-variant px-4 py-2">
+      <div>
+        <h2 id="titulo-pago-wix" class="font-bold">Pago en Wix</h2>
+        <p class="text-xs">Formulario de Grupo Fénix</p>
+      </div>
+      <button type="button" data-return class="min-h-11 px-2 text-sm font-semibold">Volver al resumen</button>
+    </header>
+    <div data-frame class="min-h-0 flex-1 bg-white"></div>
+    <footer class="border-t border-outline-variant px-4 pt-3 text-sm">
+      <p>Si el formulario no carga, <a data-external class="font-bold underline" rel="noreferrer">abre la reserva en Wix</a>.</p>
+      <p class="mt-2">Si ya pagaste, revisa <a href="/app/mis-boletos" class="font-bold underline">Mis boletos</a> antes de reintentar.</p>
+    </footer>
+  </dialog>
 <style>
+  #pago-wix[open] {
+    display:flex; flex-direction:column; width:min(100%,64rem); max-width:100%;
+    height:100dvh; max-height:100dvh; margin:auto; border-radius:0;
+    padding-top:env(safe-area-inset-top);
+  }
+  :global(body:has(#pago-wix[open])) {overflow:hidden}
   dialog::backdrop {background:rgb(5 15 35 / .65)}
   dialog, form {max-height:90dvh}
   dialog[open]{overflow:hidden}

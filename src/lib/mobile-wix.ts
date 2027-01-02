@@ -6,11 +6,15 @@ import steps from './wix-steps.js?raw'
 
 /** La reserva ya contiene los asientos. Nunca ejecutar el selector en el formulario de pago. */
 type Attendees={buyer:{firstName:string;lastName:string;email:string};guests:Record<string,string>[];separate:boolean}
-export async function openWixPayment(value:string,data?:Attendees) {
+export function paymentUrl(value:string) {
   const u=new URL(value)
   if(u.origin!=='https://www.eventosgrupofenix.com' || u.username || u.password ||
     !/^\/event-details\/[a-z0-9-]+\/ticket-form$/i.test(u.pathname) ||
     !/^\?reservationId=[a-f\d-]{36}$/i.test(u.search) || u.hash) throw Error('Enlace de pago inválido.')
+  return u
+}
+export async function openWixPayment(value:string,data?:Attendees) {
+  const u=paymentUrl(value)
   if(!Capacitor.isNativePlatform()) return location.assign(u.href)
   const {InAppBrowser, ToolBarType}=await import('@capgo/capacitor-inappbrowser')
   const options={url:u.href,toolbarType:ToolBarType.NAVIGATION,title:'Pagar en Wix',javascriptBridgeOrigins:[]}
