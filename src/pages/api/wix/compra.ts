@@ -33,7 +33,7 @@ export const POST:APIRoute=async ({request})=>{
   const number=automationOrder(input,secret)
   if (number===null) return new Response(null,{status:401})
   if (!number) return new Response(null,{status:400})
-  const config=wixConfig()
+  const config=(await wixConfig())
   if (!config) return new Response(null,{status:503})
   try {
     // La automatización solo indica qué pedido consultar. El comprador y pago se leen de Wix.

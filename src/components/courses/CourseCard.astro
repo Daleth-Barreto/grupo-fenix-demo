@@ -1,6 +1,6 @@
 ---
 import Badge from '../ui/Badge.astro'
-import { formatPrice } from '../../utils/format'
+import { formatCoursePrice } from '../../utils/format'
 import type { PublicCourse } from '../../lib/catalog'
 
 // Tarjeta de curso en línea para el listado de Congresos (mismo estilo que EventCard).
@@ -40,10 +40,10 @@ const { course, index = 0 } = Astro.props
       </div>
     )}
 
-    <div class="flex items-center justify-between pt-3 mt-1 border-t border-surface-variant/70">
+    <div class="flex flex-wrap gap-2 items-center justify-between pt-3 mt-1 border-t border-surface-variant/70">
       <div>
         <p class="text-xs text-outline uppercase tracking-wider font-medium">Inversión</p>
-        <p class="text-[19px] font-bold text-primary leading-tight">{formatPrice(course.price)}</p>
+        <p class="text-[17px] font-bold text-primary leading-tight">{formatCoursePrice(course.price)}</p>
       </div>
       <span class="bg-secondary hover:bg-secondary-deep text-on-secondary text-sm font-semibold px-6 py-3 rounded-2xl shadow-card hover:shadow-elevated transition-all active:scale-[0.97]">
         Ver curso

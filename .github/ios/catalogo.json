@@ -1,0 +1,331 @@
+{
+  "courses": [
+    {
+      "title": "GESTIÓN DE CALIDAD",
+      "url": "https://www.eventosgrupofenix.com/capacitaciones/gesti%C3%B3n-de-calidad",
+      "description": "Enseña a tu equipo a implementar procesos que garanticen la excelencia en productos o servicios.\n\nTemario\n• CALIDAD\n• MEJORA CONTINUA\n• CONTROL DE PROCESOS\n• AUDITORÍAS INTERNAS",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_26425448585f4221820f98d47807e595~mv2.png/v1/fit/w_2500,h_1330,al_c/4db64d_26425448585f4221820f98d47807e595~mv2.png"
+    },
+    {
+      "title": "SALUD MENTAL EN EL TRABAJO",
+      "url": "https://www.eventosgrupofenix.com/capacitaciones/salud-mental-en-el-trabajo",
+      "description": "Herramientas prácticas para identificar, manejar y prevenir el estrés, la ansiedad y otros desafíos emocionales.\n\nTemario\n• MANEJO DEL ESTRÉS Y RESILIENCIA EN AMBIENTES LABORALES\n• LIDERAZGO EMPÁTICO\n• COMUNICACIÓN EFECTIVA EN EQUIPOS MULTICULTURALES\n• ACOMPAÑAMIENTO EN PROCESOS DE DUELO O CRISIS",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_aee508eb790a40149fea8b09caf17d44~mv2.jpg/v1/fit/w_2500,h_1330,al_c/4db64d_aee508eb790a40149fea8b09caf17d44~mv2.jpg"
+    },
+    {
+      "title": "SEGURIDAD Y PROTECCIÓN CIVIL",
+      "url": "https://www.eventosgrupofenix.com/capacitaciones/seguridad-y-protecci%C3%B3n-civil",
+      "description": "Prepara a tu equipo para prevenir y responder ante emergencias, como incendios, sismos u otros riesgos.\n\nTemario\n• PRIMEROS AUXILIOS\n• COMBATE CONTRA INCENDIOS\n• SIMULACRO DE EVACUACIÓN\n• BÚSQUEDA Y RESCATE",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_8b16b0db3a474a649459c0c1509f6e90~mv2.jpg/v1/fit/w_2500,h_1330,al_c/4db64d_8b16b0db3a474a649459c0c1509f6e90~mv2.jpg"
+    },
+    {
+      "title": "CERTIFICACIÓN EN SEXUALIDAD Y RELACIONES DE PAREJA",
+      "url": "https://www.eventosgrupofenix.com/certificaciones/certificaci%C3%B3n-en-sexualidad-y-relaciones-de-pareja",
+      "description": "Herramientas profesionales para comprender, acompañar y transformar relaciones.\n\n100% EN LÍNEA · 24 HORAS\n\nTemario\n• TALLER 1: SEXUALIDAD Y TERAPIA DE PAREJA\n• TALLER 2: RELACIONES MODERNAS, LÍMITES Y ACUERDOS DE PAREJA\n• TALLER 3: INFIDELIDAD, CELOS Y RECONSTRUCCIÓN DE LA CONFIANZA",
+      "cover_image": "https://static.wixstatic.com/media/11062b_a502052c264241129f5596ec98a112f1~mv2.jpg/v1/fit/w_2500,h_1330,al_c/11062b_a502052c264241129f5596ec98a112f1~mv2.jpg"
+    },
+    {
+      "title": "CERTIFICACIÓN EN TANATOLOGÍA",
+      "url": "https://www.eventosgrupofenix.com/certificaciones/certificaci%C3%B3n-en-tanatolog%C3%ADa",
+      "description": "Acompañando procesos de pérdida con sensibilidad, conocimiento y humanidad.\n\n100% EN LÍNEA · 24 HORAS\n\nTemario\n• TALLER 1: FUNDAMENTOS DE LA TANATOLOGÍA Y EL PROCESO DE DUELO\n• TALLER 2: INTERVENCIÓN TANATOLÓGICA Y ACOMPAÑAMIENTO EN CRISIS\n• TALLER 3: TANATOLOGÍA APLICADA: RESILIENCIA, SENTIDO DE VIDA Y CRECIMIENTO POSTRAUMÁTICO",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_1aa0dc88aeea48208a1297b36509460c~mv2.png/v1/fit/w_2500,h_1330,al_c/4db64d_1aa0dc88aeea48208a1297b36509460c~mv2.png"
+    }
+  ],
+  "congresos": [
+    {
+      "title": "1ER. CONGRESO NACIONAL DE APEGO, TRAUMA Y VÍNCULOS AFECTIVOS",
+      "description": "",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_d14e6a3dc5a340a792de82addea35fef~mv2.png",
+      "location": "Holiday Inn Puebla Finsa, Heroica Puebla de Zaragoza",
+      "start_date": "2027-10-21",
+      "end_date": "2027-10-24",
+      "modality": "presencial",
+      "wix_event_url": "https://www.eventosgrupofenix.com/event-details/1er-congreso-nacional-de-apego-trauma-y-vinculos-afectivos",
+      "tarifas": [
+        {
+          "id": "tipo-0",
+          "name": "HOSPEDAJE + ACCESO",
+          "price": 5200,
+          "options": [
+            {
+              "name": "HAB. SENCILLA",
+              "price": 7500
+            },
+            {
+              "name": "HAB. DOBLE",
+              "price": 6500
+            },
+            {
+              "name": "HAB. CUÁDRUPLE",
+              "price": 5200
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-1",
+          "name": "RESERVACIÓN",
+          "price": 500,
+          "options": [
+            {
+              "name": "RESERVACIÓN",
+              "price": 500
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": true
+        },
+        {
+          "id": "tipo-2",
+          "name": "SOLO ADMISIÓN",
+          "price": 2150,
+          "options": [
+            {
+              "name": "SOLO ADMISIÓN",
+              "price": 2150
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        }
+      ]
+    },
+    {
+      "title": "4TO. CONGRESO NACIONAL DE SEXUALIDAD Y PSICOTERAPIA DE PAREJA",
+      "description": "",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_fa5cede0a6ba4b4eb7c73a2d92b59052~mv2.png",
+      "location": "Holiday Inn Puebla Finsa, Heroica Puebla de Zaragoza",
+      "start_date": "2027-10-21",
+      "end_date": "2027-10-24",
+      "modality": "presencial",
+      "wix_event_url": "https://www.eventosgrupofenix.com/event-details/4to-congreso-nacional-de-sexualidad-y-psicoterapia-de-pareja",
+      "tarifas": [
+        {
+          "id": "tipo-0",
+          "name": "SOLO ADMISIÓN",
+          "price": 2150,
+          "options": [
+            {
+              "name": "SOLO ADMISIÓN",
+              "price": 2150
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-1",
+          "name": "HOSPEDAJE + ACCESO",
+          "price": 5200,
+          "options": [
+            {
+              "name": "HAB. SENCILLA",
+              "price": 7500
+            },
+            {
+              "name": "HAB. DOBLE",
+              "price": 6500
+            },
+            {
+              "name": "HAB. CUÁDRUPLE",
+              "price": 5200
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-2",
+          "name": "RESERVACIÓN",
+          "price": 500,
+          "options": [
+            {
+              "name": "RESERVACIÓN",
+              "price": 500
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": true
+        }
+      ]
+    },
+    {
+      "title": "1er. Congreso Nacional de Psicooncología",
+      "description": "",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_eaa119ba239e483f9f185bd80f440e66~mv2.jpg",
+      "location": "Barceló Guadalajara, Guadalajara",
+      "start_date": "2027-03-18",
+      "end_date": "2027-03-21",
+      "modality": "presencial",
+      "wix_event_url": "https://www.eventosgrupofenix.com/event-details/1er-congreso-nacional-de-psicooncologia-1",
+      "tarifas": [
+        {
+          "id": "tipo-0",
+          "name": "RESERVACIÓN",
+          "price": 500,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": true
+        },
+        {
+          "id": "tipo-1",
+          "name": "HOTEL SUBSEDE + ACCESO",
+          "price": 5300,
+          "options": [
+            {
+              "name": "HAB. CUÁDRUPLE",
+              "price": 5300
+            },
+            {
+              "name": "HAB. DOBLE",
+              "price": 6500
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-2",
+          "name": "SOLO ADMISIÓN",
+          "price": 2250,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        }
+      ]
+    },
+    {
+      "title": "Encuentro Internacional Universitario de Psicología",
+      "description": "",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_13118fb7bbf94295a07d2c86f5089c09~mv2.jpg",
+      "location": "Auditorio Metropolitano Puebla, Heroica Puebla de Zaragoza",
+      "start_date": "2027-05-21",
+      "end_date": "2027-05-22",
+      "modality": "presencial",
+      "wix_event_url": "https://www.eventosgrupofenix.com/event-details/encuentro-internacional-universitario-de-psicologia",
+      "tarifas": [
+        {
+          "id": "tipo-0",
+          "name": "GRAN VIP",
+          "price": 1650,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-1",
+          "name": "ZONA LUNETA CENTRAL",
+          "price": 850,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-2",
+          "name": "ZONA LUNETA",
+          "price": 750,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-3",
+          "name": "PREFERENTE",
+          "price": 950,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-4",
+          "name": "VIP",
+          "price": 1250,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-5",
+          "name": "Paquete con hospedaje",
+          "price": 2899,
+          "options": [
+            {
+              "name": "Habitación cuádruple",
+              "price": 2899
+            },
+            {
+              "name": "Habitación doble",
+              "price": 3500
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": false,
+          "deposit": false
+        }
+      ]
+    },
+    {
+      "title": "2do. Congreso Nacional de Tanatología",
+      "description": "",
+      "cover_image": "https://static.wixstatic.com/media/4db64d_f2793cc336e04a5f97b6bab81de08bdd~mv2.jpg",
+      "location": "Barceló Guadalajara, Guadalajara",
+      "start_date": "2027-03-18",
+      "end_date": "2027-03-21",
+      "modality": "presencial",
+      "wix_event_url": "https://www.eventosgrupofenix.com/event-details/2do-congreso-nacional-de-tanatologia",
+      "tarifas": [
+        {
+          "id": "tipo-0",
+          "name": "HOTEL SUBSEDE + ACCESO",
+          "price": 5300,
+          "options": [
+            {
+              "name": "HAB. CUÁDRUPLE",
+              "price": 5300
+            },
+            {
+              "name": "HAB. DOBLE",
+              "price": 6500
+            }
+          ],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-1",
+          "name": "SOLO ADMISIÓN",
+          "price": 2250,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": false
+        },
+        {
+          "id": "tipo-2",
+          "name": "RESERVACIÓN",
+          "price": 500,
+          "options": [],
+          "status": "SALE_STARTED",
+          "fee": true,
+          "deposit": true
+        }
+      ]
+    }
+  ]
+}

@@ -53,6 +53,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       .select()
       .single()
 
+    if (error?.message.includes('Canal con pedidos activos')) return json({error:'No puedes cambiar de boletera mientras haya apartados o ventas en el plano.'},409)
     if (error) return errorBase(error)
     return json({ data })
   } catch (e: any) {

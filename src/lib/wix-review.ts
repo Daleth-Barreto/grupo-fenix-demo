@@ -7,6 +7,7 @@ export type Review = {
   email:string
   items:{id:string;label:string;cents:number}[]
   total:number|null
+  comision?:number
   registration:{separate:boolean;fields:RegistrationField[]}|null
 }
 type Control={type:string;deleted?:boolean;inputs:(RegistrationField & {array:boolean;type:string})[]}

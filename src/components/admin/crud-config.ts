@@ -207,11 +207,11 @@ export const SECTIONS = {
       { name: 'featured', label: 'Destacado', type: 'checkbox' },
     ],
     columns: [
-      { label: 'Curso', value: (r) => r.title },
+      { label: 'Curso', value: (r) => r.wix_course_url ? r.title + ' · Wix' : r.title },
       { label: 'Tipo', value: (r) => labelOf(COURSE_TYPES, r.category ?? 'curso') },
       { label: 'Instructor', value: (r) => r.instructor || '—' },
-      { label: 'Precio', value: (r) => money(r.price) },
-      { label: 'Estado', value: (r) => (r.published ? 'Publicado' : 'Borrador') },
+      { label: 'Precio', value: (r) => r.price == null ? 'Por confirmar' : money(r.price) },
+      { label: 'Estado', value: (r) => (r.published ? 'Publicado' : r.wix_course_url ? 'Borrador Wix' : 'Borrador') },
     ],
   },
   enrollments: {

@@ -1,9 +1,12 @@
 import type { APIRoute } from 'astro'
 import { consultarWix, esWix } from '../../../lib/wix-disponibilidad'
+import { inventarioStripe } from '../../../lib/wix-stripe'
+import { captureOptions } from '../../../lib/seat-capture'
 import type { Ocupacion } from '../../../lib/plano-wix'
 import { wixConfig } from '../../../lib/wix-config'
 import { wixCheckout, WixProblem } from '../../../lib/wix-reservas'
 import { reviewWix } from '../../../lib/wix-review'
+import { comisionesPorZona, desgloseWix } from '../../../lib/wix-precios'
 import Stripe from 'stripe'
 import { waitUntil } from '@vercel/functions'
 import { reconcile, seatStore, type Order } from '../../../lib/seat-orders'
@@ -128,11 +131,13 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         }
         return json(await run('save',{revision:body.revision,design:{plano:draft.plano,prices:source.prices,blocked:[...new Set(draft.blocked)],wix:source.wix}}))
       }
-      return json(await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)], ...(draft.cobro === 'stripe' ? { cobro: 'stripe' } : {}) } }))
+      const wix = await inventarioStripe(id,draft,design,(await wixConfig()))
+      const saved = await run('save', { revision: body.revision, design: { plano: draft.plano, prices, blocked: [...new Set(draft.blocked)], ...(wix ? { cobro: 'stripe', wix } : {}) } })
+      return json({...saved,wix})
     }
 
     if (design && esWix(design)) {
-      const config=wixConfig()
+      const config=(await wixConfig())
       const direct=!!(config && design.wix?.eventId && config.events[design.wix.eventId]===id && event && !isEventPast(event.date_end))
       if(body.seats || resume) {
         if(!direct || !config || admin || body.revision!==revision || (!resume && body.action!=='wix_reserve'))
@@ -145,6 +150,14 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
         const {items,...reservation}=result
         const review=items && result.url ? await reviewWix(config,design.wix!.eventId!,
           new URL(result.url).searchParams.get('reservationId')!,email,items) : undefined
+        if (review) {
+          const zonas = new Map(expandirPlano(design.plano).seats.map(s=>[s.id,s.category]))
+          const fees = comisionesPorZona(source.definitions,event?.wix_tarifas)
+          const detalle = desgloseWix(review.items.map(item=>({
+            precio:item.cents/100, comision:fees[zonas.get(item.id) ?? '']
+          })))
+          if (detalle) review.comision = detalle.cargo
+        }
         return Response.json({...reservation,review},{headers:{'Cache-Control':'private, no-store',Vary:'Authorization'}})
       }
       const base={revision,status,usadosArea,receipt,enabled:false}
@@ -152,8 +165,9 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       // Nunca habilita la compra: eso solo pasa con la respuesta completa y datos frescos de Wix.
       if(body.preview && !admin) return json({...base,design,preliminar:true})
       try {
-        const {wix,prices,link}=await consultarWix(design)
-        return json({...base,design:{...design,wix,prices},wixLink:link,wixDirect:direct,enabled:direct})
+        const {wix,prices,link,definitions}=await consultarWix(design)
+        const comisiones=comisionesPorZona(definitions,event?.wix_tarifas)
+        return json({...base,design:{...design,wix,prices},comisiones,wixLink:link,wixDirect:direct,enabled:direct})
       } catch(e) {
         const msg=e instanceof Error?e.message:''
         const syncError=admin && /^(Vuelve a importar|El evento o la distribución)/.test(msg)?msg:
@@ -162,6 +176,15 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       }
     }
     if (resume || body.action==='wix_reserve') return json({error:'Cambió el canal de venta. Recarga el evento.'},409)
+    if (design) {
+      try {
+        const wix=await inventarioStripe(id,design,design,(await wixConfig()))
+        if(wix) design.wix=wix
+      } catch(e) {
+        if(body.seats || !(e instanceof WixProblem))throw e
+        return json({revision,status,usadosArea,receipt,design:admin?design:null,enabled:false,paused:e.message})
+      }
+    }
     if (!body.seats) {
       return json({ revision, design, legacy: Boolean(loaded.design) && !design, status, usadosArea, receipt, enabled: Boolean(stripe) && !event?.wix_event_url })
     }
@@ -206,15 +229,17 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
       add(event.title + ' · ' + label, amount(design, area.category), qty)
     }
     if (!selected.length) return json({ error: 'Elige un lugar.' }, 400)
-    const order = await run('hold', { buyer: userId, total, seats: selected, labels, revision })
+    const order = await run('hold', { buyer: userId, total, seats: selected, labels, revision,
+      ...(design.wix ? { closedEvent:design.wix.eventId, occupied:design.wix.occupied } : {}) })
     const back = url.origin + '/app/boletera/' + id + '?session={CHECKOUT_SESSION_ID}'
     let session
     try {
       session = await stripe.checkout.sessions.create({
         mode: 'payment', allowed_payment_method_types: ['card'], locale: 'es-419', line_items: lines,
+        ...captureOptions(design.wix?.eventId),
         customer_email: email || undefined,
         expires_at: Math.floor(Date.now() / 1000) + 1860,
-        metadata: { seatjs_order: order.id, seatjs_event: id }, success_url: back, cancel_url: back + '&cancel=1',
+        metadata: { seatjs_order: order.id, seatjs_event: id, ...(design.wix ? {seatjs_wix:design.wix.eventId} : {}) }, success_url: back, cancel_url: back + '&cancel=1',
       }, { idempotencyKey: order.id })
       if (!session.url || session.livemode) throw Error('Sesión inesperada')
       await run('attach', { id: order.id, session: session.id })
@@ -227,6 +252,7 @@ export const POST: APIRoute = async ({ params, request, locals, url }) => {
   } catch (error) {
     if(error instanceof WixProblem) return json({error:error.message},error.status)
     const message = error instanceof Error ? error.message : ''
+    if(message.includes('exclusiva en Wix'))return json({error:'Stripe no está habilitado para este plano de Wix.'},409)
     if (message.includes('Plano con ventas')) return json({error:'Ya existen ventas. No se puede sustituir el plano.'},409)
     if (message.includes('apartad')) return json({ error: 'Hay lugares apartados. Actualiza el mapa o termina el pago pendiente.' }, 409)
     if (message.includes('Versión')) return json({ error: 'Otro administrador cambió el plano. Recarga antes de guardar.' }, 409)

@@ -52,7 +52,7 @@ class Input{
 }
 const buyer={firstName:'Ana',lastName:'Prueba',email:'compra@example.org'}
 const guest={firstName:'Luis',lastName:'Prueba',email:'uno@example.org',phone:'0000000000',comment:'Prueba'}
-async function simulate(options:{url?:string;conflict?:boolean;payment?:boolean;redirect?:boolean;multiple?:boolean;stuck?:boolean;invalid?:boolean}={}){
+async function simulate(options:{url?:string;conflict?:boolean;payment?:boolean;redirect?:boolean;multiple?:boolean;stuck?:boolean;invalid?:boolean;duringWait?:'navigate'|'edit'}={}){
   const guests=options.multiple?[guest,{...guest,firstName:'Eva'}]:[guest]
   const window:Record<string,unknown>={}
   window.top=window
@@ -80,9 +80,21 @@ async function simulate(options:{url?:string;conflict?:boolean;payment?:boolean;
     return [...(index?[button('Siguiente entrada')]:[]),button('Continuar')]
   }}
   await runInNewContext(script+'(expected,data,'+steps+')',{window,document,location,expected,data:{buyer,guests,separate:true},
-    HTMLInputElement:Input,HTMLTextAreaElement:class {},Event,setTimeout:(cb:()=>void)=>cb()})
+    HTMLInputElement:Input,HTMLTextAreaElement:class {},Event,setTimeout:(cb:()=>void,ms:number)=>{
+      if(ms===8500&&options.duringWait==='navigate')location.pathname='/otro-evento'
+      if(ms===8500&&options.duringWait==='edit')pages[0][0].value='Manual'
+      cb()
+    }})
   return {clicks,values:pages.map(page=>page.map(el=>el.value))}
 }
+test('Una navegación o edición durante la espera cancela el autollenado',async()=>{
+  for(const duringWait of ['navigate','edit'] as const){
+    const {clicks,values}=await simulate({duringWait})
+    assert.deepEqual(clicks,[])
+    assert.equal(values[0][0],duringWait==='edit'?'Manual':'')
+    assert.equal(values[0][1],'')
+  }
+})
 test('Wix por pasos usa correo de compra, rellena por entrada y se detiene antes de pagar',async()=>{
   for(const multiple of [false,true]){
     const {clicks,values}=await simulate({multiple})

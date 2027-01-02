@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button.astro'
 import { getEvent, listTickets, listSpeakers } from '../../../lib/catalog'
 import { wixConfig } from '../../../lib/wix-config'
 import { wixTicketsUrl } from '../../../lib/wix-event'
+import { desgloseWix, importeWix } from '../../../lib/wix-precios'
 import EventAgenda from '../../../components/events/EventAgenda'
 import SpeakersButton from '../../../components/events/SpeakersButton'
 import EnrolledActions from '../../../components/events/EnrolledActions'
@@ -20,7 +21,7 @@ if (!event) return Astro.redirect('/app/congresos')
 
 const days = daysUntil(event.date_start)
 const seatjs = event.seatjs_enabled
-const hasWixWallet = Object.values(wixConfig()?.events ?? {}).includes(event.id)
+const hasWixWallet = Object.values((await wixConfig())?.events ?? {}).includes(event.id)
 const wixUrl = seatjs ? '/app/boletera/' + event.id : wixTicketsUrl(event.wix_event_url)
 const [tickets, speakers] = await Promise.all([wixUrl ? [] : listTickets(event.id), listSpeakers(event.id)])
 const fullPrices = tickets.filter((ticket) => ticket.kind !== 'reservacion' && !ticket.sold_out).map((ticket) => ticket.price)
@@ -29,7 +30,8 @@ const fromPrice = fullPrices.length ? Math.min(...fullPrices) : event.price
 const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).map((label) => ({ label, icon: includeIcon(label) }))
 ---
 <BaseLayout title={event.title} description={event.description.slice(0, 160)} image={event.image_url}>
-  <div class="min-h-screen bg-background pb-28">
+  <!-- El espacio inferior suma el área segura: en Android la barra de navegación agranda la barra fija. -->
+  <div class="min-h-screen bg-background" style="padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px))">
     <!-- Header fijo -->
     <header class="sticky top-0 z-50 bg-surface/95 backdrop-blur-md border-b border-surface-variant shadow-card" style="padding-top: env(safe-area-inset-top, 0px);">
       <div class="px-5 max-w-2xl mx-auto flex items-center gap-3 h-16">
@@ -140,9 +142,29 @@ const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).ma
       {wixUrl ? (
         <section id="entradas" data-event-end={event.date_end} class="scroll-mt-20 space-y-3">
           <h2 class="text-[17px] font-bold text-primary">Entradas</h2>
+          {hasWixWallet && !!event.wix_tarifas?.length && (
+            <div class="rounded-2xl bg-surface p-4">
+              <p class="text-xs font-semibold text-on-surface-variant">Total por entrada en MXN</p>
+              <div class="divide-y divide-outline-variant">
+                {event.wix_tarifas.flatMap(t=>t.options?.length ? t.options.map(o=>({...t,name:o.name===t.name?t.name:t.name+' · '+o.name,price:o.price})) : [t]).map(t => {
+                  const activo = t.status === 'SALE_STARTED'
+                  const detalle = activo && desgloseWix([{precio:t.price, comision:t.fee}])
+                  return <div class="py-3">
+                    <div class="flex items-start justify-between gap-2 text-sm">
+                      <span class="min-w-0 break-words">{t.name}</span>
+                      <strong class="shrink-0 text-primary">{detalle ? importeWix(detalle.total) : activo ? 'Consultar' : 'Venta inactiva'}</strong>
+                    </div>
+                    {detalle && <p class="mt-1 text-xs text-on-surface-variant">
+                      {importeWix(detalle.base)} {detalle.cargo ? '+ '+importeWix(detalle.cargo)+' de comisión Wix (2.5%)' : '· Sin comisión adicional de Wix'}
+                    </p>}
+                  </div>
+                })}
+              </div>
+              <p class="text-xs text-on-surface-variant">Wix confirma el total final y la disponibilidad al reservar.</p>
+            </div>
+          )}
           {hasWixWallet && <p class="text-sm">Compra con el correo verificado de tu cuenta. Al terminar, vuelve a <a href="/app/mis-boletos" class="font-bold underline">Mis boletos</a> para ver tu entrada.</p>}
           <p class="text-sm text-on-surface-variant">{seatjs ? 'Consulta el plano. Los mapas vinculados se pagan en Wix con dinero real. Los planos propios usan pago de prueba.' : 'En Wix, toca «Seleccionar entradas», elige tus lugares y pulsa «Finalizar compra».'}</p>
-          <a data-if-upcoming href={wixUrl} target={seatjs ? undefined : "_blank"} rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-xl bg-secondary px-4 text-sm font-semibold text-on-secondary">{seatjs ? 'Consultar asientos' : 'Ver entradas en Wix'}</a>
         </section>
       ) : tickets.length > 0 && (
         <section id="entradas" data-event-end={event.date_end} class="flex flex-col gap-3 scroll-mt-20">

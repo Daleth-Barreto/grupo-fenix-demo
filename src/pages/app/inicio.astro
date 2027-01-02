@@ -9,7 +9,7 @@ import DashboardStats from '../../components/account/DashboardStats'
 import AdminPanelLink from '../../components/admin/AdminPanelLink'
 import FenixHeading from '../../components/brand/FenixHeading.astro'
 import { listEvents, upcomingEvents, featuredEvent, listCourses } from '../../lib/catalog'
-import { formatDateRange, formatPrice } from '../../utils/format'
+import { formatDateRange, formatCoursePrice } from '../../utils/format'
 
 export const prerender = false
 
@@ -93,7 +93,7 @@ const QUICK_ACCESS = [
               <div class="p-4 flex flex-col gap-1.5">
                 <h3 class="text-[15px] font-semibold text-primary leading-snug line-clamp-2">{course.title}</h3>
                 {course.instructor && <p class="text-xs text-on-surface-variant truncate">{course.instructor}</p>}
-                <p class="text-[15px] font-bold text-primary mt-1">{formatPrice(course.price)}</p>
+                <p class="text-[15px] font-bold text-primary mt-1">{formatCoursePrice(course.price)}</p>
               </div>
             </a>
           ))}

@@ -38,6 +38,7 @@ export default function NotificationBell() {
   const [notices, setNotices] = useState<Notice[]>([])
   const [seen, setSeen] = useState('')
   const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<{ top: number; right: number }>({ top: 64, right: 12 })
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported')
   const shown = useRef(new Set<string>())
   const box = useRef<HTMLDivElement>(null)
@@ -95,6 +96,12 @@ export default function NotificationBell() {
 
   const toggle = () => {
     const next = !open
+    // Se ancla a la pantalla y no a la campana: junto a ella está el botón de salir y en celular se salía por la izquierda.
+    const r = box.current?.getBoundingClientRect()
+    if (r) {
+      const vw = window.innerWidth, ancho = Math.min(340, vw - 24)
+      setPos({ top: Math.round(r.bottom + 8), right: Math.max(12, Math.min(Math.round(vw - r.right), vw - ancho - 12)) })
+    }
     setOpen(next)
     if (next && notices[0]) {
       writeSeen(notices[0].created_at)
@@ -116,7 +123,7 @@ export default function NotificationBell() {
         )}
       </button>
       {open && (
-        <div role="dialog" aria-label="Avisos" className="absolute right-0 top-full mt-2 w-[min(340px,calc(100vw-24px))] max-h-[70vh] overflow-y-auto bg-surface rounded-2xl shadow-elevated border border-surface-variant z-50">
+        <div role="dialog" aria-label="Avisos" style={{ top: pos.top, right: pos.right }} className="fixed w-[min(340px,calc(100vw-24px))] max-h-[70vh] overflow-y-auto bg-surface rounded-2xl shadow-elevated border border-surface-variant z-50">
           <div className="px-4 py-3 border-b border-surface-variant flex items-center justify-between">
             <p className="text-sm font-bold text-primary">Avisos</p>
             {permission === 'default' && (

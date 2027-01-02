@@ -1,3 +1,4 @@
+export type TarifaWix = { options?:{name:string;price:number|null}[]; deposit?:boolean; id:string; name:string; price:number|null; status:string; fee:boolean }
 export interface User {
   id: string
   email: string
@@ -27,6 +28,7 @@ export interface Event {
   venue_description?: string
   venue_image?: string
   seatjs_enabled?: boolean
+  wix_tarifas?: TarifaWix[]
   wix_event_url?: string
 }
 
