@@ -27,10 +27,13 @@ export function reviewReservation(review:Review,url:string,expires:string){
   const groups:HTMLFieldSetElement[]=[]
   const people:HTMLElement[]=[]
   let step=0,opening=false
-  get('caption').textContent=total===null?'Subtotal de entradas':'Total en Wix'
-  get('total').textContent=price(total??subtotal)+' MXN'
-  get('delta').textContent=total===null?'Wix confirmará los cargos y el total antes del pago.':
-    total===subtotal?'':'Entradas '+price(subtotal)+' · Ajustes de Wix '+price(total-subtotal)
+  const estimated=review.comision == null ? null : subtotal+review.comision
+  get('caption').textContent=total!==null?'Total en Wix':estimated!==null?'Total estimado':'Subtotal de entradas'
+  get('total').textContent=price(total??estimated??subtotal)+' MXN'
+  get('delta').textContent=estimated!==null && (total===null || total===estimated)
+    ? 'Entradas '+price(subtotal)+' · Comisión Wix '+price(estimated-subtotal)
+    : total===null?'Wix confirmará los cargos y el total antes del pago.':
+      total===subtotal?'':'Entradas '+price(subtotal)+' · Ajustes de Wix '+price(total-subtotal)
   get('email').textContent=review.email
   for(const item of review.items){
     const li=document.createElement('li')

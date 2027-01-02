@@ -25,9 +25,18 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
     .boletera #panel-admin :is(input,select){max-width:100%;min-width:0}
     .boletera #contenido-plano{grid-template-columns:minmax(0,1fr)}
     @media(min-width:1024px){.boletera.con-plano #contenido-plano{grid-template-columns:minmax(0,1fr) 360px}}
+    .boletera>header{padding-top:calc(.5rem + env(safe-area-inset-top,0px))}
     @media(max-width:1023px){
-      .boletera[data-admin=false] #mapa{height:clamp(215px,calc(100dvh - 342px),68dvh);min-height:0}
-      .boletera[data-admin=false]:has(#lista.flex) #mapa{height:max(164px,calc(100dvh - 425px))}
+      /* El encabezado, la leyenda y el carrito conservan su alto real, incluso con texto grande. */
+      .boletera[data-admin=false]{display:flex;flex-direction:column;height:100dvh}
+      .boletera[data-admin=false]>header{flex:none}
+      .boletera[data-admin=false] #contenido-plano{width:100%;flex:1;min-height:0;grid-template-rows:minmax(0,1fr) auto;padding-bottom:0}
+      /* Capa propia: sin esto, iPhone dejaba pintada la leyenda vieja al cambiar el alto del carrito. */
+      .boletera[data-admin=false] #contenido-plano{-webkit-transform:translateZ(0);transform:translateZ(0)}
+      .boletera[data-admin=false] #contenido-plano>section{min-height:0;overflow-y:auto}
+      .boletera[data-admin=false] #contenido-plano>section>*{flex-shrink:0}
+      .boletera[data-admin=false] #mapa{height:auto;flex:1 0 170px;min-height:170px}
+      .boletera[data-admin=false] #carrito{position:static;margin-inline:-.75rem}
       .boletera #lista{max-height:16dvh}
       .boletera #carrito{max-height:45dvh;overflow:auto}
       .boletera[data-admin=true] #mapa{height:45dvh;min-height:220px}
@@ -89,10 +98,11 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
         </aside>
       ) : (
         <aside id="carrito" class="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-outline-variant bg-surface p-3 shadow-[0_-6px_20px_rgba(0,0,0,.15)] lg:static lg:self-start lg:rounded-2xl lg:border lg:shadow-none" style="padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));">
-          <div class="flex items-center gap-3">
+          <p id="desglose-wix" hidden class="mb-1 text-xs text-on-surface-variant"></p>
+          <div class="flex flex-wrap items-center gap-2">
             <div class="min-w-0 flex-1">
               <p id="resumen" class="text-sm font-semibold text-primary">Toca los asientos que quieras</p>
-              <p id="total" class="text-lg font-bold text-primary">$0 MXN</p>
+              <p id="total" aria-live="polite" class="text-lg font-bold text-primary">$0 MXN</p>
             </div>
             <a id="compra-wix" hidden target="_blank" rel="noopener noreferrer" class="min-h-12 rounded-xl bg-secondary px-3 py-3 text-center text-sm font-bold text-on-secondary">Comprar en Wix ↗</a>
             <button id="pagar" type="button" class="min-h-12 rounded-xl bg-secondary px-5 text-sm font-bold text-on-secondary disabled:opacity-50" disabled>Pagar · Prueba</button>
@@ -105,7 +115,6 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
         </aside>
       )}
     </div>
-    {!admin && <div class="h-48 lg:hidden" aria-hidden="true"></div>}
   </div>
 
   {!admin && <ReservaWix title={event?.title} />}
@@ -115,10 +124,11 @@ const titulo = admin ? 'Plano de asientos' : 'Elige tus lugares'
     import { planoDesdeWix, type ImportacionWix } from '../../../lib/plano-wix'
     import { adminFetch } from '../../../lib/admin-fetch'
     import { importWix } from '../../../lib/import-wix'
+    import { desgloseWix, importeWix } from '../../../lib/wix-precios'
 
     type Diseno = { plano: Plano; prices: Record<string, number | null>; blocked: string[]; wix?: import('../../../lib/plano-wix').Ocupacion; cobro?: 'stripe' }
     type Recibo = { id: string; seats: string[]; areas: Record<string, number>; total: number; state: 'paid' | 'open' | 'expired' }
-    type Respuesta = { review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string; session?: string; preliminar?: boolean }
+    type Respuesta = { comisiones?: Record<string,boolean>; paused?:string; wix?:Diseno['wix']; review?:import('../../../lib/wix-review').Review; wixLink?:string; wixDirect?:boolean; expires?:string; confirmed?:boolean; syncError?:string; revision: number; design: Diseno | null; legacy?: boolean; status: Record<string, EstadoLugar>; usadosArea: Record<string, number>; enabled: boolean; receipt?: Recibo; url?: string; session?: string; preliminar?: boolean }
 
     const raiz = document.querySelector<HTMLElement>('.boletera')!
     const id = raiz.dataset.event!
@@ -198,8 +208,18 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
     function pintarCarrito(sel: Seleccion) {
       if (admin) return
       const n = sel.asientos.length + Object.values(sel.areas).reduce((a, b) => a + b, 0)
-      $('resumen').textContent = n ? n + (n === 1 ? ' lugar' : ' lugares') : 'Toca los asientos que quieras'
-      $('total').textContent = pesos(sel.total)
+      const wix = n > 0 && !!servidor?.wixLink
+      const detalle = wix ? desgloseWix(sel.asientos.map(s=>({
+        precio: diseno!.prices[s.category], comision: servidor?.comisiones?.[s.category]
+      }))) : null
+      const linea = $('desglose-wix')
+      linea.hidden = !wix
+      linea.textContent = detalle
+        ? 'Entradas '+importeWix(detalle.base)+' · Comisión Wix '+importeWix(detalle.cargo)
+        : wix ? 'Wix confirmará la comisión y el total al reservar.' : ''
+      $('resumen').textContent = (detalle ? 'Total · ' : wix ? 'Subtotal · ' : '') +
+        (n ? n + (n === 1 ? ' lugar' : ' lugares') : 'Toca los asientos que quieras')
+      $('total').textContent = detalle ? importeWix(detalle.total)+' MXN' : pesos(sel.total)
       $<HTMLButtonElement>('pagar').disabled = pagando || !n || !servidor?.enabled
       if(!n) {
         $('lista').classList.add('hidden')
@@ -411,7 +431,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         nombre.textContent = z.nombre
         const input = document.createElement('input')
         input.type = 'number'
-        input.disabled = !!diseno?.wix?.sourceUrl
+        input.disabled = cobroActual()==='wix'
         input.min = '10'
         input.max = '100000'
         input.step = '0.01'
@@ -433,7 +453,9 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
     }
     function infoWix() {
       const w = diseno?.wix
-      $('wix-info').textContent = w
+      $('wix-info').textContent = w && diseno?.cobro==='stripe'
+        ? 'Ocupados en Wix: '+w.occupied.length+'. Se verifican al guardar y antes de cada apartado.'
+        : w
         ? 'Ocupados en Wix: ' + w.occupied.length + '. ' + (w.sourceUrl ? 'Al guardar se sincronizan disponibilidad y precios. La venta es real en Wix. Los bloqueos locales solo afectan a esta vista.' : 'Para sincronizar, importa el enlace del evento antes de guardar.')
         : ''
       $('bloqueados').textContent = String(diseno?.blocked.length ?? 0)
@@ -443,11 +465,9 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
 
     // ---------- Con qué se cobra ----------
     // Wix solo es posible con un plano importado de Wix (la disponibilidad se sincroniza).
-    // Stripe sirve con cualquier plano; si venía de Wix, se guarda una copia para poder regresar.
-    let respaldoWix: { wix: NonNullable<Diseno['wix']>; blocked: string[] } | null = null
     const cobroActual = () => (diseno?.wix && diseno.cobro !== 'stripe' ? 'wix' : 'stripe')
     function pintarCobro() {
-      const wixPosible = !!(diseno?.wix?.sourceUrl || respaldoWix?.wix.sourceUrl)
+      const wixPosible = !!diseno?.wix?.sourceUrl
       const actual = cobroActual()
       for (const r of document.querySelectorAll<HTMLInputElement>('input[name=cobro]')) {
         r.checked = r.value === actual
@@ -456,22 +476,16 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       $('cobro-info').textContent = actual === 'wix'
         ? 'El cliente elige su lugar aquí y paga en Wix. Disponibilidad y precios se sincronizan con Wix.'
         : wixPosible
-          ? 'Se cobra con Stripe y ya no se sincroniza con Wix: cierra en Wix la venta de estos lugares para no venderlos dos veces.'
+          ? 'Stripe de prueba requiere cerrar manualmente la venta en Wix. Mantenla cerrada. Si no podemos comprobar el cierre o los lugares, se pausarán los apartados.'
           : 'Se cobra con Stripe (hoy en modo prueba). Para cobrar con Wix, importa el plano desde el enlace del evento en Wix.'
     }
     function cambiarCobro(nuevo: string) {
       if (!diseno || nuevo === cobroActual()) return
       if (nuevo === 'stripe' && diseno.wix) {
-        if (!confirm('Este plano viene de Wix. Si cobras con Stripe, la app deja de sincronizarse con Wix y los lugares ocupados en Wix se bloquearán aquí. Cierra la venta de estos lugares en Wix para no venderlos dos veces. ¿Cobrar con Stripe?')) return pintarCobro()
-        respaldoWix = { wix: diseno.wix, blocked: [...diseno.blocked] }
-        diseno.blocked = [...new Set([...diseno.blocked, ...diseno.wix.occupied])]
-        delete diseno.wix
+        if (!confirm('Antes de guardar, cierra manualmente la venta en Wix. No vuelvas a abrirla mientras haya apartados o ventas en la app. ¿Elegir Stripe de prueba?')) return pintarCobro()
         diseno.cobro = 'stripe'
-      } else if (nuevo === 'wix' && respaldoWix) {
-        diseno.wix = respaldoWix.wix
-        diseno.blocked = respaldoWix.blocked
+      } else if (nuevo === 'wix' && diseno.wix?.sourceUrl) {
         delete diseno.cobro
-        respaldoWix = null
       } else return pintarCobro()
       mapa?.actualizar({ estado: estados() })
       precios()
@@ -487,7 +501,6 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       const ids = new Set(expandirPlano(nuevo.plano).seats.map((s) => s.id))
       if(nuevo.blocked && (!Array.isArray(nuevo.blocked)||nuevo.blocked.some(id=>!ids.has(id)))) throw Error('Los bloqueos no coinciden con el plano.')
       diseno = { plano: nuevo.plano, prices: { ...nuevo.precios }, blocked: [...new Set(nuevo.blocked ?? diseno?.blocked ?? [])].filter((b) => ids.has(b)), wix: nuevo.wix }
-      respaldoWix = null
       editor?.sync()
       montar()
       precios()
@@ -580,7 +593,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         const errores=validarPlano(diseno.plano)
         if(errores.length){$('resultado-guardar').textContent=errores[0];return}
         if(!Object.values(diseno.prices).some(p=>p!==null&&p>=10)){$('resultado-guardar').textContent='Pon precio a una zona antes de guardar.';return}
-        if(diseno.wix?.sourceUrl && diseno.wix.sourceUrl!==servidor?.design?.wix?.sourceUrl &&
+        if(diseno.cobro!=='stripe' && diseno.wix?.sourceUrl && diseno.wix.sourceUrl!==servidor?.design?.wix?.sourceUrl &&
           !confirm('Este plano usará la disponibilidad y los precios de Wix. El enlace de compra lleva a pagos reales en Wix. ¿Vincular este evento?')) return
         const b = $<HTMLButtonElement>('guardar')
         b.disabled = true
@@ -588,6 +601,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
         try {
           const r = await api({ action: 'save', design: diseno, revision })
           revision = r.revision
+          if(r.wix){diseno.wix=r.wix;mapa?.actualizar({estado:estados()});infoWix()}
           cambios = false
           b.textContent = 'Guardado'
           $('resultado-guardar').textContent='Plano guardado.'
@@ -626,11 +640,18 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       servidor = await api({ session: params.get('session') ?? undefined, cancel: params.has('cancel') || undefined })
       revision = servidor.revision
       diseno = servidor.design
+      if(servidor.paused && !admin){
+        $('mapa').hidden=$('zonas').hidden=$('leyenda').hidden=$('carrito').hidden=true
+        $('canal').textContent='Venta pausada'
+        aviso('La venta está pausada mientras se comprueba la disponibilidad de Wix.')
+        if(servidor.receipt)recibo(servidor.receipt)
+        return
+      }
       if (admin) {
         if (servidor.legacy) aviso('Este plano se guardó con la versión anterior. Vuelve a importarlo de Wix para actualizarlo.')
         else if (!diseno) aviso('Crea filas, sube una foto del plano o importa tu evento de Wix.')
         else {
-          aviso(servidor.syncError || 'Plano guardado · ' + expandirPlano(diseno.plano).seats.length + ' asientos.')
+          aviso(servidor.paused || servidor.syncError || 'Plano guardado · ' + expandirPlano(diseno.plano).seats.length + ' asientos.')
           montar()
           precios()
           infoWix()
@@ -680,7 +701,7 @@ const poner = (padre: Node, ...hijos: Node[]) => { for (const h of hijos) padre.
       const link=$<HTMLAnchorElement>('compra-wix')
       $('pagar').hidden=true
       $('canal').textContent='Pago real en Wix'
-      $('nota-pago').textContent='El total no incluye el cargo por servicio de Wix: lo verás en Wix antes de pagar. Wix confirma el precio y la disponibilidad al reservar. El pago en Wix es real.'
+      $('nota-pago').textContent='Los precios por zona son base. Wix confirma el total y la disponibilidad al reservar. El pago en Wix es real.'
       let busy=false
       function pausar(msg:string){
         link.hidden=true

@@ -39,6 +39,7 @@ interface EventRow {
   venue_description?: string | null
   venue_image?: string | null
   seatjs_enabled?: boolean
+  wix_tarifas?: Event['wix_tarifas']
   wix_event_url?: string | null
 }
 
@@ -63,6 +64,7 @@ function toEvent(row: EventRow): Event {
     venue_description: row.venue_description ?? undefined,
     venue_image: row.venue_image ?? undefined,
     seatjs_enabled: row.seatjs_enabled,
+    wix_tarifas: row.wix_tarifas ?? [],
     wix_event_url: wixEventUrl(row.wix_event_url),
   }
 }
@@ -107,7 +109,7 @@ export interface PublicCourse {
   title: string
   description: string
   instructor: string
-  price: number
+  price: number | null
   image_url?: string
   kind: CourseKind
 }
@@ -132,7 +134,7 @@ function toCourse(row: CourseRow): PublicCourse {
     title: row.title,
     description: row.description ?? '',
     instructor: row.instructor ?? '',
-    price: Number(row.price ?? 0),
+    price: row.price == null ? null : Number(row.price),
     image_url: row.cover_image ?? undefined,
     kind: (CATEGORY[row.category ?? 'curso'] as CourseKind | undefined) ?? 'Curso',
   }

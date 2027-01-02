@@ -1,3 +1,7 @@
+export function formatCoursePrice(amount: number | null): string {
+  return amount == null ? 'Por confirmar' : formatPrice(amount)
+}
+
 /** Formatea un precio en pesos mexicanos sin decimales. */
 export function formatPrice(amount: number): string {
   return new Intl.NumberFormat('es-MX', {

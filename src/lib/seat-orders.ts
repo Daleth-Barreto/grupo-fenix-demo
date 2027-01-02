@@ -1,6 +1,9 @@
 import type Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { getEnv } from './server-env'
+import { settleCheckout } from './seat-capture'
+import { inventarioStripe } from './wix-stripe'
+import { wixConfig } from './wix-config'
 
 export type Order = {
   id: string; event_id: string; seats: string[]; total: number; buyer: string
@@ -19,13 +22,14 @@ export function seatStore(eid: string | null) {
 
 export async function reconcile(stripe: Stripe, order: Order, cancel = false) {
   if (!order.session_id || order.state !== 'held') return
-  let session = await stripe.checkout.sessions.retrieve(order.session_id)
-  if (session.id !== order.session_id || session.metadata?.seatjs_event !== order.event_id || session.livemode || !session.id.startsWith('cs_test_') || session.metadata?.seatjs_order !== order.id ||
-      session.amount_total !== order.total || session.currency !== 'mxn') throw Error('Sesión incorrecta')
-  if (cancel && session.status === 'open') session = await stripe.checkout.sessions.expire(session.id)
-  const state=session.status==='complete' && session.payment_status==='paid' ? 'paid' : session.status==='expired' ? 'released' : null
+  const state = await settleCheckout(stripe, order, cancel, async wixId => {
+    const {design} = await seatStore(order.event_id)('load')
+    if (design?.cobro !== 'stripe' || design.wix?.eventId !== wixId) return false
+    const current = await inventarioStripe(order.event_id,design,design,(await wixConfig()))
+    return !!current && order.seats.every(id=>!current.occupied.includes(id) && !design.blocked.includes(id))
+  })
   if (state) {
-    await seatStore(order.event_id)(state,{id:order.id,session:session.id})
+    await seatStore(order.event_id)(state,{id:order.id,session:order.session_id})
     order.state=state
   }
 }

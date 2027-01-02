@@ -16,7 +16,7 @@ export type EventoWix = {
   canceled: boolean
 }
 
-export type ResultadoSync = { creados: number; actualizados: number; enlazados: number; ocultados: number; leidos: number }
+export type ResultadoSync = { avisos: string[]; planos:number; tarifas:number; pendientes:number; creados: number; actualizados: number; enlazados: number; ocultados: number; leidos: number }
 
 const UUID = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i
 const texto = (v: unknown, max = 500) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
