@@ -6,7 +6,7 @@ Wix Events es la fuente de verdad de los congresos. La app los copia a la tabla 
 
 - Lee de Wix (`POST /events/v3/events/query`, con `WIX_API_KEY` y `WIX_SITE_ID`) los eventos próximos, en curso y cancelados.
 - **Nuevo en Wix** → se crea en la app como **borrador**. No sale a los usuarios ni manda avisos hasta que un admin lo publique.
-- **Ya existía en la app** → se enlaza por título exacto (solo si hay uno) y desde entonces por `wix_event_id`.
+- **Ya existía en la app** → se enlaza por título exacto o, si no, por misma fecha de inicio y un título que contenga al otro (solo si hay uno) y desde entonces por `wix_event_id`.
 - **Cambió en Wix** → se actualizan título y fechas. Lugar, recinto, descripción e imagen solo se llenan si la app no los tiene.
 - **Cancelado en Wix** → se pasa a borrador en la app. Nunca se borra nada.
 - No se tocan: precios y entradas, plano de asientos, «qué incluye», destacado ni el enlace de venta (`wix_event_url`) de eventos ya existentes.

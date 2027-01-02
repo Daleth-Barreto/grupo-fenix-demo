@@ -30,10 +30,19 @@ begin
 
     select id into eid from public.events where wix_event_id=wid;
     if eid is null then
-      -- Congreso que ya existía en la app sin enlace: se liga si hay exactamente uno con el mismo título.
+      -- Congreso que ya existía en la app sin enlace: se liga si hay exactamente uno con el mismo título,
+      -- o, si no, uno que empiece el mismo día y cuyo título contenga al otro.
       norm := lower(regexp_replace(trim(it->>'title'),'\s+',' ','g'));
       if (select count(*) from public.events where wix_event_id is null and lower(regexp_replace(trim(title),'\s+',' ','g'))=norm) = 1 then
         update public.events set wix_event_id=wid where wix_event_id is null and lower(regexp_replace(trim(title),'\s+',' ','g'))=norm
+          returning id into eid;
+        enlazados := enlazados + 1;
+      elsif nullif(it->>'start_date','') is not null and (select count(*) from public.events where wix_event_id is null
+          and start_date=(it->>'start_date')::date
+          and (lower(regexp_replace(trim(title),'\s+',' ','g')) like '%'||norm||'%' or norm like '%'||lower(regexp_replace(trim(title),'\s+',' ','g'))||'%')) = 1 then
+        -- Mismo día de inicio y un título contiene al otro (p. ej. «1er. Encuentro…» y «Encuentro…»).
+        update public.events set wix_event_id=wid where wix_event_id is null and start_date=(it->>'start_date')::date
+          and (lower(regexp_replace(trim(title),'\s+',' ','g')) like '%'||norm||'%' or norm like '%'||lower(regexp_replace(trim(title),'\s+',' ','g'))||'%')
           returning id into eid;
         enlazados := enlazados + 1;
       end if;
