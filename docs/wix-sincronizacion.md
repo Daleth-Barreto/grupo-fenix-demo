@@ -6,12 +6,13 @@ Wix Events es la fuente de verdad de los congresos. La app los copia a la tabla 
 
 - Lee de Wix (`POST /events/v3/events/query`, con `WIX_API_KEY` y `WIX_SITE_ID`) los eventos próximos, en curso y cancelados.
 - **Nuevo en Wix** → se crea en la app como **borrador**. No sale a los usuarios ni manda avisos hasta que un admin lo publique.
-- **Ya existía en la app** → se identifica por `wix_event_id`, el vínculo explícito de WIX_EVENT_MAP, el origen del plano o una URL de Wix inequívoca. Revisa los borradores cuando solo coincide el título.
+- **Ya existía en la app** → se conserva el ID de la ficha. Se priorizan el ID de Wix, la asociación explícita de WIX_EVENT_MAP, el origen del plano y la URL del evento. Si hay conflicto, el administrador recibe un aviso y no se crea otro borrador.
+- **Sin vínculo previo** → solo se enlazan congresos con la misma fecha de inicio y un único candidato. Se comparan títulos ignorando mayúsculas y espacios repetidos. Para una coincidencia parcial, el más corto debe tener al menos ocho caracteres y aparecer como palabras completas en el otro. Si hay varias posibilidades, revisa los avisos y asigna el vínculo explícito. El enlace por nombre conserva el canal local de venta. Otra edición en una fecha distinta puede entrar como borrador.
 - **Cambió en Wix** → se actualizan título y fechas. Lugar, recinto, descripción e imagen solo se llenan si la app no los tiene.
 - **Cancelado en Wix** → se pasa a borrador en la app. Nunca se borra nada.
 - Se guardan tipos visibles en events.wix_tarifas, con opciones, estado de venta y precio base en MXN. El precio mínimo excluye reservaciones y anticipos. Wix confirma comisiones y disponibilidad al pagar. No se crean entradas locales de Stripe.
 - Con gestor de inventario externo se intenta leer el mapa público de Grupo Fénix. El plano válido activa la boletera de la app con cobro Wix. Si falla, se conserva el anterior o el enlace de Wix y se avisa al admin.
-- El sincronizador solo reemplaza planos que él mismo guardó y cuya revisión no ha cambiado. Un cambio manual, una reserva activa o un pedido pendiente o pagado impide el reemplazo. Las consultas de compra siguen validando disponibilidad con Wix.
+- El sincronizador solo reemplaza planos que él mismo guardó y cuya revisión no ha cambiado. Una edición manual, una reserva activa, un pedido pendiente o pagado o un cambio de geometría con ocupación previa impiden el reemplazo. La ocupación de Wix puede actualizarse si coinciden las butacas. Las consultas de compra siguen validando disponibilidad con Wix.
 - Al publicar, la app carga el vínculo para Mis boletos desde Supabase. WIX_EVENT_MAP sigue teniendo prioridad para los vínculos existentes.
 - En Admin → Eventos, pulsa Sincronizar con Wix y revisa el paso 3 antes de publicar. La comprobación de precios se hace con las definiciones de Wix Events, no con el catálogo de cursos.
 

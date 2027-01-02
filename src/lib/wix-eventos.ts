@@ -34,6 +34,7 @@ export async function sincronizarWix(request: typeof fetch = fetch): Promise<Res
   const { data, error } = await db.rpc('fenix_wix_events_sync', { token, items })
   if (error) throw Error('No se pudo guardar la sincronización: ' + error.message)
   const avisos=eventos.filter(e=>e.aviso).map(e=>e.title+' · '+e.aviso)
+  for (const title of data.revisar ?? []) avisos.push(title+' · Revisa el vínculo con Wix. Se omitió la sincronización para evitar duplicados.')
   return { avisos, ...(data as Omit<ResultadoSync, 'leidos'|'avisos'>), leidos: eventos.length }
 }
 
