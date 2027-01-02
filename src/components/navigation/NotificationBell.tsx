@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
 
 interface Notice {
@@ -42,6 +43,7 @@ export default function NotificationBell() {
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported')
   const shown = useRef(new Set<string>())
   const box = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -86,7 +88,7 @@ export default function NotificationBell() {
 
   useEffect(() => {
     if (!open) return
-    const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    const close = (e: MouseEvent) => { const t = e.target as Node; if (!box.current?.contains(t) && !panel.current?.contains(t)) setOpen(false) }
     document.addEventListener('click', close)
     return () => document.removeEventListener('click', close)
   }, [open])
@@ -122,8 +124,9 @@ export default function NotificationBell() {
           <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-white text-xs font-bold flex items-center justify-center">{unread > 9 ? '9+' : unread}</span>
         )}
       </button>
-      {open && (
-        <div role="dialog" aria-label="Avisos" style={{ top: pos.top, right: pos.right }} className="fixed w-[min(340px,calc(100vw-24px))] max-h-[70vh] overflow-y-auto bg-surface rounded-2xl shadow-elevated border border-surface-variant z-50">
+      {/* En el body: el encabezado usa backdrop-blur y eso vuelve «fixed» relativo a él, no a la pantalla. */}
+      {open && createPortal(
+        <div ref={panel} role="dialog" aria-label="Avisos" style={{ top: pos.top, right: pos.right }} className="fixed w-[min(340px,calc(100vw-24px))] max-h-[70vh] overflow-y-auto bg-surface rounded-2xl shadow-elevated border border-surface-variant z-[60]">
           <div className="px-4 py-3 border-b border-surface-variant flex items-center justify-between">
             <p className="text-sm font-bold text-primary">Avisos</p>
             {permission === 'default' && (
@@ -150,7 +153,8 @@ export default function NotificationBell() {
               ))}
             </ul>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
