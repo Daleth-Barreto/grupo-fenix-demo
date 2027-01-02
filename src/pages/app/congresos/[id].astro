@@ -30,7 +30,8 @@ const fromPrice = fullPrices.length ? Math.min(...fullPrices) : event.price
 const BENEFITS = (event.includes?.length ? event.includes : DEFAULT_INCLUDES).map((label) => ({ label, icon: includeIcon(label) }))
 ---
 <BaseLayout title={event.title} description={event.description.slice(0, 160)} image={event.image_url}>
-  <div class="min-h-screen bg-background pb-28">
+  <!-- El espacio inferior suma el área segura: en Android la barra de navegación agranda la barra fija. -->
+  <div class="min-h-screen bg-background" style="padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px))">
     <!-- Header fijo -->
     <header class="sticky top-0 z-50 bg-surface/95 backdrop-blur-md border-b border-surface-variant shadow-card" style="padding-top: env(safe-area-inset-top, 0px);">
       <div class="px-5 max-w-2xl mx-auto flex items-center gap-3 h-16">
